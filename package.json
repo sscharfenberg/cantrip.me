@@ -72,7 +72,7 @@
         "stylelint": "^18.0.0",
         "stylelint-config-standard-scss": "^18.0.0",
         "stylelint-config-standard-vue": "^2.0.0",
-        "stylelint-order": "^8.1.2",
+        "stylelint-order": "^9.0.0",
         "stylelint-scss": "^7.5.0",
         "svgo": "^4.1.0",
         "svgstore": "^3.0.1",
