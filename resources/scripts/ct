@@ -45,7 +45,10 @@
 
 set -Eeuo pipefail
 
-HOST=debbie
+# The ssh login, which is also who the sudo log on debbie names. The prod
+# commands sudo to cantrip / cantrip-deploy whoever logs in, staging runs as the
+# login itself. Claude sets CT_HOST=debbie-claude so its work is its own.
+HOST="${CT_HOST:-debbie}"
 
 STAGING_SITE=/var/www/cantrip.staging
 PROD_SITE=/var/www/cantrip.prod
@@ -82,6 +85,10 @@ COMMANDS
 TARGET
   --staging  (default)  https://cantrip.local
   --prod                https://cantrip.me — always explicit
+
+ENVIRONMENT
+  CT_HOST       ssh login (default: debbie); Claude uses debbie-claude
+  CANTRIP_REPO  local clone for the deploy check
 
 EXAMPLES
   ct artisan migrate:status

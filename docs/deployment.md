@@ -257,6 +257,10 @@ name to be typed first, on both targets: Laravel's own prompt never fires at the
 `ct deploy --prod` looks for the local clone at `~/workbench/4.Private/cantrip.me`; set `CANTRIP_REPO` when it lives
 elsewhere.
 
+`ct` logs in as `debbie`, the owner's ssh alias, which the server's sudo log then names. `CT_HOST` picks another
+login: Claude runs `CT_HOST=debbie-claude ct …`, so its work shows up as `claude`. The prod commands switch to
+`cantrip` or `cantrip-deploy` whoever logs in; staging commands run as the login itself.
+
 ## WAF
 
 ModSecurity with the OWASP Core Rule Set guards production and staging. cantrip's exclusions — the request fields that
