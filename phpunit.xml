@@ -34,6 +34,9 @@
         </include>
     </source>
     <php>
+        <!-- The whole Local suite runs in one process and peaks above PHP's
+             default 128M; CI's setup-php has no limit at all. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

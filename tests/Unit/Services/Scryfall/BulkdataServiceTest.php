@@ -177,6 +177,28 @@ class BulkdataServiceTest extends TestCase
         $this->assertSame(1, DB::table('bulk_data')->count());
     }
 
+    #[Test]
+    public function a_catalog_naming_a_download_outside_scryfall_io_fails_the_step(): void
+    {
+        $this->seedLiveRow();
+        $entry = $this->currentApiEntry();
+        $entry['jsonl_download_uri'] = 'https://data.scryfall.io.evil.test/rulings.jsonl.gz';
+        $this->fakeCatalog($entry);
+
+        $this->assertFailsWith('outside scryfall.io', fn () => (new BulkdataService)->getBulkMetadata());
+
+        $this->assertSame('https://data.scryfall.io/rulings/rulings.jsonl.gz', DB::table('bulk_data')->value('download_uri'));
+    }
+
+    #[Test]
+    public function a_stored_download_uri_outside_scryfall_io_is_never_handed_out(): void
+    {
+        $this->seedLiveRow();
+        DB::table('bulk_data')->update(['download_uri' => 'http://data.scryfall.io/rulings/rulings.jsonl.gz']);
+
+        $this->assertFailsWith('not a scryfall.io URL', fn () => (new BulkdataService)->downloadUri('rulings'));
+    }
+
     private function seedLiveRow(): void
     {
         DB::table('bulk_data')->insert([

@@ -102,9 +102,10 @@ _ct() {
                 logs)
                     _arguments \
                         $target_flags \
-                        '(--schedule --cron)--scryfall[the scryfall channel log]' \
-                        '(--scryfall --cron)--schedule[db:backup and cleanup log]' \
-                        '(--scryfall --schedule)--cron[output of the scheduled Scryfall runs]' \
+                        '(--schedule --cron --csp)--scryfall[the scryfall channel log]' \
+                        '(--scryfall --cron --csp)--schedule[db:backup and cleanup log]' \
+                        '(--scryfall --schedule --csp)--cron[output of the scheduled Scryfall runs]' \
+                        '(--scryfall --schedule --cron)--csp[CSP violations browsers reported]' \
                         '-f[follow the log]' \
                         '-n[number of lines]:lines:(10 25 50 100 500)'
                     ;;

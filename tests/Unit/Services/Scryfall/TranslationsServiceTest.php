@@ -19,11 +19,17 @@ use Tests\TestCase;
  * against actual schema. The bulk is sourced from a gzipped JSONL
  * tempfile written per test — same `.gz` + one-object-per-line shape
  * Scryfall serves, so {@see ScryfallService::streamJsonl()} exercises
- * its real inflate-and-decode path without any HTTP I/O.
+ * its real inflate-and-decode path without any HTTP I/O: `bulk_data`
+ * names a scryfall.io URI, as the importer requires, and
+ * {@see ScryfallService::openBulkSource()} opens the tempfile for it.
  */
 class TranslationsServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public const ALL_CARDS_URI = 'https://data.scryfall.io/all-cards/all-cards-fixture.jsonl.gz';
+
+    private ?string $fixturePath = null;
 
     /**
      * Seed the minimum schema rows the service needs: bulk_data row
@@ -43,8 +49,9 @@ class TranslationsServiceTest extends TestCase
             'name' => 'All Cards',
             'description' => 'fixture bulk for tests',
             'size' => filesize($fixturePath) ?: 0,
-            'download_uri' => $fixturePath,
+            'download_uri' => self::ALL_CARDS_URI,
         ]);
+        $this->fixturePath = $fixturePath;
 
         foreach ($oracles as $oracle) {
             DB::table('oracle_cards')->insert([
@@ -114,7 +121,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $boltId, 'name' => 'Lightning Bolt'],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $row = DB::table('oracle_card_translations')->where('oracle_card_id', $boltId)->first();
         $this->assertNotNull($row);
@@ -139,7 +146,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $boltId, 'name' => 'Lightning Bolt'],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $this->assertSame(0, DB::table('oracle_card_translations')->count());
     }
@@ -160,7 +167,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $boltId, 'name' => 'Lightning Bolt'],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $this->assertSame(0, DB::table('oracle_card_translations')->count());
     }
@@ -180,7 +187,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $boltId, 'name' => 'Lightning Bolt'],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $this->assertSame(0, DB::table('oracle_card_translations')->count());
     }
@@ -211,7 +218,7 @@ class TranslationsServiceTest extends TestCase
             ],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $oracle = DB::table('oracle_card_translations')->where('oracle_card_id', $oracleId)->first();
         $this->assertNotNull($oracle);
@@ -251,7 +258,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $boltId, 'name' => 'Lightning Bolt'],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $this->assertSame(2, DB::table('oracle_card_translations')->count());
         $this->assertSame(1, DB::table('oracle_card_translations')
@@ -283,7 +290,7 @@ class TranslationsServiceTest extends TestCase
             ],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $faces = DB::table('oracle_card_face_translations')
             ->where('oracle_card_id', $oracleId)
@@ -325,7 +332,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $faceOracleId, 'name' => 'Face Oracle', 'faces' => ['Face Oracle']],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $face = DB::table('oracle_card_face_translations')
             ->where('oracle_card_id', $faceOracleId)
@@ -361,7 +368,7 @@ class TranslationsServiceTest extends TestCase
             ['id' => $back, 'name' => 'Ugin, Eye of the Storms', 'faces' => ['Ugin, Eye of the Storms']],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $this->assertSame(
             [$front => 'Ugin, der Geisterdrache', $back => 'Ugin, Augen des Hüters'],
@@ -392,10 +399,33 @@ class TranslationsServiceTest extends TestCase
             ['id' => $oracleId, 'name' => 'Known Face', 'faces' => ['Known Face']],
         ]);
 
-        (new TranslationsService)->updateTranslations(shadow: false);
+        $this->service()->updateTranslations(shadow: false);
 
         $count = DB::table('oracle_card_face_translations')->where('oracle_card_id', $oracleId)->count();
         $this->assertSame(1, $count);
+    }
+
+    /**
+     * The service, reading the test's fixture for the all_cards URI.
+     */
+    private function service(): TranslationsService
+    {
+        return new class($this->fixturePath) extends TranslationsService
+        {
+            public function __construct(private readonly ?string $fixturePath)
+            {
+                parent::__construct();
+            }
+
+            protected function openBulkSource(string $uri, int $offset = 0, ?string $validator = null): ?array
+            {
+                if ($uri !== TranslationsServiceTest::ALL_CARDS_URI || $this->fixturePath === null) {
+                    throw new \LogicException("the test serves only its own all_cards fixture, not '$uri'.");
+                }
+
+                return parent::openBulkSource($this->fixturePath, $offset, $validator);
+            }
+        };
     }
 
     /**
@@ -407,7 +437,7 @@ class TranslationsServiceTest extends TestCase
     public function it_aborts_when_all_cards_bulk_row_is_missing(): void
     {
         try {
-            (new TranslationsService)->updateTranslations(shadow: false);
+            $this->service()->updateTranslations(shadow: false);
             $this->fail('a missing all_cards bulk row must fail the import');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString("no 'all_cards' row found", $e->getMessage());

@@ -18,7 +18,10 @@ use App\Rulebreakers\RulebreakerRegistry;
  *
  * Per-card violations (flagged on individual cards):
  *
- *  - pool_legality — card banned or not legal in the deck's format
+ *  - pool_legality — card banned or not legal in the deck's format; the
+ *    commander and partner are judged by the command zone's pool
+ *    ({@see CommandZoneService::inCommandZonePool()}), which differs where
+ *    the commander has a rarity rule (Pauper Commander)
  *  - copy_limit — total copies across all rows for an oracle card exceeds
  *    the format's maxCopies (basic lands and unlimited-copies cards exempt)
  *  - color_identity — card color identity is not a subset of the deck's
@@ -35,8 +38,10 @@ use App\Rulebreakers\RulebreakerRegistry;
  *    banned-as-commander overlay (legal in the 99, banned in the command
  *    zone — Duel Commander has its own list for this).
  *
- * Expects these relations to already be loaded on the deck so the service
- * itself performs no queries:
+ * Expects these relations to already be loaded on the deck, so the service
+ * itself performs no queries — except where the format sets a commander
+ * rarity: each command-zone card's printings are then one query
+ * ({@see OracleCard::wasPrintedAt()}).
  *
  *  - deckCards.oracleCard.legalities (scoped to the deck's format)
  *  - deckCards.oracleCard.faces (for hasUnlimitedCopiesRule)
@@ -210,7 +215,10 @@ final class DeckValidator
         $ids = [];
         $format = $deck->format->value;
         foreach ($deck->deckCards as $deckCard) {
-            if (! self::isInPool($deckCard->oracleCard, $format, $profile)) {
+            $inPool = self::leadsTheDeck($deckCard)
+                ? CommandZoneService::inCommandZonePool($deckCard->oracleCard, $deck->format)
+                : self::isInPool($deckCard->oracleCard, $format, $profile);
+            if (! $inPool) {
                 $ids[$deckCard->id] = $deckCard->id;
             }
         }
@@ -342,6 +350,13 @@ final class DeckValidator
             'names' => $names,
             'card_ids' => $cardIds,
         ];
+    }
+
+    /** The commander or its partner — not the signature spell, which is judged like any card. */
+    private static function leadsTheDeck(DeckCard $deckCard): bool
+    {
+        return $deckCard->zone === DeckZone::Command
+            && in_array($deckCard->role, [DeckCardRole::Commander, DeckCardRole::Partner], true);
     }
 
     private static function zoneSize(Deck $deck, DeckZone $zone): int

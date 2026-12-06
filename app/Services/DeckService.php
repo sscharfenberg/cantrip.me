@@ -10,6 +10,7 @@ use App\Models\DeckCard;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\User;
+use App\Rules\CommandZonePick;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -230,13 +231,13 @@ class DeckService
      * color identity. Wrapped in a transaction so a partial failure rolls
      * back cleanly.
      *
-     * No format-legality re-check happens here — the picker is the gate:
-     * non-legal commander candidates are surfaced only when the user
-     * opts in via the rule-0 toggle, and any resulting legality break
-     * (banned-as-commander, format-pool, partner pairing) is surfaced
-     * post-save by {@see DeckValidator}. That keeps create + edit + the
-     * inline change-commander menu free of "you can't save this" errors
-     * when the user has knowingly picked something the picker offered.
+     * No format-legality check happens here. The requests that reach it
+     * hold the picks to what the picker can offer ({@see CommandZonePick}):
+     * a partner that pairs, a planeswalker Oathbreaker, a signature spell in
+     * its colours. The commander's own legality is not checked, because the
+     * picker's Rule 0 box offers any card; a deck led by a card that is not
+     * legal (banned as commander, outside the pool) shows it in its legality
+     * panel ({@see DeckValidator}).
      *
      * No-op for formats that don't use a command zone. The deck's
      * Magic-keyword companion (`role=companion`, `zone=companion`) is

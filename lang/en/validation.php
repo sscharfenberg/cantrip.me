@@ -70,6 +70,11 @@ return [
             'too_many_lines' => 'The deck list must not have more than :max lines.',
             'printing_mismatch' => 'This printing does not belong to the selected card.',
         ],
+        'command_zone' => [
+            'does_not_pair' => 'This card cannot share the command zone with this commander.',
+            'not_a_planeswalker' => 'An Oathbreaker must be a planeswalker.',
+            'not_a_signature_spell' => 'The signature spell must be an instant or sorcery inside the Oathbreaker\'s color identity.',
+        ],
         'file' => [
             'max' => 'The file must not be larger than :max MB.',
             'csv_not_parseable' => 'The file does not appear to be a valid CSV file.',

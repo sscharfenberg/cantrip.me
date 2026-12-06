@@ -6,6 +6,7 @@ use App\Enums\CardFormat;
 use App\Http\Controllers\Decks\DecksController;
 use App\Models\Deck;
 use App\Models\OracleCard;
+use App\Rules\CommandZonePick;
 use Illuminate\Validation\Rule;
 
 /**
@@ -17,7 +18,9 @@ use Illuminate\Validation\Rule;
  * create a deck the form would refuse.
  *
  * "Is a commander required?" comes from the format's profile, never from a
- * list of format names, so a new commander-like format inherits it.
+ * list of format names, so a new commander-like format inherits it. The
+ * command-zone picks are held to what the format's picker offers
+ * ({@see CommandZonePick}).
  */
 final class DeckCreationRules
 {
@@ -43,14 +46,35 @@ final class DeckCreationRules
                 'string',
                 'uuid',
                 Rule::exists(OracleCard::class, 'id'),
+                ...self::pick($format, $requiresCommander, CommandZonePick::COMMANDER),
             ],
-            'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
+            'companion_id' => [
+                'nullable',
+                'string',
+                'uuid',
+                'different:commander_id',
+                Rule::exists(OracleCard::class, 'id'),
+                ...self::pick($format, $requiresCommander, CommandZonePick::PARTNER),
+            ],
             'signature_spell_id' => [
                 $requiresSignatureSpell ? 'required' : 'nullable',
                 'string',
                 'uuid',
                 Rule::exists(OracleCard::class, 'id'),
+                ...self::pick($format, $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
             ],
         ];
+    }
+
+    /**
+     * The {@see CommandZonePick} rule for one slot, where the format has it.
+     * Without a command zone the slots are ignored when the deck is saved.
+     *
+     * @param  CommandZonePick::*  $slot
+     * @return list<CommandZonePick>
+     */
+    public static function pick(?CardFormat $format, bool $hasSlot, string $slot): array
+    {
+        return $format !== null && $hasSlot ? [new CommandZonePick($format, $slot)] : [];
     }
 }

@@ -38,6 +38,7 @@ use App\Models\DefaultCard;
 use App\Models\DefaultCardRelation;
 use App\Models\OracleCard;
 use App\Rulebreakers\RulebreakerRegistry;
+use App\Rules\CommandZonePick;
 use App\Services\BracketSuggestionService;
 use App\Services\CardStackClaimService;
 use App\Services\CardStackService;
@@ -1191,13 +1192,22 @@ class DecksController extends Controller
                     'string',
                     'uuid',
                     Rule::exists(OracleCard::class, 'id'),
+                    ...DeckCreationRules::pick($deck->format, $requiresCommander, CommandZonePick::COMMANDER),
                 ],
-                'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
+                'companion_id' => [
+                    'nullable',
+                    'string',
+                    'uuid',
+                    'different:commander_id',
+                    Rule::exists(OracleCard::class, 'id'),
+                    ...DeckCreationRules::pick($deck->format, $requiresCommander, CommandZonePick::PARTNER),
+                ],
                 'signature_spell_id' => [
                     $requiresSignatureSpell ? 'required' : 'nullable',
                     'string',
                     'uuid',
                     Rule::exists(OracleCard::class, 'id'),
+                    ...DeckCreationRules::pick($deck->format, $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
                 ],
                 // Hero image: must be a default_card_id attached to this
                 // deck in any role, so users can't point the banner at a

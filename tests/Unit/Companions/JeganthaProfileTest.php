@@ -86,23 +86,43 @@ class JeganthaProfileTest extends TestCase
         $this->assertNull((new JeganthaProfile)->validate($this->makeDeck([$this->makeDeckCard($mdfc)])));
     }
 
+    /**
+     * CR 709.4b: a split card's mana cost is both halves' costs combined,
+     * and an effect that looks at the symbols sees each half's symbols. A
+     * symbol on each half is therefore the same symbol twice — generic
+     * ({1} on Fire and on Ice) as much as colored ({B} on Rise and on Fall).
+     * Wear // Tear repeats nothing across its halves and passes.
+     */
     #[Test]
-    public function split_card_faces_are_checked_independently(): void
+    public function a_split_card_is_judged_by_both_halves_together(): void
     {
-        // Fire // Ice: {1}{R} on one face, {1}{U} on the other. Each face only
-        // has one of any color, so the card as a whole is legal — even though
-        // combining both costs would show R=1, U=1 (still fine here anyway).
-        $fireIce = $this->makeOracleCard(
+        $fireIce = $this->makeDeckCard($this->makeOracleCard(
             'Fire // Ice', 4.0, 'Instant // Instant',
             faces: [
                 ['type_line' => 'Instant', 'mana_cost' => '{1}{R}'],
                 ['type_line' => 'Instant', 'mana_cost' => '{1}{U}'],
             ],
             layout: 'split',
-        );
-        $deck = $this->makeDeck([$this->makeDeckCard($fireIce)]);
+        ));
+        $riseFall = $this->makeDeckCard($this->makeOracleCard(
+            'Rise // Fall', 4.0, 'Sorcery // Sorcery',
+            faces: [
+                ['type_line' => 'Sorcery', 'mana_cost' => '{U}{B}'],
+                ['type_line' => 'Sorcery', 'mana_cost' => '{B}{R}'],
+            ],
+            layout: 'split',
+        ));
+        $wearTear = $this->makeDeckCard($this->makeOracleCard(
+            'Wear // Tear', 3.0, 'Instant // Instant',
+            faces: [
+                ['type_line' => 'Instant', 'mana_cost' => '{1}{R}'],
+                ['type_line' => 'Instant', 'mana_cost' => '{W}'],
+            ],
+            layout: 'split',
+        ));
+        $deck = $this->makeDeck([$fireIce, $riseFall, $wearTear]);
 
-        $this->assertNull((new JeganthaProfile)->validate($deck));
+        $this->assertSame(['card_ids' => [$fireIce->id, $riseFall->id]], (new JeganthaProfile)->validate($deck));
     }
 
     #[Test]

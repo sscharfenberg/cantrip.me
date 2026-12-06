@@ -118,6 +118,11 @@ class ImageDownloadService extends ScryfallService
     private function processArtCrop(stdClass $card): string
     {
         $scryfallUrl = $card->art_crop;
+        if (! self::isScryfallDownload($scryfallUrl)) {
+            Log::channel('scryfall')->error("refused to download art crop for {$card->name}: '$scryfallUrl' is not a scryfall.io URL.");
+
+            return 'failed';
+        }
         $timestamp = $this->imageService->parseTimestamp($scryfallUrl);
         $setCode = $card->set_code;
 
@@ -232,6 +237,12 @@ class ImageDownloadService extends ScryfallService
         foreach ([0, 1] as $index) {
             $scryfallUrl = $card->{"card_image_$index"};
             if ($scryfallUrl === null || ! str_starts_with($scryfallUrl, 'https://')) {
+                continue;
+            }
+            if (! self::isScryfallDownload($scryfallUrl)) {
+                Log::channel('scryfall')->error("refused to download card image for {$card->name} (face $index): '$scryfallUrl' is not a scryfall.io URL.");
+                $counts['failed']++;
+
                 continue;
             }
 

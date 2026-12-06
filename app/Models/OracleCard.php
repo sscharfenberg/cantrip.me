@@ -6,6 +6,7 @@ use App\Enums\CardFormat;
 use App\Enums\CardLegality;
 use App\Enums\Scryfall\ScryfallCardLayout;
 use App\Enums\Scryfall\ScryfallLang;
+use App\Enums\Scryfall\ScryfallRarity;
 use App\Services\Scryfall\RulingsService;
 use App\Services\Scryfall\TranslationsService;
 use Illuminate\Database\Eloquent\Builder;
@@ -271,5 +272,15 @@ class OracleCard extends Model
             $q->where('format', $format->value)
                 ->whereIn('legality', [CardLegality::Legal->value, CardLegality::Restricted->value]);
         });
+    }
+
+    /**
+     * Whether any printing of this card counts as printed at `$rarity` for a
+     * format's rarity rule ({@see DefaultCard::scopeTraditionalPrintingAt()}).
+     * One query per call; only the command zone's few cards are asked.
+     */
+    public function wasPrintedAt(ScryfallRarity $rarity): bool
+    {
+        return $this->defaults()->traditionalPrintingAt($rarity)->exists();
     }
 }

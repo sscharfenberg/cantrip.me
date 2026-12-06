@@ -70,6 +70,11 @@ return [
             'too_many_lines' => 'Die Deckliste darf nicht mehr als :max Zeilen haben.',
             'printing_mismatch' => 'Diese Druckversion gehört nicht zur gewählten Karte.',
         ],
+        'command_zone' => [
+            'does_not_pair' => 'Diese Karte kann nicht zusammen mit diesem Kommandeur in der Kommandozone stehen.',
+            'not_a_planeswalker' => 'Ein Oathbreaker muss ein Planeswalker sein.',
+            'not_a_signature_spell' => 'Der Signaturzauber muss ein Spontanzauber oder eine Hexerei innerhalb der Farbidentität des Oathbreakers sein.',
+        ],
         'file' => [
             'max' => 'Die Datei darf nicht größer als :max MB sein.',
             'csv_not_parseable' => 'Die Datei scheint keine gültige CSV-Datei zu sein.',

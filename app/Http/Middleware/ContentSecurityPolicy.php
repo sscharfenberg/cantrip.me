@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\CspReportController;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -27,9 +28,13 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  *   Card images are local files; one whose download failed keeps Scryfall's
  *   URL and is blocked rather than loaded from a third party.
  * - `frame-ancestors 'self'` matches the server's `X-Frame-Options`.
+ * - `report-uri` (Firefox, Safari) and `report-to` with its
+ *   `Reporting-Endpoints` header (Chromium, which then ignores `report-uri`)
+ *   send violations to {@see CspReportController}, which logs them.
  *
- * Report-only until `cantrip.csp.enforce` is set: violations then show in the
- * browser console without breaking anything.
+ * Enforced unless `cantrip.csp.enforce` is switched off (`CSP_ENFORCE=false`):
+ * the policy is then report-only, violations are reported and show in the
+ * browser console, and nothing is blocked.
  *
  * Skipped while Vite's dev server runs (`public/hot`), whose scripts and
  * websocket come from another origin, and for the exception page in debug
@@ -38,6 +43,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 class ContentSecurityPolicy
 {
+    /** The `report-to` group, named in the `Reporting-Endpoints` header. */
+    public const REPORT_GROUP = 'csp';
+
     public function handle(Request $request, Closure $next): Response
     {
         if (Vite::isRunningHot()) {
@@ -53,6 +61,7 @@ class ContentSecurityPolicy
 
         $header = config('cantrip.csp.enforce') ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
         $response->headers->set($header, self::policy($nonce));
+        $response->headers->set('Reporting-Endpoints', self::REPORT_GROUP.'="'.route('csp-report').'"');
 
         return $response;
     }
@@ -85,6 +94,8 @@ class ContentSecurityPolicy
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'self'",
+            'report-uri '.route('csp-report', absolute: false),
+            'report-to '.self::REPORT_GROUP,
         ]);
     }
 }

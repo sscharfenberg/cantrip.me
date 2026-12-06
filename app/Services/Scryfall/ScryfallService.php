@@ -546,6 +546,26 @@ class ScryfallService
     }
 
     /**
+     * Whether a URL taken from Scryfall's data may be downloaded: HTTPS on a
+     * subdomain of scryfall.io — `cards.scryfall.io` (card images),
+     * `svgs.scryfall.io` (set icons and mana symbols), `data.scryfall.io`
+     * (bulk files). The URLs come from the bulk data, not from us, so a
+     * value pointing anywhere else is refused rather than fetched: the
+     * nightly run must not turn into a request to whatever host a dataset
+     * names. The API's own URLs (`api.scryfall.com`) are written in the code
+     * and never pass through here.
+     */
+    public static function isScryfallDownload(string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false || ($parts['scheme'] ?? null) !== 'https') {
+            return false;
+        }
+
+        return str_ends_with(strtolower($parts['host'] ?? ''), '.scryfall.io');
+    }
+
+    /**
      * Download one SVG (a set icon or a mana symbol) onto a disk.
      *
      * Never throws: a timeout or an error status used to escape and abort
@@ -558,6 +578,13 @@ class ScryfallService
      */
     protected function downloadSvg(string $uri, string $disk, string $fileName): bool
     {
+        if (! self::isScryfallDownload($uri)) {
+            ScryfallRunStats::$svgDownloadsFailed++;
+            Log::channel('scryfall')->error("refused to download SVG '$uri' to disk '$disk': not a scryfall.io URL");
+
+            return false;
+        }
+
         try {
             $response = $this->http()->get($uri);
             if ($response->successful() && $this->storeAtomically($disk, $fileName, $response->body())) {

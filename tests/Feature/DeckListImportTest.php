@@ -117,7 +117,7 @@ class DeckListImportTest extends TestCase
         ]]);
     }
 
-    private function printing(OracleCard $oracle, Set $set, string $number): DefaultCard
+    private function printing(OracleCard $oracle, Set $set, string $number, string $rarity = 'common'): DefaultCard
     {
         return DefaultCard::create([
             'id' => (string) Str::uuid(),
@@ -128,7 +128,7 @@ class DeckListImportTest extends TestCase
             'lang' => 'en',
             'finishes' => 1,
             'games' => 1,
-            'rarity' => 'common',
+            'rarity' => $rarity,
             'set_id' => $set->id,
             'oracle_id' => $oracle->id,
             'card_image_0' => "/img/{$set->code}-{$number}.jpg",
@@ -583,6 +583,30 @@ class DeckListImportTest extends TestCase
         $this->assertSame($krenko->id, $response->json('command_zone.commander.id'));
         $this->assertNull($response->json('command_zone.partner'));
         $this->assertSame(['Sol Ring'], array_column($response->json('lines'), 'name'));
+    }
+
+    /**
+     * Pauper Commander's commander is an uncommon creature, legendary or
+     * not — `not_legal` in Scryfall's data for the format, which describes
+     * the commons of the 99. A legendary creature printed only at common
+     * does not lead a deck there.
+     */
+    #[Test]
+    public function a_pauper_commander_list_is_led_by_its_uncommon_creature(): void
+    {
+        $user = $this->user();
+        $set = $this->set('c13', '2013-11-01');
+        $druid = $this->oracle('Tidal Druid', 'U', [['type_line' => 'Creature — Merfolk Druid', 'power' => '1', 'toughness' => '1']], ['paupercommander' => 'not_legal']);
+        $this->printing($druid, $set, '1', 'uncommon');
+        $legend = $this->oracle('Tidal Legend', 'U', [['type_line' => 'Legendary Creature — Merfolk', 'power' => '2', 'toughness' => '2']], ['paupercommander' => 'legal']);
+        $this->printing($legend, $set, '2');
+
+        $led = $this->parse($user, "Commander\n1 Tidal Druid", CardFormat::PauperCommander)->assertOk();
+        $notLed = $this->parse($user, "Commander\n1 Tidal Legend", CardFormat::PauperCommander)->assertOk();
+
+        $this->assertSame($druid->id, $led->json('command_zone.commander.id'));
+        $this->assertNull($notLed->json('command_zone.commander'));
+        $this->assertSame(['Tidal Legend'], array_column($notLed->json('lines'), 'name'));
     }
 
     #[Test]

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\EntropyController;
+use App\Http\Controllers\CspReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,3 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/auth/entropy',
     [EntropyController::class, 'calculate']
 )->middleware('throttle:60,1');
+
+Route::post('/csp-report', CspReportController::class)
+    ->middleware('throttle:30,1')
+    ->name('csp-report');

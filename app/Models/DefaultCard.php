@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\Game;
 use App\Enums\Scryfall\ScryfallCardLayout;
 use App\Enums\Scryfall\ScryfallLang;
 use App\Enums\Scryfall\ScryfallRarity;
 use App\Enums\Scryfall\ScryfallRelatedComponent;
+use App\Enums\Scryfall\ScryfallSetType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -182,5 +185,21 @@ class DefaultCard extends Model
     public function comboPieces(): HasMany
     {
         return $this->relations()->where('component', ScryfallRelatedComponent::ComboPiece->value);
+    }
+
+    /**
+     * Restrict the query to printings at `$rarity` that count for a format's
+     * rarity rule (Pauper Commander): printed on paper or for Magic Online —
+     * an Arena-only printing does not count — and outside the joke and
+     * memorabilia sets (Unfinity's acorn cards, oversized commanders), whose
+     * cards no constructed format accepts.
+     */
+    public function scopeTraditionalPrintingAt(Builder $query, ScryfallRarity $rarity): Builder
+    {
+        return $query->where('rarity', $rarity->value)
+            ->whereRaw('(games & ?) <> 0', [Game::Paper->value | Game::Mtgo->value])
+            ->whereHas('set', fn (Builder $q) => $q->where(fn (Builder $type) => $type
+                ->whereNull('set_type')
+                ->orWhereNotIn('set_type', [ScryfallSetType::Funny->value, ScryfallSetType::Memorabilia->value])));
     }
 }

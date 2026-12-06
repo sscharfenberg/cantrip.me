@@ -28,7 +28,7 @@ defineProps<{
     /** Oathbreaker variant (planeswalker + signature spell) instead of commander + partner. */
     withSignatureSpell: boolean;
     /** Server-side errors for the command-zone fields, shown under the button. */
-    errors?: { commander_id?: string; signature_spell_id?: string };
+    errors?: { commander_id?: string; companion_id?: string; signature_spell_id?: string };
 }>();
 const emit = defineEmits<{
     /** The user confirmed a selection in a picker; carries the new commander / Oathbreaker. */
@@ -113,7 +113,10 @@ const companionLabelKey = (type: string) =>
                 </div>
                 <input type="hidden" name="companion_id" :value="companion.id" />
             </form-group>
-            <form-group :error="errors?.commander_id ?? ''" :invalid="!!errors?.commander_id">
+            <form-group
+                :error="errors?.commander_id ?? errors?.companion_id ?? ''"
+                :invalid="!!errors?.commander_id || !!errors?.companion_id"
+            >
                 <button type="button" class="btn-default" @click="pickerOpen = true">
                     <icon name="register" />
                     {{ $t(commander ? "pages.create_deck.commander.change" : "pages.create_deck.commander.choose") }}

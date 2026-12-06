@@ -68,6 +68,10 @@ describe("CommandZoneField — commander-family formats", () => {
     it("shows the commander error under the button", () => {
         expect(render({ errors: { commander_id: "Pick one." } }).text()).toContain("Pick one.");
     });
+
+    it("shows a refused partner under the button", () => {
+        expect(render({ errors: { companion_id: "Does not pair." } }).text()).toContain("Does not pair.");
+    });
 });
 
 describe("CommandZoneField — Oathbreaker", () => {

@@ -119,13 +119,31 @@ class ScryfallSvgDownloadTest extends TestCase
         DB::statement('CREATE TABLE symbols__shadow AS SELECT * FROM symbols WHERE 0');
         Http::fake([
             'api.scryfall.com/symbology' => Http::response(['data' => [$this->symbol('{W}', 'W'), $this->symbol('{U}', 'U')]]),
-            'svgs.test/card-symbols/W.svg' => Http::failedConnection('timed out'),
-            'svgs.test/*' => Http::response('<svg>U</svg>'),
+            'svgs.scryfall.io/card-symbols/W.svg' => Http::failedConnection('timed out'),
+            'svgs.scryfall.io/*' => Http::response('<svg>U</svg>'),
         ]);
 
         (new SymbolsService)->updateSymbols(shadow: true);
 
         $this->assertSame(2, DB::table('symbols__shadow')->count());
+        $this->assertSame(1, ScryfallRunStats::$svgDownloadsFailed);
+        Storage::disk('symbol')->assertMissing('W.svg');
+        Storage::disk('symbol')->assertExists('U.svg');
+    }
+
+    #[Test]
+    public function a_symbol_outside_scryfall_io_is_refused_and_not_fetched(): void
+    {
+        DB::statement('CREATE TABLE symbols__shadow AS SELECT * FROM symbols WHERE 0');
+        $elsewhere = ['svg_uri' => 'https://svgs.evil.test/card-symbols/W.svg'] + $this->symbol('{W}', 'W');
+        Http::fake([
+            'api.scryfall.com/symbology' => Http::response(['data' => [$elsewhere, $this->symbol('{U}', 'U')]]),
+            '*' => Http::response('<svg>x</svg>'),
+        ]);
+
+        (new SymbolsService)->updateSymbols(shadow: true);
+
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'evil.test'));
         $this->assertSame(1, ScryfallRunStats::$svgDownloadsFailed);
         Storage::disk('symbol')->assertMissing('W.svg');
         Storage::disk('symbol')->assertExists('U.svg');
@@ -164,11 +182,11 @@ class ScryfallSvgDownloadTest extends TestCase
                 'name' => 'ABC',
                 'scryfall_uri' => 'https://scryfall.test/sets/abc',
                 'set_type' => 'core',
-                'icon_svg_uri' => 'https://svgs.test/sets/abc.svg?222',
+                'icon_svg_uri' => 'https://svgs.scryfall.io/sets/abc.svg?222',
                 'card_count' => 1,
                 'digital' => false,
             ]]]),
-            'svgs.test/*' => $icon,
+            'svgs.scryfall.io/*' => $icon,
         ]);
     }
 
@@ -179,7 +197,7 @@ class ScryfallSvgDownloadTest extends TestCase
     {
         return [
             'symbol' => $symbol,
-            'svg_uri' => "https://svgs.test/card-symbols/$looseVariant.svg",
+            'svg_uri' => "https://svgs.scryfall.io/card-symbols/$looseVariant.svg",
             'loose_variant' => $looseVariant,
             'english' => $looseVariant,
             'represents_mana' => true,

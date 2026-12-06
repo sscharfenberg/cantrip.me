@@ -3,13 +3,16 @@
 namespace App\Formats;
 
 use App\Enums\CardFormat;
+use App\Enums\Scryfall\ScryfallRarity;
 use App\Formats\Capabilities\CompanionPlacement;
 
 /**
  * 100-card singleton Commander rules.
  *
  * Also covers Duel Commander, Predh, Pauper Commander, and Brawl — rules are
- * identical, only the card pool (legalities pivot) differs.
+ * identical but for the card pool (legalities pivot) and the overlays below:
+ * Duel's commander bans, Brawl's planeswalker commanders, Pauper
+ * Commander's uncommon commander.
  */
 class CommanderProfile extends FormatProfile
 {
@@ -100,6 +103,18 @@ class CommanderProfile extends FormatProfile
     public function restrictedMeansBannedAsCommander(): bool
     {
         return $this->format === CardFormat::Duel;
+    }
+
+    /**
+     * Pauper Commander: the commander must have been printed at uncommon
+     * (on paper or Magic Online), the rest of the deck at common — the
+     * latter is Scryfall's `paupercommander` legality.
+     *
+     * Source: https://pdhhomebase.com/rules/
+     */
+    public function commanderRarity(): ?ScryfallRarity
+    {
+        return $this->format === CardFormat::PauperCommander ? ScryfallRarity::Uncommon : null;
     }
 
     /** Brawl lets any planeswalker lead the deck. */

@@ -38,6 +38,17 @@ The `FormatProfile::isInPool()` method is an **overlay hook** for pool rules
 that a pivot cannot express — Canadian Highlander points, house bans, custom
 cube lists. Default implementation returns `true` and trusts the pivot.
 
+The command zone can have a pool of its own. Pauper Commander's commander is
+an uncommon creature, Vehicle or Spacecraft (legendary or not), and a
+Background beside it must be uncommon too; Scryfall's `paupercommander`
+legality describes the rest of the deck only, where those cards are
+`not_legal`. A profile names the rarity with `FormatProfile::commanderRarity()`
+(null everywhere else), and `CommandZoneService::inCommandZonePool()` then
+judges a command-zone card by the format's bans and its printings — at that
+rarity, on paper or Magic Online, outside joke and memorabilia sets
+(`DefaultCard::scopeTraditionalPrintingAt()`). The picker, the server-side
+validation of a pick, the deck list import and the legality panel all ask it.
+
 ### Layer 2 — Construction rules (code)
 
 Everything else — min/max deck size, max copies, singleton, commander

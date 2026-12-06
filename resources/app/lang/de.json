@@ -1165,7 +1165,7 @@
                 "commander_banned": "{count} Commander ist in diesem Format gebannt. | {count} Commander sind in diesem Format gebannt.",
                 "companion_restriction": {
                     "gyruda": "{count} Karte verletzt Gyrudas Einschränkung (gerade Manakosten oder Land). | {count} Karten verletzen Gyrudas Einschränkung (gerade Manakosten oder Land).",
-                    "jegantha": "{count} Karte verletzt Jeganthas Einschränkung (kein farbiges Mana-Symbol mehrfach). | {count} Karten verletzen Jeganthas Einschränkung (kein farbiges Mana-Symbol mehrfach).",
+                    "jegantha": "{count} Karte verletzt Jeganthas Einschränkung (kein Manasymbol mehrfach). | {count} Karten verletzen Jeganthas Einschränkung (kein Manasymbol mehrfach).",
                     "kaheera": "{count} Kreatur gehört nicht zu Kaheeras erlaubten Stämmen (Katze, Elementarwesen, Albtraum, Dinosaurier, Bestie). | {count} Kreaturen gehören nicht zu Kaheeras erlaubten Stämmen (Katze, Elementarwesen, Albtraum, Dinosaurier, Bestie).",
                     "keruga": "{count} Karte verletzt Kerugas Einschränkung (Manakosten 3+ oder Land). | {count} Karten verletzen Kerugas Einschränkung (Manakosten 3+ oder Land).",
                     "lurrus": "{count} bleibende Karte überschreitet Lurrus' Manakosten-Limit von 2. | {count} bleibende Karten überschreiten Lurrus' Manakosten-Limit von 2.",
@@ -1279,7 +1279,7 @@
                 },
                 "restrictions": {
                     "gyruda": "Jede Karte im Startdeck hat einen geraden Manabetrag (oder ist ein Land).",
-                    "jegantha": "Keine Karte im Startdeck enthält zwei oder mehr gleiche farbige Manasymbole.",
+                    "jegantha": "Keine Karte im Startdeck hat ein Manasymbol mehr als einmal in ihren Manakosten.",
                     "kaheera": "Jede Kreatur im Startdeck ist Katze, Elementarwesen, Nachtmahr, Dinosaurier oder Tier.",
                     "keruga": "Jede Nicht-Land-Karte im Startdeck hat einen Manabetrag von 3 oder mehr.",
                     "lurrus": "Jede bleibende Karte im Startdeck hat einen Manabetrag von 2 oder weniger.",

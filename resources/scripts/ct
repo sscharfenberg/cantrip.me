@@ -9,7 +9,7 @@
 #   ct artisan about                    # staging (the default)
 #   ct artisan migrate:status --prod
 #   ct tinker --prod
-#   ct logs -f                          # app.log; --scryfall, --schedule, --cron
+#   ct logs -f                          # app.log; --scryfall, --schedule, --cron, --csp
 #   ct status --prod                    # live commit, maintenance, scheduler
 #   ct deploy --prod                    # cantrip-prod-deploy: origin/main
 #   ct deploy --check --prod            # only ask the CI gate
@@ -74,7 +74,8 @@ COMMANDS
   artisan <args...>      run artisan on the target site
   tinker                 open a tinker REPL
   logs [-f] [-n N]       tail the newest app log; or --scryfall, --schedule
-                         (db:backup, cleanup), --cron (scheduled Scryfall runs)
+                         (db:backup, cleanup), --cron (scheduled Scryfall runs),
+                         --csp (violations browsers reported)
   shell                  interactive shell in the site directory
   status                 deployed commit, maintenance mode, scheduler (prod)
   deploy [--check|--skip-ci] [<sha>]
@@ -255,6 +256,7 @@ case "$CMD" in
                 --scryfall) pattern='scryfall*.log' ;;
                 --schedule) pattern='schedule*.log' ;;
                 --cron)     pattern='cron-scryfall.log' ;;
+                --csp)      pattern='csp*.log' ;;
                 *)          TAIL_ARGS+=("$a") ;;
             esac
         done

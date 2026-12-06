@@ -4,10 +4,12 @@ namespace App\Formats;
 
 use App\Enums\CardFormat;
 use App\Enums\CardLegality;
+use App\Enums\Scryfall\ScryfallRarity;
 use App\Formats\Capabilities\AddCopyFailure;
 use App\Formats\Capabilities\AddCopyResult;
 use App\Formats\Capabilities\CompanionPlacement;
 use App\Models\OracleCard;
+use App\Services\CommandZoneService;
 
 /**
  * A FormatProfile describes the construction rules of a Magic: The Gathering format.
@@ -150,6 +152,21 @@ abstract class FormatProfile
     {
         return $card->namedCopyLimit()
             ?? ($legality === CardLegality::Restricted && ! $this->restrictedMeansBannedAsCommander() ? 1 : null);
+    }
+
+    /**
+     * The rarity the command zone's cards must have been printed at, or null
+     * when the format sets none. Pauper Commander's is uncommon: its
+     * commander is an uncommon creature, Vehicle or Spacecraft, legendary or
+     * not, and a Background beside it must be uncommon too. Scryfall's
+     * legality for such a format describes the rest of the deck only — the
+     * uncommon creatures that lead a Pauper Commander deck are `not_legal`
+     * there — so the command zone is judged by this rarity and the format's
+     * bans instead. See {@see CommandZoneService}.
+     */
+    public function commanderRarity(): ?ScryfallRarity
+    {
+        return null;
     }
 
     /**

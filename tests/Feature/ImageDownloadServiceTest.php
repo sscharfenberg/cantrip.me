@@ -66,23 +66,23 @@ class ImageDownloadServiceTest extends TestCase
 
         // One face to fetch.
         $this->makeDefaultCard('Front Only', $set, [
-            'card_image_0' => 'https://img.test/front-only-0.jpg?111',
+            'card_image_0' => 'https://cards.scryfall.io/front-only-0.jpg?111',
         ]);
 
         // Two faces: face 0 already cached (skipped), face 1 fetched.
         $twoFace = $this->makeDefaultCard('Two Face', $set, [
-            'card_image_0' => 'https://img.test/two-face-0.jpg?222',
-            'card_image_1' => 'https://img.test/two-face-1.jpg?333',
+            'card_image_0' => 'https://cards.scryfall.io/two-face-0.jpg?222',
+            'card_image_1' => 'https://cards.scryfall.io/two-face-1.jpg?333',
         ]);
         Storage::disk('card-images')->put("{$set->code}/{$twoFace->id}--222--0.jpg", 'cached');
 
         // One face that fails to download (HTTP 404).
         $this->makeDefaultCard('Broken', $set, [
-            'card_image_0' => 'https://img.test/broken-0.jpg?444',
+            'card_image_0' => 'https://cards.scryfall.io/broken-0.jpg?444',
         ]);
 
         Http::fake([
-            'img.test/broken-0.jpg*' => Http::response('', 404),
+            'cards.scryfall.io/broken-0.jpg*' => Http::response('', 404),
             '*' => Http::response('fake-image-bytes', 200),
         ]);
 
@@ -104,20 +104,20 @@ class ImageDownloadServiceTest extends TestCase
         $set = $this->makeSet();
 
         $this->makeDefaultCard('Fresh Crop', $set, [
-            'art_crop' => 'https://img.test/fresh.jpg?111',
+            'art_crop' => 'https://cards.scryfall.io/fresh.jpg?111',
         ]);
 
         $cached = $this->makeDefaultCard('Cached Crop', $set, [
-            'art_crop' => 'https://img.test/cached.jpg?222',
+            'art_crop' => 'https://cards.scryfall.io/cached.jpg?222',
         ]);
         Storage::disk('art-crops')->put("{$set->code}/{$cached->id}--222.jpg", 'cached');
 
         $this->makeDefaultCard('Broken Crop', $set, [
-            'art_crop' => 'https://img.test/broken.jpg?444',
+            'art_crop' => 'https://cards.scryfall.io/broken.jpg?444',
         ]);
 
         Http::fake([
-            'img.test/broken.jpg*' => Http::response('', 404),
+            'cards.scryfall.io/broken.jpg*' => Http::response('', 404),
             '*' => Http::response('fake-image-bytes', 200),
         ]);
 
@@ -139,11 +139,11 @@ class ImageDownloadServiceTest extends TestCase
         $lockedSet = $this->makeSet();
         $writableSet = $this->makeSet();
         $stranded = $this->makeDefaultCard('Stranded Crop', $lockedSet, [
-            'art_crop' => 'https://img.test/stranded.jpg?999',
+            'art_crop' => 'https://cards.scryfall.io/stranded.jpg?999',
         ]);
         Storage::disk('art-crops')->put("{$lockedSet->code}/{$stranded->id}--111.jpg", 'old');
         $healthy = $this->makeDefaultCard('Healthy Crop', $writableSet, [
-            'art_crop' => 'https://img.test/healthy.jpg?222',
+            'art_crop' => 'https://cards.scryfall.io/healthy.jpg?222',
         ]);
         $this->lockDirectory(Storage::disk('art-crops')->path($lockedSet->code));
         Http::fake(['*' => Http::response('fake-image-bytes', 200)]);
@@ -160,8 +160,8 @@ class ImageDownloadServiceTest extends TestCase
     {
         $set = $this->makeSet();
         $card = $this->makeDefaultCard('Rescanned', $set, [
-            'card_image_0' => 'https://img.test/display/rescanned-0.webp?999',
-            'art_crop' => 'https://img.test/art/rescanned.webp?999',
+            'card_image_0' => 'https://cards.scryfall.io/display/rescanned-0.webp?999',
+            'art_crop' => 'https://cards.scryfall.io/art/rescanned.webp?999',
         ]);
         Storage::disk('card-images')->put("{$set->code}/{$card->id}--111--0.jpg", 'old');
         Storage::disk('art-crops')->put("{$set->code}/{$card->id}--111.jpg", 'old');
@@ -181,7 +181,7 @@ class ImageDownloadServiceTest extends TestCase
     public function an_empty_response_is_a_failure_and_leaves_no_file(): void
     {
         $set = $this->makeSet();
-        $card = $this->makeDefaultCard('Empty', $set, ['art_crop' => 'https://img.test/art/empty.webp?999']);
+        $card = $this->makeDefaultCard('Empty', $set, ['art_crop' => 'https://cards.scryfall.io/art/empty.webp?999']);
         Http::fake(['*' => Http::response('', 200)]);
 
         (new ImageDownloadService)->downloadArtCrops();
@@ -194,7 +194,7 @@ class ImageDownloadServiceTest extends TestCase
     public function a_download_lands_complete_under_its_final_name_only(): void
     {
         $set = $this->makeSet();
-        $card = $this->makeDefaultCard('Fresh', $set, ['card_image_0' => 'https://img.test/display/fresh-0.webp?999']);
+        $card = $this->makeDefaultCard('Fresh', $set, ['card_image_0' => 'https://cards.scryfall.io/display/fresh-0.webp?999']);
         Http::fake(['*' => Http::response('webp-bytes', 200)]);
 
         (new ImageDownloadService)->downloadCardImages();
@@ -213,14 +213,14 @@ class ImageDownloadServiceTest extends TestCase
     {
         $set = $this->makeSet();
         $cached = $this->makeDefaultCard('Cached Before The Switch', $set, [
-            'card_image_0' => 'https://img.test/display/cached-0.webp?222',
-            'art_crop' => 'https://img.test/art/cached.webp?222',
+            'card_image_0' => 'https://cards.scryfall.io/display/cached-0.webp?222',
+            'art_crop' => 'https://cards.scryfall.io/art/cached.webp?222',
         ]);
         Storage::disk('card-images')->put("{$set->code}/{$cached->id}--222--0.jpg", 'jpeg');
         Storage::disk('art-crops')->put("{$set->code}/{$cached->id}--222.jpg", 'jpeg');
         $new = $this->makeDefaultCard('New Card', $set, [
-            'card_image_0' => 'https://img.test/display/new-0.webp?333',
-            'art_crop' => 'https://img.test/art/new.webp?333',
+            'card_image_0' => 'https://cards.scryfall.io/display/new-0.webp?333',
+            'art_crop' => 'https://cards.scryfall.io/art/new.webp?333',
         ]);
         Http::fake(['*' => Http::response('webp-bytes', 200)]);
 
@@ -241,8 +241,8 @@ class ImageDownloadServiceTest extends TestCase
     {
         $set = $this->makeSet();
         $card = $this->makeDefaultCard('Rescanned', $set, [
-            'card_image_0' => 'https://img.test/display/rescanned-0.webp?999',
-            'art_crop' => 'https://img.test/art/rescanned.webp?999',
+            'card_image_0' => 'https://cards.scryfall.io/display/rescanned-0.webp?999',
+            'art_crop' => 'https://cards.scryfall.io/art/rescanned.webp?999',
         ]);
         Storage::disk('card-images')->put("{$set->code}/{$card->id}--111--0.jpg", 'old');
         Storage::disk('card-images')->put("{$set->code}/{$card->id}--111--1.jpg", 'other face');
@@ -311,6 +311,36 @@ class ImageDownloadServiceTest extends TestCase
             @unlink($probe);
             $this->markTestSkipped('Directory permissions are not enforced for this user.');
         }
+    }
+
+    /**
+     * The URLs come from Scryfall's bulk data; one naming another host is
+     * refused and counted as a failure, never fetched — `cards.scryfall.io.evil.test`
+     * contains the right name but is not a scryfall.io host.
+     */
+    #[Test]
+    public function an_image_url_outside_scryfall_io_is_refused_and_not_fetched(): void
+    {
+        $set = $this->makeSet();
+        $this->makeDefaultCard('Elsewhere', $set, [
+            'card_image_0' => 'https://cards.scryfall.io.evil.test/display/elsewhere-0.webp?111',
+            'art_crop' => 'https://evil.test/art/elsewhere.webp?111',
+        ]);
+        $this->makeDefaultCard('Home', $set, [
+            'card_image_0' => 'https://cards.scryfall.io/display/home-0.webp?111',
+            'art_crop' => 'https://cards.scryfall.io/art/home.webp?111',
+        ]);
+        Http::fake(['*' => Http::response('webp-bytes', 200)]);
+
+        (new ImageDownloadService)->downloadCardImages();
+        (new ImageDownloadService)->downloadArtCrops();
+
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn ($request): bool => ! str_starts_with($request->url(), 'https://cards.scryfall.io/'));
+        $this->assertSame(1, ScryfallRunStats::$cardImagesFailed);
+        $this->assertSame(1, ScryfallRunStats::$artCropsFailed);
+        $this->assertSame(1, ScryfallRunStats::$cardImagesDownloaded);
+        $this->assertSame(1, ScryfallRunStats::$artCropsDownloaded);
     }
 
     private function makeSet(): Set

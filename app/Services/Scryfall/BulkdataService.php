@@ -37,6 +37,9 @@ class BulkdataService extends ScryfallService
         if ($row === null || ! isset($row->download_uri) || $row->download_uri === '') {
             throw new RuntimeException("no '$type' row found in $table — Scryfall's bulk-data catalog no longer lists it, or `scryfall:bulk` has not run.");
         }
+        if (! self::isScryfallDownload((string) $row->download_uri)) {
+            throw new RuntimeException("the '$type' download URI in $table is not a scryfall.io URL: {$row->download_uri}");
+        }
 
         return (string) $row->download_uri;
     }
@@ -134,12 +137,15 @@ class BulkdataService extends ScryfallService
             $missing = is_array($bulk)
                 ? array_values(array_filter(self::REQUIRED_FIELDS, fn (string $field): bool => ! isset($bulk[$field])))
                 : self::REQUIRED_FIELDS;
+            $type = is_string($bulk['type'] ?? null) ? $bulk['type'] : 'unknown';
             if ($missing !== []) {
-                $type = is_string($bulk['type'] ?? null) ? $bulk['type'] : 'unknown';
                 throw new RuntimeException(
                     "scryfall /bulk-data entry '$type' is missing expected field(s): ".implode(', ', $missing)
                     .'. The Scryfall bulk-data schema has changed.'
                 );
+            }
+            if (! is_string($bulk['jsonl_download_uri']) || ! self::isScryfallDownload($bulk['jsonl_download_uri'])) {
+                throw new RuntimeException("scryfall /bulk-data entry '$type' names a download URI outside scryfall.io: ".json_encode($bulk['jsonl_download_uri']));
             }
         }
         Log::channel('scryfall')->debug('API request to scryfall successful.: '.json_encode($json, JSON_PRETTY_PRINT));

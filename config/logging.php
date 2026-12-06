@@ -143,6 +143,15 @@ return [
             'days' => 14,
         ],
 
+        // Content-Security-Policy violations browsers report. Its own level:
+        // a production LOG_LEVEL above warning must not silence it.
+        'csp' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/csp.log'),
+            'level' => 'debug',
+            'days' => 14,
+        ],
+
     ],
 
 ];

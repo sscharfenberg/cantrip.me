@@ -29,19 +29,8 @@ class ContentSecurityPolicyTest extends TestCase
     }
 
     #[Test]
-    public function the_policy_is_report_only_until_it_is_enforced(): void
+    public function the_policy_is_enforced_unless_switched_off(): void
     {
-        $response = $this->get('/csp-probe');
-
-        $response->assertHeader(self::REPORT_ONLY, ContentSecurityPolicy::policy(Vite::cspNonce()));
-        $response->assertHeaderMissing(self::ENFORCED);
-    }
-
-    #[Test]
-    public function an_enforced_policy_uses_the_enforcing_header(): void
-    {
-        config(['cantrip.csp.enforce' => true]);
-
         $response = $this->get('/csp-probe');
 
         $response->assertHeader(self::ENFORCED, ContentSecurityPolicy::policy(Vite::cspNonce()));
@@ -49,10 +38,38 @@ class ContentSecurityPolicyTest extends TestCase
     }
 
     #[Test]
+    public function a_policy_switched_off_is_report_only(): void
+    {
+        config(['cantrip.csp.enforce' => false]);
+
+        $response = $this->get('/csp-probe');
+
+        $response->assertHeader(self::REPORT_ONLY, ContentSecurityPolicy::policy(Vite::cspNonce()));
+        $response->assertHeaderMissing(self::ENFORCED);
+    }
+
+    /**
+     * Firefox and Safari read `report-uri`; Chromium reads `report-to` and
+     * the endpoint its group names, and then ignores `report-uri`.
+     */
+    #[Test]
+    public function violations_are_reported_to_the_app(): void
+    {
+        foreach ([true, false] as $enforce) {
+            config(['cantrip.csp.enforce' => $enforce]);
+
+            $response = $this->get('/csp-probe');
+
+            $this->assertStringEndsWith('; report-uri /api/csp-report; report-to csp', ContentSecurityPolicy::policy('n0nce'));
+            $response->assertHeader('Reporting-Endpoints', 'csp="'.url('/api/csp-report').'"');
+        }
+    }
+
+    #[Test]
     public function every_request_gets_a_new_script_nonce(): void
     {
-        $first = $this->get('/csp-probe')->headers->get(self::REPORT_ONLY);
-        $second = $this->get('/csp-probe')->headers->get(self::REPORT_ONLY);
+        $first = $this->get('/csp-probe')->headers->get(self::ENFORCED);
+        $second = $this->get('/csp-probe')->headers->get(self::ENFORCED);
 
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9]{40}'/", $first);
         $this->assertNotSame($first, $second);
@@ -86,7 +103,7 @@ class ContentSecurityPolicyTest extends TestCase
 
             $this->get('/no-such-page')
                 ->assertNotFound()
-                ->assertHeader(self::REPORT_ONLY);
+                ->assertHeader(self::ENFORCED);
         }
     }
 
@@ -94,10 +111,10 @@ class ContentSecurityPolicyTest extends TestCase
     public function the_exception_page_carries_the_policy_unless_it_is_the_debug_page(): void
     {
         config(['app.debug' => false]);
-        $this->get('/csp-probe/throws')->assertServerError()->assertHeader(self::REPORT_ONLY);
+        $this->get('/csp-probe/throws')->assertServerError()->assertHeader(self::ENFORCED);
 
         config(['app.debug' => true]);
-        $this->get('/csp-probe/throws')->assertServerError()->assertHeaderMissing(self::REPORT_ONLY);
+        $this->get('/csp-probe/throws')->assertServerError()->assertHeaderMissing(self::ENFORCED);
     }
 
     /**

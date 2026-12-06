@@ -14,9 +14,13 @@ use App\Models\OracleCard;
  * generic, colorless, snow and variable symbols included. Different
  * symbols never collide, so `{R}{R/G}` and `{W}{W/P}` pass.
  *
- * The halves of a split card are checked independently: `{R}` on one half
- * and `{R}` on the other is still legal. A double-faced card is judged by
- * its front face, the only one it has in a deck.
+ * A split card is judged by its combined mana cost: outside the stack its
+ * mana cost is that of both halves together, and an effect that looks at
+ * the symbols sees each half's symbols (CR 709.4b). So Fire // Ice
+ * (`{1}{R}` and `{1}{U}`) has `{1}` twice and breaks the rule. A
+ * double-faced card, an adventurer and a flip card are judged by their
+ * front face, normal characteristics and unflipped half — the only ones
+ * they have in a deck (CR 712.6a, 716.4, 710.2).
  */
 final class JeganthaProfile extends CompanionProfile
 {
@@ -49,25 +53,12 @@ final class JeganthaProfile extends CompanionProfile
     }
 
     /**
-     * True when any single deck face of the card breaks the rule. The halves
-     * of a split card are checked independently, so `{R}` on one half and
-     * `{R}` on the other still passes.
+     * True when the card's mana cost in the deck holds any symbol more than
+     * once — for a split card, the symbols of both halves together.
      */
     private function violates(OracleCard $card): bool
     {
-        foreach ($this->manaCosts($card) as $cost) {
-            if ($this->faceViolates($cost)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** Whether one face's mana cost holds any symbol more than once. */
-    private function faceViolates(string $manaCost): bool
-    {
-        preg_match_all('/\{[^}]+}/', $manaCost, $matches);
+        preg_match_all('/\{[^}]+}/', implode('', $this->manaCosts($card)), $matches);
 
         return count($matches[0]) !== count(array_unique($matches[0]));
     }

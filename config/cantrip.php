@@ -8,12 +8,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | App\Http\Middleware\ContentSecurityPolicy sends the policy on every
-    | response: report-only (violations show in the browser console, nothing
-    | breaks) until `enforce` is set, then enforced.
+    | response, enforced. With `enforce` off it is report-only: violations are
+    | reported (`ct logs --csp`) and show in the browser console, nothing is
+    | blocked.
     |
     */
     'csp' => [
-        'enforce' => (bool) env('CSP_ENFORCE', false),
+        'enforce' => (bool) env('CSP_ENFORCE', true),
     ],
 
     /*

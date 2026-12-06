@@ -1165,7 +1165,7 @@
                 "commander_banned": "{count} commander is banned in this format. | {count} commanders are banned in this format.",
                 "companion_restriction": {
                     "gyruda": "{count} card violates Gyruda's restriction (even mana value or land). | {count} cards violate Gyruda's restriction (even mana value or land).",
-                    "jegantha": "{count} card violates Jegantha's restriction (no repeated colored mana symbol). | {count} cards violate Jegantha's restriction (no repeated colored mana symbol).",
+                    "jegantha": "{count} card violates Jegantha's restriction (no repeated mana symbol). | {count} cards violate Jegantha's restriction (no repeated mana symbol).",
                     "kaheera": "{count} creature is not one of Kaheera's allowed tribes (Cat, Elemental, Nightmare, Dinosaur, Beast). | {count} creatures are not one of Kaheera's allowed tribes (Cat, Elemental, Nightmare, Dinosaur, Beast).",
                     "keruga": "{count} card violates Keruga's restriction (mana value 3+ or land). | {count} cards violate Keruga's restriction (mana value 3+ or land).",
                     "lurrus": "{count} permanent card exceeds Lurrus's mana value 2 limit. | {count} permanent cards exceed Lurrus's mana value 2 limit.",
@@ -1279,7 +1279,7 @@
                 },
                 "restrictions": {
                     "gyruda": "Each card in your starting deck has an even mana value (or is a land).",
-                    "jegantha": "No card in your starting deck has two or more of the same colored mana symbol.",
+                    "jegantha": "No card in your starting deck has more than one of the same mana symbol in its mana cost.",
                     "kaheera": "Each creature in your starting deck is a Cat, Elemental, Nightmare, Dinosaur, or Beast.",
                     "keruga": "Each nonland card in your starting deck has mana value 3 or greater.",
                     "lurrus": "Each permanent card in your starting deck has mana value 2 or less.",

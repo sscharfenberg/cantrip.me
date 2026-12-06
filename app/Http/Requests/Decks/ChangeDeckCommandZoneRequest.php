@@ -4,14 +4,15 @@ namespace App\Http\Requests\Decks;
 
 use App\Models\Deck;
 use App\Models\OracleCard;
+use App\Rules\CommandZonePick;
 use App\Traits\MovesFreedStacks;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Authorises replacing a deck's command zone. Only the deck's owner may
- * change it. Structural validation only — domain validation (legal
- * commander, valid pairings) lives in {@see DeckService::setCommandZone}.
+ * change it. The picks are held to what the format's picker offers
+ * ({@see CommandZonePick}), as on the create and edit forms.
  */
 class ChangeDeckCommandZoneRequest extends FormRequest
 {
@@ -29,10 +30,33 @@ class ChangeDeckCommandZoneRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Deck $deck */
+        $deck = $this->route('deck');
+        $profile = $deck->format->rules();
+
         return [
-            'commander_id' => ['required', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
-            'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
-            'signature_spell_id' => ['nullable', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
+            'commander_id' => [
+                'required',
+                'string',
+                'uuid',
+                Rule::exists(OracleCard::class, 'id'),
+                ...DeckCreationRules::pick($deck->format, $profile->requiresCommander(), CommandZonePick::COMMANDER),
+            ],
+            'companion_id' => [
+                'nullable',
+                'string',
+                'uuid',
+                'different:commander_id',
+                Rule::exists(OracleCard::class, 'id'),
+                ...DeckCreationRules::pick($deck->format, $profile->requiresCommander(), CommandZonePick::PARTNER),
+            ],
+            'signature_spell_id' => [
+                'nullable',
+                'string',
+                'uuid',
+                Rule::exists(OracleCard::class, 'id'),
+                ...DeckCreationRules::pick($deck->format, $profile->hasSignatureSpell(), CommandZonePick::SIGNATURE_SPELL),
+            ],
             ...$this->moveToRules(),
         ];
     }

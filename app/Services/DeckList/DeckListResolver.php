@@ -383,12 +383,13 @@ final class DeckListResolver
         $profile = $format->rules();
         $oracles = OracleCard::query()
             ->whereIn('id', $oracleIds)
+            ->select(['id', 'name', 'color_identity', 'searchable_name'])
             ->with([
                 'faces' => fn ($q) => $q->select('oracle_card_id', 'face_index', 'name', 'mana_cost', 'type_line', 'oracle_text', 'power', 'toughness', 'loyalty')
                     ->orderBy('face_index'),
                 'legalities' => fn ($q) => $q->where('format', $format->value),
             ])
-            ->get(['id', 'name', 'color_identity', 'searchable_name'])
+            ->get()
             ->keyBy('id');
 
         // Every printing of every card, newest first — the order the free
@@ -514,13 +515,16 @@ final class DeckListResolver
     {
         $zone = ['commander' => null, 'partner' => null, 'signature_spell' => null, 'printings' => [], 'finishes' => []];
 
-        /** @var array<int, OracleCard> $eligible Legal, resolved command-zone lines, by line index. */
+        /** @var array<int, OracleCard> $eligible Resolved command-zone lines in the command zone's pool, by line index. */
         $eligible = [];
         if ($profile->requiresCommander()) {
             foreach ($lines as $i => $line) {
-                if ($line['zone'] === DeckListParser::ZONE_COMMAND && $line['card'] !== null && $line['card']['is_legal']) {
+                if ($line['zone'] === DeckListParser::ZONE_COMMAND && $line['card'] !== null) {
                     $card = $oracles->get($line['card']['oracle_card_id']);
-                    if ($card !== null) {
+                    // Pauper Commander's commanders are not legal in the 99,
+                    // which is what `is_legal` says; the command zone has a
+                    // pool of its own.
+                    if ($card !== null && CommandZoneService::inCommandZonePool($card, $format)) {
                         $eligible[$i] = $card;
                     }
                 }
@@ -543,7 +547,7 @@ final class DeckListResolver
             foreach ($candidates as $i => $commander) {
                 $partner = array_key_first(array_filter(
                     $eligible,
-                    fn (OracleCard $card, int $j): bool => $j !== $i && CommandZoneService::pairsWithCommander($commander, $card, $format),
+                    fn (OracleCard $card, int $j): bool => $j !== $i && CommandZoneService::isPartnerCandidate($commander, $card, $format),
                     ARRAY_FILTER_USE_BOTH,
                 ));
                 if ($partner !== null) {

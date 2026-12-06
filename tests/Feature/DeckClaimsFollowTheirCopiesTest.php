@@ -13,6 +13,8 @@ use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
+use App\Models\OracleCardFace;
+use App\Models\OracleCardLegality;
 use App\Models\Set;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -200,18 +202,18 @@ class DeckClaimsFollowTheirCopiesTest extends TestCase
     #[Test]
     public function a_commander_that_stays_keeps_its_row_printing_and_claim(): void
     {
-        [$krenkoOld] = $this->card('Krenko, Mob Boss', 1, 'R', '2012-01-01');
-        $this->printingOf($krenkoOld->oracle, '2024-01-01');
-        [$partner] = $this->card('Tymna the Weaver', 1, 'WB');
-        $commander = $this->row($krenkoOld, 1, DeckZone::Command, DeckCardRole::Commander);
+        [$thrasiosOld] = $this->partner('Thrasios, Triton Hero', 'GU', '2012-01-01');
+        $this->printingOf($thrasiosOld->oracle, '2024-01-01');
+        [$partner] = $this->partner('Tymna the Weaver', 'WB');
+        $commander = $this->row($thrasiosOld, 1, DeckZone::Command, DeckCardRole::Commander);
         $stack = $this->claim($commander, 1);
 
         $this->actingAs($this->user)
-            ->patchJson($this->commanderUrl(), ['commander_id' => $krenkoOld->oracle_id, 'companion_id' => $partner->oracle_id])
+            ->patchJson($this->commanderUrl(), ['commander_id' => $thrasiosOld->oracle_id, 'companion_id' => $partner->oracle_id])
             ->assertNoContent();
 
         $commander->refresh();
-        $this->assertSame([DeckCardRole::Commander, $krenkoOld->id], [$commander->role, $commander->default_card_id]);
+        $this->assertSame([DeckCardRole::Commander, $thrasiosOld->id], [$commander->role, $commander->default_card_id]);
         $this->assertSame([$stack->id], $this->claimed($commander));
         $this->assertTrue(DeckCard::query()->where('role', DeckCardRole::Partner->value)->where('oracle_card_id', $partner->oracle_id)->exists());
     }
@@ -219,8 +221,8 @@ class DeckClaimsFollowTheirCopiesTest extends TestCase
     #[Test]
     public function a_commander_and_partner_trading_places_keep_their_rows(): void
     {
-        [$thrasios] = $this->card('Thrasios, Triton Hero', 1, 'GU');
-        [$tymna] = $this->card('Tymna the Weaver', 1, 'WB');
+        [$thrasios] = $this->partner('Thrasios, Triton Hero', 'GU');
+        [$tymna] = $this->partner('Tymna the Weaver', 'WB');
         $commander = $this->row($thrasios, 1, DeckZone::Command, DeckCardRole::Commander);
         $partner = $this->row($tymna, 1, DeckZone::Command, DeckCardRole::Partner);
 
@@ -439,6 +441,30 @@ class DeckClaimsFollowTheirCopiesTest extends TestCase
         }
 
         return $result;
+    }
+
+    /**
+     * A legendary creature with Partner, legal in Commander: a second card
+     * the command-zone change accepts beside another one.
+     *
+     * @return list<DefaultCard>
+     */
+    private function partner(string $name, string $colors, string $releasedFrom = '2000-01-01'): array
+    {
+        $printings = $this->card($name, 1, $colors, $releasedFrom);
+        OracleCardFace::create([
+            'id' => (string) Str::uuid(),
+            'oracle_card_id' => $printings[0]->oracle_id,
+            'face_index' => 0,
+            'name' => $name,
+            'type_line' => 'Legendary Creature — Human',
+            'oracle_text' => 'Partner',
+            'power' => '1',
+            'toughness' => '1',
+        ]);
+        OracleCardLegality::create(['oracle_card_id' => $printings[0]->oracle_id, 'format' => CardFormat::Commander->value, 'legality' => 'legal']);
+
+        return $printings;
     }
 
     private function printingOf(OracleCard $oracle, string $releasedAt): DefaultCard

@@ -65,8 +65,8 @@ class ScryfallAssetPermissionsTest extends TestCase
     {
         $set = $this->makeSet();
         $this->makeDefaultCard('Fresh', $set, [
-            'art_crop' => 'https://img.test/art/fresh.webp?111',
-            'card_image_0' => 'https://img.test/display/fresh-0.webp?111',
+            'art_crop' => 'https://cards.scryfall.io/art/fresh.webp?111',
+            'card_image_0' => 'https://cards.scryfall.io/display/fresh-0.webp?111',
         ]);
         Http::fake(['*' => Http::response('webp-bytes', 200)]);
 
