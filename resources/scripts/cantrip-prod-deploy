@@ -50,7 +50,7 @@ set -Eeuo pipefail
 SITE=/var/www/cantrip.prod
 BRANCH=main
 REPO=sscharfenberg/cantrip.me
-REQUIRED_CHECKS=("PHP tests" "Pint" "Frontend build" "Frontend tests" "End-to-end tests")
+REQUIRED_CHECKS=("PHP tests" "PHP tests on Postgres" "Pint" "Frontend build" "Frontend tests" "End-to-end tests")
 DEPLOY_USER=cantrip-deploy
 RUNTIME_USER=cantrip
 NVM_DIR=/home/cantrip-deploy/.nvm

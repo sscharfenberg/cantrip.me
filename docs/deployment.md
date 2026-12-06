@@ -128,7 +128,7 @@ SHA, which is a deliberate choice. Then it starts `/usr/local/bin/cantrip-prod-d
 
 1. **Lock.** A second deploy while one runs is refused.
 2. **Clean tree.** A hand-edited checkout is refused rather than silently reset.
-3. **CI gate.** GitHub's check runs for the exact commit (public repo, no token) must show the five checks the
+3. **CI gate.** GitHub's check runs for the exact commit (public repo, no token) must show the six checks the
    `main: required CI checks` ruleset requires as successful. CI runs on every push to `main`, so every `main`
    commit has them. `--skip-ci` deploys a commit CI never ran on and says so loudly.
 4. **Maintenance mode** with the 503 page pre-rendered, so it survives the code swap. A site already in maintenance
