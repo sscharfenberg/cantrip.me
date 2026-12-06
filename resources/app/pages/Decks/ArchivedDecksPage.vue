@@ -4,6 +4,7 @@ import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import DeckFormatFolder from "@/pages/Decks/DeckFormatFolder.vue";
 import type { DeckRow } from "@/pages/Decks/DecksPage.vue";
+import { replaceUrlHash } from "@/utils/urlHash.ts";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
@@ -27,7 +28,7 @@ const sortedFormats = computed(() =>
 const initialHash = window.location.hash.replace("#", "");
 const initialOpenFormat = initialHash || sortedFormats.value[0] || "";
 if (!initialHash && initialOpenFormat) {
-    history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${initialOpenFormat}`);
+    replaceUrlHash(initialOpenFormat);
 }
 const openFormat = ref<string | null>(initialOpenFormat || null);
 const folderRefs = useTemplateRef<InstanceType<typeof DeckFormatFolder>[]>("folderRefs");
@@ -38,10 +39,10 @@ function onFolderToggle(format: string, isOpen: boolean): void {
             prev?.close();
         }
         openFormat.value = format;
-        window.location.hash = format;
+        replaceUrlHash(format);
     } else {
         openFormat.value = null;
-        history.replaceState(null, "", window.location.pathname + window.location.search);
+        replaceUrlHash(null);
     }
 }
 </script>

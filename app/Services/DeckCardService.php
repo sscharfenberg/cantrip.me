@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeckCardRole;
 use App\Enums\DeckZone;
 use App\Models\Deck;
 use App\Models\OracleCard;
@@ -22,7 +23,9 @@ final class DeckCardService
      *
      * Commander-like formats (those that enforce color identity) derive
      * colors from the union of color identities of the command zone —
-     * commanders, signature spell, companion. Other formats derive colors
+     * commanders and partner. Neither the signature spell nor the companion
+     * widens them: each has to fit inside that identity, and
+     * {@see DeckValidator} flags one that does not. Other formats derive colors
      * from the union of colored mana symbols in their cards' mana costs,
      * folding in the companion (if set) since it's still cast from outside
      * the deck.
@@ -53,15 +56,15 @@ final class DeckCardService
     }
 
     /**
-     * Derive deck colors from the union of color identities of every card
-     * currently in the command zone plus the Magic-keyword companion (if
-     * set). Post-consolidation, both live in `deck_cards` keyed by
-     * `zone in (command, companion)`.
+     * Derive deck colors from the union of color identities of the
+     * commander and partner rows — the same cards
+     * {@see DeckService::setCommandZone} derives them from.
      */
     private static function recalculateColorsFromCommandZone(Deck $deck): void
     {
         $oracleIds = $deck->deckCards()
-            ->whereIn('zone', [DeckZone::Command->value, DeckZone::Companion->value])
+            ->where('zone', DeckZone::Command->value)
+            ->whereIn('role', [DeckCardRole::Commander->value, DeckCardRole::Partner->value])
             ->pluck('oracle_card_id')
             ->all();
 

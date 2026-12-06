@@ -110,8 +110,8 @@ class ScryfallFailureAlert
             return false;
         }
 
-        $message = 'the scheduled run was skipped: the site is in maintenance mode. Once it is back up, run it by hand: '
-            .'cd '.base_path().' && sudo -u deploy php artisan scryfall:update';
+        $message = 'the scheduled run was skipped: the site is in maintenance mode. Once it is back up, run it by hand '
+            .'from the workstation: ct artisan scryfall:update --prod';
         Log::channel('scryfall')->warning("scryfall:update — $message");
         $this->warn('scryfall:update', $message);
 

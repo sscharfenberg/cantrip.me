@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import ModalBody from "./ModalBody.vue";
 import ModalFooter from "./ModalFooter.vue";
 import ModalHeader from "./ModalHeader.vue";
@@ -20,6 +20,8 @@ const emit = defineEmits<{ close: [] }>();
 const modalRef = ref<HTMLDialogElement | null>(null);
 const contentRef = ref<HTMLDivElement | null>(null);
 const isClosing = ref(false);
+/** What had focus before the modal opened, to give it back afterwards. */
+let opener: HTMLElement | null = null;
 /**
  * Open the native dialog via `showModal()`.
  *
@@ -83,7 +85,23 @@ const onDialogClick = (event: MouseEvent) => {
  * behaves like "show this modal now" for consumers.
  */
 onMounted(() => {
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     openModal();
+});
+/**
+ * Give focus back to what had it before the modal opened.
+ *
+ * Closing a dialog does that natively, but a parent that unmounts the modal
+ * without closing it — a `v-if` dropped after a successful submit — removes
+ * an open dialog, and focus falls to `<body>`: a keyboard user starts over
+ * at the top of the page. Left alone when focus has already moved elsewhere.
+ */
+onBeforeUnmount(() => {
+    const modal = modalRef.value;
+    if (modal?.open) modal.close();
+    const focused = document.activeElement;
+    const focusIsLost = focused === null || focused === document.body || (modal?.contains(focused) ?? false);
+    if (focusIsLost && opener?.isConnected) opener.focus({ preventScroll: true });
 });
 </script>
 

@@ -92,7 +92,7 @@ class ContainerController extends Controller
                 'container_description' => ['max:'.Container::DESCRIPTION_MAX],
                 'container_type' => ['required', 'string', Rule::enum(ContainerType::class)],
                 'container_type_other' => ['required_if:container_type,other', 'string', 'max:'.Container::CUSTOM_TYPE_MAX],
-                'container_image' => ['nullable', Rule::exists(DefaultCard::class, 'id')],
+                'container_image' => ['nullable', 'uuid', Rule::exists(DefaultCard::class, 'id')],
                 'container_visibility' => ['nullable', 'string', Rule::enum(ContainerVisibility::class)],
             ]);
         });
@@ -141,7 +141,7 @@ class ContainerController extends Controller
                 'container_description' => ['max:'.Container::DESCRIPTION_MAX],
                 'container_type' => ['required', 'string', Rule::enum(ContainerType::class)],
                 'container_type_other' => ['required_if:container_type,other', 'string', 'max:'.Container::CUSTOM_TYPE_MAX],
-                'container_image' => ['nullable', Rule::exists(DefaultCard::class, 'id')],
+                'container_image' => ['nullable', 'uuid', Rule::exists(DefaultCard::class, 'id')],
                 'container_visibility' => ['nullable', 'string', Rule::enum(ContainerVisibility::class)],
             ]);
         });
@@ -262,7 +262,12 @@ class ContainerController extends Controller
         $table = DataTableService::buildResponse(
             query: $query,
             request: $request,
-            sortable: ['name', 'set_name', 'collector_number', 'amount', 'condition', 'language', 'finish', 'price', 'total_price', 'updated_at', 'claims'],
+            // Sorting by claims would order a visitor's view by what the
+            // owner's decks hold, so only the owner gets that column.
+            sortable: array_values(array_filter(
+                ['name', 'set_name', 'collector_number', 'amount', 'condition', 'language', 'finish', 'price', 'total_price', 'updated_at', 'claims'],
+                fn (string $column) => $isOwner || $column !== 'claims',
+            )),
             sortColumnMap: [
                 'name' => 'default_cards.name',
                 'set_name' => 'sets.name',

@@ -57,7 +57,7 @@ const colorClass = computed(() => `collection-availability--${props.availability
 const variantClass = computed(() => `collection-availability--${props.variant ?? "inline"}`);
 /**
  * Tooltip, picked by the count shape so each phrase reads naturally.
- * HTML tooltip — FloatingVue is configured with `html: true` in main.ts —
+ * HTML tooltip (opted in with `html: true`) —
  * so the "N more held by other decks" hint can hang below on its own line
  * instead of running the sentence long.
  */
@@ -87,7 +87,7 @@ const tooltip = computed<string>(() => {
 
 <template>
     <icon
-        v-tooltip="tooltipContainer ? { content: tooltip, container: tooltipContainer } : tooltip"
+        v-tooltip="{ content: tooltip, html: true, ...(tooltipContainer ? { container: tooltipContainer } : {}) }"
         :name="iconName"
         :size="1"
         :additional-classes="['collection-availability', colorClass, variantClass]"

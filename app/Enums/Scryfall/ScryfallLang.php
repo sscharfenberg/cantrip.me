@@ -22,4 +22,6 @@ enum ScryfallLang: string
     case Sa = 'sa';
     case Ph = 'ph';
     case Qya = 'qya';
+    case Dw = 'dw';
+    case Tlh = 'tlh';
 }

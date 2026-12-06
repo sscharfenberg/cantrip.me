@@ -20,6 +20,23 @@ namespace App\Services;
 class CardSearchParser
 {
     /**
+     * Longer input is cut off: every name segment costs the search its own
+     * LIKE and subqueries, and no card name needs more than this.
+     */
+    public const MAX_QUERY_LENGTH = 150;
+
+    /**
+     * Parse a search box's request value: anything but a string (`?q[]=x`)
+     * is no search at all.
+     *
+     * @return ParsedSearch|null
+     */
+    public static function parseQuery(mixed $value): ?array
+    {
+        return is_string($value) ? self::parse(trim($value)) : null;
+    }
+
+    /**
      * Parse a raw search string into structured filter tokens.
      *
      * Returns null when the input is too short to run a meaningful search
@@ -34,6 +51,8 @@ class CardSearchParser
      */
     public static function parse(string $query): ?array
     {
+        $query = mb_substr($query, 0, self::MAX_QUERY_LENGTH);
+
         // Extract "set:xxx" (aliases: s:, e:) tokens.
         $setCode = null;
         $remaining = preg_replace_callback(

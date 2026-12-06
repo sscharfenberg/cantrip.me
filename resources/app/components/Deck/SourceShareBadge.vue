@@ -49,7 +49,7 @@ const label = computed(() => {
     return fraction(share.value.steps[share.value.steps.length - 1].weight);
 });
 
-/** HTML tooltip — FloatingVue runs with `html: true` (main.ts) — so the "not yet" note gets its own line. */
+/** HTML tooltip (opted in with `html: true`), so the "not yet" note gets its own line. */
 const tooltip = computed(() => {
     const spell = highlight.value.spellSources;
     if (share.value === null || spell === null) return "";
@@ -70,7 +70,7 @@ const classes = computed(() => [
 </script>
 
 <template>
-    <span v-if="share !== null" v-tooltip="tooltip" class="source-share" :class="classes">{{ label }}</span>
+    <span v-if="share !== null" v-tooltip="{ content: tooltip, html: true }" class="source-share" :class="classes">{{ label }}</span>
 </template>
 
 <style scoped lang="scss">

@@ -24,6 +24,7 @@ class CsvExportService
         'Collector Number',
         'Container',
         'Container ID',
+        'Proxy',
     ];
 
     /**
@@ -40,6 +41,7 @@ class CsvExportService
                 'card_stacks.condition',
                 'card_stacks.finish',
                 'card_stacks.language',
+                'card_stacks.proxy',
                 'card_stacks.updated_at',
                 'default_cards.id as scryfall_id',
                 'default_cards.name as card_name',
@@ -68,6 +70,7 @@ class CsvExportService
                 'card_stacks.condition',
                 'card_stacks.finish',
                 'card_stacks.language',
+                'card_stacks.proxy',
                 'card_stacks.updated_at',
                 'default_cards.id as scryfall_id',
                 'default_cards.name as card_name',
@@ -112,15 +115,16 @@ class CsvExportService
                     fputcsv($handle, [
                         $row->scryfall_id ?? '',
                         $row->amount,
-                        $row->card_name,
+                        CsvCell::text((string) $row->card_name),
                         strtoupper($row->set_code ?? ''),
                         $row->condition?->value ?? '',
                         $row->language?->value ?? 'en',
                         $row->finish?->label() ?? '',
                         $row->updated_at?->toIso8601String() ?? '',
                         $row->collector_number ?? '',
-                        $containerName ?? $row->container_name ?? '',
+                        CsvCell::text($containerName ?? $row->container_name ?? ''),
                         $fixedContainerId ?? $row->container_id ?? '',
+                        $row->proxy ? 'true' : 'false',
                     ]);
                 }
             });

@@ -158,6 +158,12 @@ class OracleCard extends Model
         return $this->hasMany(OracleCardFaceTranslation::class, 'oracle_card_id');
     }
 
+    /** Number words the bounded "a deck can have up to N cards named" clause spells out. */
+    private const COPY_LIMIT_WORDS = [
+        'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7,
+        'eight' => 8, 'nine' => 9, 'ten' => 10, 'eleven' => 11, 'twelve' => 12,
+    ];
+
     /**
      * Whether this card's oracle text contains the "a deck can have any number
      * of cards named" clause — e.g. Rat Colony, Relentless Rats, Shadowborn
@@ -165,7 +171,7 @@ class OracleCard extends Model
      *
      * Requires the `faces` relation to be loaded with the `oracle_text` column.
      * Cards with a bounded clause ("up to seven cards named Seven Dwarves") do
-     * not match — only the unbounded "any number of" wording counts.
+     * not match — {@see namedCopyLimit()} reads those.
      */
     public function hasUnlimitedCopiesRule(): bool
     {
@@ -176,6 +182,28 @@ class OracleCard extends Model
         return $this->faces->contains(fn (OracleCardFace $face): bool => $face->oracle_text !== null
             && str_contains(mb_strtolower($face->oracle_text), $needle)
         );
+    }
+
+    /**
+     * The card's own copy limit from a bounded "a deck can have up to seven
+     * cards named Seven Dwarves" clause (Seven Dwarves 7, Nazgûl 9), or null
+     * when the format's limit applies. It replaces the format's limit and the
+     * singleton rule alike, so seven Seven Dwarves are fine in Commander too.
+     *
+     * Requires the `faces` relation to be loaded with the `oracle_text` column.
+     */
+    public function namedCopyLimit(): ?int
+    {
+        $this->loadMissing('faces');
+
+        $pattern = '/a deck can have up to (\w+) cards named '.preg_quote(mb_strtolower($this->name), '/').'/u';
+        foreach ($this->faces as $face) {
+            if ($face->oracle_text !== null && preg_match($pattern, mb_strtolower($face->oracle_text), $matches) === 1) {
+                return self::COPY_LIMIT_WORDS[$matches[1]] ?? (ctype_digit($matches[1]) ? (int) $matches[1] : null);
+            }
+        }
+
+        return null;
     }
 
     /**

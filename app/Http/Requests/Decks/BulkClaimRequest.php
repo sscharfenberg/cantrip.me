@@ -6,7 +6,9 @@ use App\Models\Container;
 use App\Models\Deck;
 use App\Services\DeckCollectionStatusService;
 use App\Services\DeckFinalizeService;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -45,15 +47,29 @@ class BulkClaimRequest extends FormRequest
     }
 
     /**
+     * Both maps are keyed by deck card id, so their keys are checked to be
+     * uuids too: Postgres answers a malformed one with an error, not an
+     * empty result.
+     *
      * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
+        $keyedByDeckCard = function (string $attribute, mixed $value, Closure $fail): void {
+            foreach (array_keys((array) $value) as $key) {
+                if (! Str::isUuid((string) $key)) {
+                    $fail('validation.uuid')->translate();
+
+                    return;
+                }
+            }
+        };
+
         return [
-            'assignments' => ['nullable', 'array'],
+            'assignments' => ['nullable', 'array', $keyedByDeckCard],
             'assignments.*' => ['array'],
             'assignments.*.*' => ['uuid'],
-            'buy_new' => ['nullable', 'array'],
+            'buy_new' => ['nullable', 'array', $keyedByDeckCard],
             'buy_new.*' => ['boolean'],
             'container_id' => [
                 'nullable',

@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\CardStackPreviewController;
+use App\Http\Controllers\Api\CommanderController;
 use App\Http\Controllers\Api\DefaultCardPreviewController;
+use App\Http\Controllers\Api\DefaultCardsController;
 use App\Http\Controllers\Api\OracleCardLookupController;
 use App\Http\Controllers\BannedRestrictedController;
 use App\Http\Controllers\Collection\CardStackController;
@@ -72,8 +74,10 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
     Route::get('collection/import', [ImportController::class, 'show'])
         ->name('collection.import');
     Route::post('collection/import/upload', [ImportController::class, 'upload'])
+        ->middleware('throttle:20,1')
         ->name('collection.import.upload');
     Route::post('collection/import', [ImportController::class, 'store'])
+        ->middleware('throttle:10,1')
         ->name('collection.import.store');
 
     // Containers
@@ -151,6 +155,7 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
     Route::get('/decks/import', [DeckImportController::class, 'show'])
         ->name('decks.import');
     Route::post('/decks/import', [DeckImportController::class, 'store'])
+        ->middleware('throttle:10,1')
         ->name('decks.import.store');
     Route::get('/decks/import-list', [DeckListImportController::class, 'show'])
         ->name('decks.import-list');
@@ -273,6 +278,17 @@ Route::get('cards/{defaultCard}/preview', [DefaultCardPreviewController::class, 
 Route::get('/api/cards/lookup', [OracleCardLookupController::class, 'search'])
     ->middleware('throttle:60,1')
     ->name('api.cards.lookup');
+// Card searches read the signed-in user (owned badges, the deck owner's
+// collection) and their locale, so they run with the session.
+Route::get('/api/art-crop', [DefaultCardsController::class, 'artCropSearch'])
+    ->middleware('throttle:60,1');
+Route::get('/api/card-image', [DefaultCardsController::class, 'searchCardImage'])
+    ->middleware('throttle:60,1')
+    ->name('cards.search');
+Route::get('/api/commander', [CommanderController::class, 'search'])
+    ->middleware('throttle:60,1');
+Route::get('/api/oathbreaker', [CommanderController::class, 'searchOathbreaker'])
+    ->middleware('throttle:60,1');
 
 /******************************************************************************
  * Dev pages (no auth, not linked from anywhere)

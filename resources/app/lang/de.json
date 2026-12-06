@@ -166,7 +166,12 @@
     "toast": {
         "close": "Hinweis schließen",
         "region": "Benachrichtigungen",
-        "maintenance": "Die Seite wird gerade gewartet. Bitte versuche es in einem Moment erneut."
+        "maintenance": "Die Seite wird gerade gewartet. Bitte versuche es in einem Moment erneut.",
+        "request": {
+            "session_expired": "Deine Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es noch einmal.",
+            "too_many_attempts": "Zu viele Versuche. Bitte warte eine Minute und versuche es dann noch einmal.",
+            "failed": "Die Anfrage ist fehlgeschlagen. Bitte versuche es in einem Moment erneut."
+        }
     },
     "pages": {
         "welcome": {
@@ -362,6 +367,7 @@
                 "headline": "Profil aktualisieren",
                 "link": "Profil",
                 "intro": "Du kannst deine E-Mail-Adresse und/oder deinen Benutzernamen ändern. Wenn du eines von beiden änderst, wirst du abgemeldet und musst dich mit den neuen Daten neu anmelden. Wenn du die E-Mail-Adresse änderst, musst du die neue E-Mail-Adresse bestätigen - wir schicken dir einen Link zur Bestätigung.",
+                "email_needs_password": "Um deine E-Mail-Adresse zu ändern, gib dein aktuelles Passwort ein.",
                 "type": {
                     "email": "E-Mail-Adresse ändern",
                     "name": "Benutzername ändern"
@@ -707,7 +713,8 @@
                 "question": "Bist du sicher das du die Karten in dem Container löschen willst? Diese Aktion kann nicht rückgängig gemacht werden.",
                 "aff": "Ja, Löschen",
                 "neg": "Nein, Abbruch"
-            }
+            },
+            "actions_for": "Aktionen für {name}"
         },
         "new_container": {
             "title": "Neuen Container erstellen",
@@ -1411,7 +1418,8 @@
                 "submit": "Suchen",
                 "no_results": "Keine Karten gefunden.",
                 "added": "{name} zum {zone} hinzugefügt.",
-                "companion_warning": "Diese Karte würde die Einschränkung deines Gefährten brechen."
+                "companion_warning": "Diese Karte würde die Einschränkung deines Gefährten brechen.",
+                "add_card": "{name} hinzufügen"
             },
             "quick_add": {
                 "label": "Quick add",
@@ -1495,7 +1503,8 @@
                     "language_all": "{language}",
                     "language_some": "{count} von {total} auf {language}"
                 }
-            }
+            },
+            "actions_for": "Aktionen für {name}"
         },
         "create_deck": {
             "title": "Deck erstellen",
@@ -1624,7 +1633,8 @@
             "signature_spell": "Signature Spell",
             "claimed": "Reserviert",
             "claimed_by_deck": "Reserviert von"
-        }
+        },
+        "valid": "Dieses Feld ist gültig."
     },
     "state": {
         "disabled": "Deaktiviert",
@@ -1700,7 +1710,8 @@
             "no_results": "Keine Ergebnisse gefunden.",
             "mass_actions": {
                 "move": "Verschieben",
-                "delete": "Löschen"
+                "delete": "Löschen",
+                "label": "Aktionen für die ausgewählten Karten"
             }
         },
         "card_stack_filters": {
@@ -1744,7 +1755,8 @@
         },
         "password": {
             "show": "Zeigen",
-            "hide": "Verbergen"
+            "hide": "Verbergen",
+            "strength": "Passwortstärke"
         },
         "file_upload": {
             "choose": "Datei auswählen",
@@ -1757,7 +1769,8 @@
         "card_face_image": {
             "owned_title": "In deiner Sammlung:",
             "owned_finish": "{count}× {finish}",
-            "owned_proxy": "{count}× Proxy"
+            "owned_proxy": "{count}× Proxy",
+            "flip": "Andere Seite zeigen"
         },
         "card_preview": {
             "title": "Kartendetails",
@@ -1856,6 +1869,9 @@
         },
         "rulings": {
             "title": "Rulings"
+        },
+        "popover": {
+            "open": "Menü öffnen"
         }
     }
 }

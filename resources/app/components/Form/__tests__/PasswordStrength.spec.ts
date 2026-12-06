@@ -41,7 +41,7 @@ describe("PasswordStrength — meter", () => {
     it("labels the meter for screen readers", () => {
         const meter = mount(PasswordStrength, { props: { score: 2 } }).find('[role="meter"]');
 
-        expect(meter.attributes("aria-label")).toBe("Password Strength");
+        expect(meter.attributes("aria-label")).toBe("components.password.strength");
     });
 });
 

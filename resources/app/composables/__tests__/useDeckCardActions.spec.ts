@@ -62,6 +62,7 @@ const setup = (
                     cards: () => cards,
                     isBasicLand: false,
                     isUnlimited: false,
+                    copyLimit: null,
                     maxCopies: 4,
                     isSingleton: false,
                     ...options.params
@@ -134,6 +135,13 @@ describe("useDeckCardActions — canIncrement", () => {
 
     it("always refuses a second copy in a singleton format", () => {
         expect(setup({ quantity: 1, params: { isSingleton: true } }).actions.canIncrement.value).toBe(false);
+    });
+
+    it("holds a card naming its own limit to that limit, singleton or not", () => {
+        // Seven Dwarves: "A deck can have up to seven cards named Seven Dwarves."
+        expect(setup({ quantity: 6, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(true);
+        expect(setup({ quantity: 7, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(false);
+        expect(setup({ quantity: 5, params: { copyLimit: 7 } }).actions.canIncrement.value).toBe(true);
     });
 
     it("exempts basics and unlimited cards from singleton too", () => {
@@ -231,14 +239,64 @@ describe("useDeckCardActions — refusal toast", () => {
         expect(toastMessages()).toEqual(["pages.deck.add_refused.generic"]);
     });
 
-    it("stays quiet on a failure that is not a refusal", async () => {
-        http.status(QUANTITY_URL, 500);
+    it("names a failure that is not a refusal", async () => {
+        http.status(QUANTITY_URL, 419);
         const { actions } = setup();
 
         actions.increment();
         await flush();
 
-        expect(toastMessages()).toEqual([]);
+        expect(toastMessages()).toEqual(["toast.request.session_expired"]);
+    });
+});
+
+describe("useDeckCardActions — requests one after another", () => {
+    it("sends a burst that follows a request still out as its own delta, after it", async () => {
+        // The first request answers only when the test says so.
+        let answerFirst: (response: Response) => void = () => {};
+        http.on(QUANTITY_URL, call =>
+            (call.body as { delta: number }).delta === 1 && http.callsTo(QUANTITY_URL).length === 1
+                ? new Promise<Response>(resolve => {
+                      answerFirst = resolve;
+                  })
+                : Response.json({ quantity: 3 })
+        );
+        const { actions } = setup({ quantity: 1 });
+
+        actions.increment();
+        await flush();
+        actions.increment();
+        await flush();
+        expect(http.callsTo(QUANTITY_URL)).toHaveLength(1);
+
+        answerFirst(Response.json({ quantity: 2 }));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(http.callsTo(QUANTITY_URL).map(call => call.body)).toEqual([{ delta: 1 }, { delta: 1 }]);
+    });
+
+    it("keeps the clicks waiting when fresh server data arrives meanwhile", async () => {
+        const { actions, quantity } = setup({ quantity: 1 });
+
+        actions.increment();
+        actions.increment();
+        // Another tab added a copy; the two clicks here still count.
+        quantity.value = 2;
+        await nextTick();
+        await flush();
+
+        expect(http.lastCall(QUANTITY_URL)?.body).toEqual({ delta: 2 });
+    });
+
+    it("takes the clicks back, and says so, when the connection drops", async () => {
+        http.reject(QUANTITY_URL);
+        const { actions } = setup({ quantity: 4 });
+
+        actions.decrement();
+        await flush();
+
+        expect(actions.canIncrement.value).toBe(false);
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
     });
 });
 
@@ -408,7 +466,7 @@ describe("useDeckCardActions — destroy", () => {
         expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith(RELOADED_PROPS);
     });
 
-    it("leaves the row alone when the server refuses", async () => {
+    it("leaves the row alone, and says so, when the server refuses", async () => {
         http.status(CARD_URL, 403);
         const { actions, cards } = setup();
 
@@ -416,6 +474,17 @@ describe("useDeckCardActions — destroy", () => {
 
         expect(cards).toHaveLength(1);
         expect(routerMock.reload).not.toHaveBeenCalled();
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
+    });
+
+    it("leaves the row alone, and says so, when no answer arrives", async () => {
+        http.reject(CARD_URL);
+        const { actions, cards } = setup();
+
+        await actions.destroy();
+
+        expect(cards).toHaveLength(1);
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
     });
 
     it("cancels a pending quantity change rather than racing it", async () => {
@@ -812,16 +881,17 @@ describe("useDeckCardActions — moveZone", () => {
         expect(cards.map(c => c.id)).toContain("card-side-cat");
     });
 
-    it("reloads the legality panel and the unclaimed flag, avoiding a full card-list reflow", async () => {
+    it("reloads the header, the legality panel and the unclaimed flag, avoiding a full card-list reflow", async () => {
         const { actions } = setup();
 
         await actions.moveZone("side");
 
-        expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith({ only: ["violations", "hasUnclaimedCards"] });
+        // The header counts the main deck: a copy moved to the sideboard changes it.
+        expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith({ only: ["deck", "violations", "hasUnclaimedCards"] });
     });
 
-    it("changes nothing when the server refuses", async () => {
-        http.status(MOVE_ZONE_URL, 422);
+    it("changes nothing, and says so, when the server refuses", async () => {
+        http.status(MOVE_ZONE_URL, 419);
         const { actions, cards } = setup();
 
         await actions.moveZone("side");
@@ -829,6 +899,17 @@ describe("useDeckCardActions — moveZone", () => {
         expect(cards).toHaveLength(1);
         expect(cards[0].zone).toBe("main");
         expect(routerMock.reload).not.toHaveBeenCalled();
+        expect(toastMessages()).toEqual(["toast.request.session_expired"]);
+    });
+
+    it("changes nothing, and says so, when no answer arrives", async () => {
+        http.reject(MOVE_ZONE_URL);
+        const { actions, cards } = setup();
+
+        await actions.moveZone("side");
+
+        expect(cards[0].zone).toBe("main");
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
     });
 });
 
@@ -901,6 +982,19 @@ describe("useDeckCardActions — switchPrinting", () => {
         await actions.switchPrinting(printing);
 
         expect(cards[0].default_card).toEqual(original);
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
+    });
+
+    it("restores the previous printing when no answer arrives", async () => {
+        http.reject(PRINTING_URL);
+        const { actions, cards } = setup();
+        const original = { ...cards[0].default_card };
+
+        await actions.switchPrinting(printing);
+
+        expect(cards[0].default_card).toEqual(original);
+        expect(routerMock.reload).not.toHaveBeenCalled();
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
     });
 
     it("reloads every prop the server derives from the printing", async () => {

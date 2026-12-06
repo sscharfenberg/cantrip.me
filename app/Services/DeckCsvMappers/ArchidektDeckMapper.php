@@ -3,6 +3,8 @@
 namespace App\Services\DeckCsvMappers;
 
 use App\Contracts\DeckCsvRowMapper;
+use App\Services\CsvMappers\ArchidektMapper;
+use App\Services\DeckCardWriter;
 
 /**
  * Deck-CSV row mapper for Archidekt deck exports.
@@ -12,11 +14,13 @@ use App\Contracts\DeckCsvRowMapper;
  * (plus "Include header line as first line").
  *
  * Archidekt only carries one structured signal beyond the card list:
- * the Category column. We special-case two values:
+ * the Category column. We special-case these values (case-insensitive):
  *
- *  - `Commander` (case-insensitive) — the row is treated as a commander
- *    pivot entry, not a deck_card. Partner status is left to the deck
- *    UI (every commander row imports with `is_partner=false`).
+ *  - `Commander` — the row is treated as a command-zone entry. The first
+ *    becomes the commander, a second the partner
+ *    ({@see DeckCardWriter}).
+ *  - `Sideboard` and `Maybeboard` — Archidekt's own boards: the row goes
+ *    to that zone, without a custom category.
  *  - The eight primary card types (Creature, Artifact, Enchantment,
  *    Instant, Sorcery, Land, Planeswalker, Battle) — these mirror the
  *    deck UI's built-in groups, so we drop them on import to avoid
@@ -25,8 +29,10 @@ use App\Contracts\DeckCsvRowMapper;
  * Anything else lands as a custom category verbatim.
  *
  * The optional Finish (`Normal` / `Foil` / `Etched`) and Language (`EN`,
- * `DE`, …) columns, when enabled, become the deck card's plan for its
- * copies; values cantrip.me doesn't know are ignored.
+ * `DE`, `JP`, … — the collection export's codes,
+ * {@see ArchidektMapper::LANGUAGE_MAP}) columns, when enabled, become the
+ * deck card's plan for its copies; values cantrip.me doesn't know are
+ * ignored.
  */
 class ArchidektDeckMapper implements DeckCsvRowMapper
 {
@@ -63,11 +69,17 @@ class ArchidektDeckMapper implements DeckCsvRowMapper
         $categoryLower = strtolower($category);
 
         $role = $categoryLower === 'commander' ? 'commander' : 'card';
+        $zone = match ($categoryLower) {
+            'sideboard' => 'side',
+            'maybeboard' => 'maybe',
+            default => 'main',
+        };
 
         $persistedCategory = null;
-        if ($role === 'card' && $category !== '' && ! in_array($categoryLower, self::DEFAULT_TYPE_CATEGORIES, true)) {
+        if ($role === 'card' && $zone === 'main' && $category !== '' && ! in_array($categoryLower, self::DEFAULT_TYPE_CATEGORIES, true)) {
             $persistedCategory = $category;
         }
+        $language = strtoupper(trim($row['language'] ?? ''));
 
         return [
             'role' => $role,
@@ -76,7 +88,7 @@ class ArchidektDeckMapper implements DeckCsvRowMapper
             'collector_number' => trim($row['collector number'] ?? ''),
             'name' => trim($row['name'] ?? ''),
             'quantity' => $quantity,
-            'zone' => 'main',
+            'zone' => $zone,
             'category' => $persistedCategory,
             'is_partner' => false,
             'card_stack_ids' => [],
@@ -86,7 +98,7 @@ class ArchidektDeckMapper implements DeckCsvRowMapper
                 'normal', 'nonfoil' => 'nonfoil',
                 default => null,
             },
-            'language' => strtolower(trim($row['language'] ?? '')) ?: null,
+            'language' => ArchidektMapper::LANGUAGE_MAP[$language] ?? (strtolower($language) ?: null),
         ];
     }
 }

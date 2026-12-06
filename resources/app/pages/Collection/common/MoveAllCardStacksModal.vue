@@ -61,7 +61,7 @@ const onSubmit = () => {
     <modal @close="emit('close')">
         <template #header>
             <i18n-t keypath="pages.container_page.mass_move.title" scope="global">
-                <template #name
+                <template #source
                     ><cite>{{ container.name }}</cite></template
                 >
             </i18n-t>

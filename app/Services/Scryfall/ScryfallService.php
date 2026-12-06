@@ -524,6 +524,28 @@ class ScryfallService
     }
 
     /**
+     * `$value`, once `$enum` is known to have a case for it.
+     *
+     * Scryfall adds layouts, set types, languages and rarities now and then.
+     * The models cast these columns with `from()`, so one stored value the
+     * enum lacks would turn every page showing that card or set into a 500.
+     * Failing the step instead leaves the live dataset as it is and alerts,
+     * naming the case to add before the next run.
+     *
+     * @param  class-string<\BackedEnum>  $enum
+     *
+     * @throws RuntimeException When the enum has no case for `$value`.
+     */
+    public static function knownEnumValue(string $enum, ?string $value, string $context): ?string
+    {
+        if ($value === null || $enum::tryFrom($value) !== null) {
+            return $value;
+        }
+
+        throw new RuntimeException("Scryfall sent '{$value}', which ".class_basename($enum)." has no case for ({$context}). Add the case, then run scryfall:update again.");
+    }
+
+    /**
      * Download one SVG (a set icon or a mana symbol) onto a disk.
      *
      * Never throws: a timeout or an error status used to escape and abort

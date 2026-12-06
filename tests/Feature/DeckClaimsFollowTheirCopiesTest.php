@@ -334,6 +334,23 @@ class DeckClaimsFollowTheirCopiesTest extends TestCase
     }
 
     #[Test]
+    public function the_edit_form_does_not_offer_the_keyword_companion_as_the_partner(): void
+    {
+        [$kraum] = $this->card('Kraum, Ludevic\'s Opus', 1, 'UR');
+        [$jegantha] = $this->card('Jegantha, the Wellspring', 1, 'R');
+        $this->row($kraum, 1, DeckZone::Command, DeckCardRole::Commander);
+        $this->row($jegantha, 1, DeckZone::Companion, DeckCardRole::Companion);
+
+        $this->actingAs($this->user)
+            ->get("/decks/{$this->deck->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('existingDeck.commander.id', $kraum->oracle_id)
+                ->where('existingDeck.companion', null)
+            );
+    }
+
+    #[Test]
     public function the_deck_edit_form_asks_before_a_commander_leaves_and_writes_nothing_until_answered(): void
     {
         [$krenko] = $this->card('Krenko, Mob Boss', 1, 'R');

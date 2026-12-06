@@ -255,7 +255,7 @@ class DeckService
             return;
         }
 
-        DB::transaction(function () use ($deck, $slots, $moveTo, $commanderOracleId, $companionOracleId, $signatureSpellOracleId): void {
+        DB::transaction(function () use ($deck, $slots, $moveTo, $commanderOracleId, $companionOracleId): void {
             $rows = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->where('zone', DeckZone::Command->value)
@@ -297,9 +297,10 @@ class DeckService
             }
 
             // Derive deck colors from the combined color identity of the
-            // new command zone. Per-card legality (color_identity) is
-            // recomputed downstream by DeckValidator on the next page load.
-            $commandZoneIds = array_filter([$commanderOracleId, $companionOracleId, $signatureSpellOracleId]);
+            // commander and partner — the signature spell has to fit inside
+            // it. Per-card legality (color_identity) is recomputed
+            // downstream by DeckValidator on the next page load.
+            $commandZoneIds = array_filter([$commanderOracleId, $companionOracleId]);
             $identities = OracleCard::whereIn('id', $commandZoneIds)->pluck('color_identity');
             $merged = collect($identities)
                 ->filter()

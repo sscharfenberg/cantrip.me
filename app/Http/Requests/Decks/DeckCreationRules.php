@@ -44,7 +44,7 @@ final class DeckCreationRules
                 'uuid',
                 Rule::exists(OracleCard::class, 'id'),
             ],
-            'companion_id' => ['nullable', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
+            'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
             'signature_spell_id' => [
                 $requiresSignatureSpell ? 'required' : 'nullable',
                 'string',

@@ -262,11 +262,15 @@ final class DeckCardSearchService
         // Over-fetch so the per-card-max filter below still produces a full
         // page when the deck already contains many matching cards.
         // `oracle_text` is included on the faces select so `hasUnlimitedCopiesRule`
-        // (called inside canAddCopy) doesn't trigger an N+1 lazy-load.
+        // (called inside canAddCopy) doesn't trigger an N+1 lazy-load, and the
+        // format's legality row so a restricted card is held to one copy.
         $candidates = $query
             ->select('oracle_cards.id', 'oracle_cards.name', 'oracle_cards.color_identity')
-            ->with(['faces' => fn ($q) => $q->select('oracle_card_id', 'face_index', 'mana_cost', 'type_line', 'oracle_text')
-                ->orderBy('face_index')])
+            ->with([
+                'faces' => fn ($q) => $q->select('oracle_card_id', 'face_index', 'mana_cost', 'type_line', 'oracle_text')
+                    ->orderBy('face_index'),
+                'legalities' => fn ($q) => $q->where('format', $deck->format->value),
+            ])
             ->limit(self::QUICK_ADD_CANDIDATE_LIMIT)
             ->get();
 
@@ -290,6 +294,7 @@ final class DeckCardSearchService
             ->filter(fn (OracleCard $card): bool => $profile->canAddCopy(
                 $card,
                 (int) ($copiesByOracleId[$card->id] ?? 0),
+                $card->legalities->first()?->legality,
             )->allowed)
             ->take($limit)
             ->values();
@@ -323,6 +328,7 @@ final class DeckCardSearchService
                 // to decide when a result row should stick around past the max.
                 'is_basic_land' => in_array($card->name, FormatProfile::BASIC_LANDS, true),
                 'has_unlimited_copies' => $card->hasUnlimitedCopiesRule(),
+                'copy_limit' => $profile->ownCopyLimit($card, $card->legalities->first()?->legality),
                 'faces' => $card->faces->map(fn ($face) => [
                     'type_line' => $face->type_line,
                     'mana_cost' => $face->mana_cost,

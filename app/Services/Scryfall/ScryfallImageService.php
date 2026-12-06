@@ -112,24 +112,30 @@ class ScryfallImageService
      * Returns null if no query string / timestamp is present.
      *
      * @param  string  $url  A Scryfall image URL.
-     * @return string|null The timestamp portion, or null.
+     * @return string|null The timestamp portion, or null when the query is
+     *                     not a plain number: it becomes part of a filename.
      */
     public function parseTimestamp(string $url): ?string
     {
         $query = parse_url($url, PHP_URL_QUERY);
 
-        return $query ?: null;
+        return is_string($query) && ctype_digit($query) ? $query : null;
     }
 
     /**
-     * The file extension of a Scryfall image URL ("webp", "jpg", "png"),
-     * falling back to "jpg" for a URL without one.
+     * The file extension of a Scryfall image URL, one of {@see EXTENSIONS}:
+     * "jpeg" is written "jpg", and a URL with no or any other extension gets
+     * "jpg" too. The filename grammar reads back only these, and nginx
+     * serves the cache by extension, so nothing else may land there.
      */
     public function imageExtension(string $url): string
     {
         $extension = strtolower(pathinfo((string) parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
+        if ($extension === 'jpeg') {
+            return 'jpg';
+        }
 
-        return $extension === '' ? 'jpg' : $extension;
+        return in_array($extension, self::EXTENSIONS, true) ? $extension : 'jpg';
     }
 
     /**

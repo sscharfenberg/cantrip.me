@@ -10,8 +10,8 @@ use App\Http\Requests\Decks\StoreDeckImportRequest;
 use App\Models\Deck;
 use App\Models\User;
 use App\Services\DeckCsvImportService;
+use App\Services\TempUploads;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -58,23 +58,17 @@ class ImportController extends Controller
             ? trim($validated['deck_name'])
             : '';
 
-        if (! Storage::disk('tmp')->exists($validated['filename'])) {
-            throw ValidationException::withMessages([
-                'filename' => [__('validation.custom.file.not_found')],
-            ]);
-        }
-
         // Wrap the deck creation, the CSV walk, and the final name update
         // in a single transaction so a header / parser failure can't leave
         // an empty placeholder deck behind. The inner transaction inside
         // DeckCsvImportService::import becomes a savepoint, and any
         // exception bubbling out of import() rolls everything back.
-        [$targetDeck, $results] = DB::transaction(function () use ($request, $validated, $source, $userSuppliedName) {
+        [$targetDeck, $results] = TempUploads::import($request, $validated['filename'], fn (string $claimed): array => DB::transaction(function () use ($request, $validated, $claimed, $source, $userSuppliedName) {
             $deck = self::createBlankDeck($request->user(), $validated['format']);
 
             $results = DeckCsvImportService::import(
                 $deck,
-                $validated['filename'],
+                $claimed,
                 $source,
             );
 
@@ -84,7 +78,7 @@ class ImportController extends Controller
             $deck->update(['name' => $finalName]);
 
             return [$deck, $results];
-        });
+        }));
 
         return Inertia::render('Deck/Import/CsvImportPage', [
             'maxUploadBytes' => (int) config('cantrip.csv_upload.max_bytes'),

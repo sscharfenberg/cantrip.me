@@ -14,9 +14,9 @@ export interface StatsDonutSegment {
     /** Raw value — drives slice size and renders in the legend. */
     count: number;
     /**
-     * Pre-translated tooltip body (HTML allowed). Defaults to `label`
-     * when not provided. Mounted via FloatingVue's `html: true` setting
-     * configured globally in main.ts.
+     * Pre-translated tooltip body (HTML allowed, so never user text).
+     * Defaults to `label` when not provided. The segment's tooltip opts
+     * in with `html: true`.
      */
     tooltip?: string;
     /**

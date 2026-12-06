@@ -542,6 +542,7 @@ class DecksController extends Controller
                 'is_mdfc_land' => $dc->oracleCard->isModalLand(),
                 'mana_source' => $dc->oracleCard->manaSource(),
                 'is_unlimited' => $dc->oracleCard->hasUnlimitedCopiesRule(),
+                'copy_limit' => $profile->ownCopyLimit($dc->oracleCard, $dc->oracleCard->legalities->first()?->legality),
                 'is_illegal' => isset($illegalDeckCardIds[$dc->id]),
                 'is_game_changer' => (bool) $dc->oracleCard->game_changer,
                 'is_mld' => (bool) $dc->oracleCard->mld,
@@ -755,6 +756,7 @@ class DecksController extends Controller
     public function bulkClaim(BulkClaimRequest $request, Deck $deck): Response
     {
         $deck->load([
+            'deckCards' => fn ($query) => $query->withCount('cardStacks'),
             'deckCards.oracleCard:id,name',
             'deckCards.defaultCard:id,name,card_image_0,card_image_1,collector_number,set_id,oracle_id',
             'deckCards.defaultCard.set:id,name,code',
@@ -763,7 +765,7 @@ class DecksController extends Controller
         // Deck cards still needing a claim — already-claimed rows hide
         // here (they're surfaced by the per-card status badges instead).
         $unclaimedDeckCards = $deck->deckCards->filter(
-            fn (DeckCard $dc) => $dc->cardStacks()->count() === 0
+            fn (DeckCard $dc) => $dc->card_stacks_count === 0
         )->values();
 
         $oracleIds = $unclaimedDeckCards->pluck('oracle_card_id')->unique()->values();
@@ -779,14 +781,14 @@ class DecksController extends Controller
             ]);
         }
 
-        // Containers that act as another deck's deckbox — used to skip
-        // stacks the other deck has visually allocated, even though the
-        // pivot table doesn't bind them.
+        // Containers that act as another deck's deckbox, whatever their
+        // type — used to skip stacks the other deck holds implicitly, even
+        // though the pivot table doesn't bind them (the availability
+        // badges' rule).
         $otherDecksDeckboxes = Deck::query()
             ->where('user_id', $request->user()->id)
             ->where('id', '!=', $deck->id)
             ->whereNotNull('container_id')
-            ->whereHas('container', fn ($q) => $q->where('type', ContainerType::Deckbox->value))
             ->pluck('container_id');
 
         // All eligible stacks of any printing of any oracle card in the
@@ -1190,7 +1192,7 @@ class DecksController extends Controller
                     'uuid',
                     Rule::exists(OracleCard::class, 'id'),
                 ],
-                'companion_id' => ['nullable', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
+                'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
                 'signature_spell_id' => [
                     $requiresSignatureSpell ? 'required' : 'nullable',
                     'string',
@@ -1338,17 +1340,18 @@ class DecksController extends Controller
 
         $profile = $deck->format->rules();
 
-        // Shape the command zone + companion in the form the existing
-        // CreateEditDeckPage expects. `commander` = primary command-zone
-        // slot. `companion` here is the pre-existing variable name used
-        // both for the partner-type companion (Commander format secondary
-        // slot) and the Magic-keyword companion — the form picker treats
-        // them as different fields, so we set whichever one applies.
+        // Shape the command zone in the form the existing CreateEditDeckPage
+        // expects. `commander` = primary command-zone slot; `companion` is the
+        // form's name for the second command-zone slot (partner, background,
+        // friends forever, …), which it sends back as `companion_id` and
+        // `update()` compares against the partner row. The keyword companion
+        // is no field of this form: shipping it there made a plain save turn
+        // it into a partner.
         $commander = null;
         $companion = null;
         $signatureSpell = null;
         foreach ($deck->deckCards as $row) {
-            if ($row->zone !== DeckZone::Command && $row->role !== DeckCardRole::Companion) {
+            if ($row->zone !== DeckZone::Command) {
                 continue;
             }
             $oracle = $row->oracleCard;
@@ -1359,7 +1362,7 @@ class DecksController extends Controller
             match ($row->role) {
                 DeckCardRole::Commander => $commander = $shaped,
                 DeckCardRole::SignatureSpell => $signatureSpell = $shaped,
-                DeckCardRole::Partner, DeckCardRole::Companion => $companion = $shaped,
+                DeckCardRole::Partner => $companion = $shaped,
                 default => null,
             };
         }

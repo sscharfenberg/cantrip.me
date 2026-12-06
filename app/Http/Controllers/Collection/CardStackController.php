@@ -444,11 +444,6 @@ class CardStackController extends Controller
      */
     public function destroySelected(DestroySelectedCardStacksRequest $request): RedirectResponse
     {
-        $request->validate([
-            'card_stack_ids' => ['required', 'array', 'min:1'],
-            'card_stack_ids.*' => ['required', 'uuid'],
-        ]);
-
         $meta = CardStackService::deleteSelected(
             $request->user(),
             $request->card_stack_ids,

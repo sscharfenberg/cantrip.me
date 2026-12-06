@@ -4,17 +4,26 @@ import CommanderCommandZonePickerModal from "@/pages/Deck/Create/CommanderComman
 import OathbreakerCommandZonePickerModal from "@/pages/Deck/Create/OathbreakerCommandZonePickerModal.vue";
 import { installFetchMock, type FetchMock } from "@/test/http.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
+import { useToast } from "Composables/useToast.ts";
 import DeckCardFreedCopiesModal from "../DeckCardFreedCopiesModal.vue";
 import DeckCommandZoneModal from "../DeckCommandZoneModal.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
 
 const ENDPOINT = "/api/decks/d1/commander";
-const RELOAD = { only: ["deck", "commanders", "cards", "violations", "tokens", "hasUnclaimedCards"] };
+const RELOAD = { only: ["deck", "commanders", "cards", "violations", "tokens", "hasUnclaimedCards", "rulebreaker"] };
 
 const card = (id: string) => ({ id, name: id }) as never;
 
 let http: FetchMock;
+
+/** Messages of the toasts on screen; the toast list is module state, so emptied after reading. */
+const toastMessages = (): string[] => {
+    const { activeToasts, removeToast } = useToast();
+    const messages = activeToasts.value.map(toast => toast.message);
+    [...activeToasts.value].forEach(toast => removeToast(toast.id));
+    return messages;
+};
 
 beforeEach(() => {
     http = installFetchMock();
@@ -74,14 +83,28 @@ describe("DeckCommandZoneModal", () => {
         expect(http.calls[0].body).toEqual({ commander_id: "krenko" });
     });
 
-    it("reloads nothing when the server refuses", async () => {
-        http.status(ENDPOINT, 422, "PATCH");
+    it("reloads nothing, and says why, when the server refuses", async () => {
+        http.json(ENDPOINT, { message: "Krenko cannot be your commander.", errors: {} }, 422, "PATCH");
         const wrapper = render("commander");
 
         wrapper.findComponent(CommanderCommandZonePickerModal).vm.$emit("confirm", card("krenko"), null);
         await flushPromises();
 
         expect(routerMock.reload).not.toHaveBeenCalled();
+        expect(toastMessages()).toEqual(["Krenko cannot be your commander."]);
+        expect(wrapper.emitted("close")).toHaveLength(1);
+    });
+
+    it("says so when no answer arrives", async () => {
+        http.reject(ENDPOINT);
+        const wrapper = render("commander");
+
+        wrapper.findComponent(CommanderCommandZonePickerModal).vm.$emit("confirm", card("krenko"), null);
+        await flushPromises();
+
+        expect(routerMock.reload).not.toHaveBeenCalled();
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
+        expect(wrapper.emitted("close")).toHaveLength(1);
     });
 
     it("closes with its picker", () => {

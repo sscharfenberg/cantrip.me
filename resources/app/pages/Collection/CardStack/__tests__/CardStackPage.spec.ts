@@ -129,3 +129,41 @@ describe("CardStackPage — the amount of a stack a deck claims", () => {
         expect(wrapper.text()).not.toContain("pages.edit_card.amount_claimed");
     });
 });
+
+describe("CardStackPage — the Enter shortcut", () => {
+    const pressEnter = (on: EventTarget) =>
+        on.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const save = (wrapper: VueWrapper) => wrapper.find<HTMLButtonElement>('button[name="redirect"][value="back"]');
+
+    it("saves from a field of the form", () => {
+        const wrapper = render();
+        const click = vi.spyOn(save(wrapper).element, "click");
+
+        pressEnter(wrapper.find('input[name="amount"]').element);
+
+        expect(click).toHaveBeenCalledOnce();
+    });
+
+    it("leaves Enter on a button to that button", () => {
+        const wrapper = render();
+        const click = vi.spyOn(save(wrapper).element, "click");
+        const other = wrapper.findAll("button").find(b => b.element !== save(wrapper).element);
+
+        const notCancelled = pressEnter(other!.element);
+
+        expect(click).not.toHaveBeenCalled();
+        expect(notCancelled).toBe(true);
+    });
+
+    it("leaves Enter inside a dialog to the dialog", () => {
+        const wrapper = render();
+        const click = vi.spyOn(save(wrapper).element, "click");
+        const dialog = document.body.appendChild(document.createElement("dialog"));
+        const field = dialog.appendChild(document.createElement("input"));
+
+        pressEnter(field);
+
+        expect(click).not.toHaveBeenCalled();
+        dialog.remove();
+    });
+});

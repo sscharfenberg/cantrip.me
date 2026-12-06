@@ -45,7 +45,8 @@ export const routerMock = {
     delete: vi.fn(),
     reload: vi.fn(),
     replace: vi.fn(),
-    on: vi.fn()
+    /** Hands back an unsubscribe spy, as the real `router.on` returns a remover. */
+    on: vi.fn(() => vi.fn())
 };
 
 /**
@@ -182,7 +183,10 @@ export function inertiaModuleMock() {
             },
             setup(_props: unknown, { slots }: { slots: Record<string, ((payload: unknown) => VNode[]) | undefined> }) {
                 const form = createFormMock();
-                const payload = {
+                // Built on every render, so a spec flipping `processing` or
+                // `errors` on the double re-renders the slot, as the real
+                // component does.
+                const payload = () => ({
                     errors: form.errors,
                     hasErrors: form.hasErrors,
                     processing: form.processing,
@@ -200,10 +204,10 @@ export function inertiaModuleMock() {
                     setError: form.setError,
                     defaults: form.defaults,
                     submit: form.submit
-                };
+                });
 
                 return () =>
-                    h("form", { onSubmit: (event: Event) => event.preventDefault() }, slots.default?.(payload));
+                    h("form", { onSubmit: (event: Event) => event.preventDefault() }, slots.default?.(payload()));
             }
         },
 

@@ -187,9 +187,8 @@ const symbolImg = (color: HighlightColor): string => {
 
 /**
  * Tooltip body for an outer-ring (cost) segment — "Cost: {count}
- * {symbol} pips" with the WUBRG symbol rendered inline. FloatingVue is
- * configured with `html: true` (see main.ts) so the returned string is
- * mounted as HTML.
+ * {symbol} pips" with the WUBRG symbol rendered inline. The tooltip opts
+ * in with `html: true`, so the returned string is mounted as HTML.
  */
 const tooltipForCost = (seg: Segment): string =>
     t("pages.deck.stats.colors.cost_tooltip", {

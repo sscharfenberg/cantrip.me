@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -21,6 +22,32 @@ class ResendVerificationController extends Controller
     public function show(Request $request): Response|RedirectResponse
     {
         return Inertia::render('Auth/ResendVerification');
+    }
+
+    /**
+     * Where the `verified` middleware sends a signed-in user whose address is
+     * not verified (an email change on another device, for instance).
+     *
+     * Every page behind `verified` refuses that session, and the resend page
+     * is for guests, so the session ends and the user lands there with the
+     * login's "verify first" message. A verified user who opens the address
+     * goes to the dashboard instead: a plain GET — a link, an image on
+     * another site — must not end a session that has nothing to verify.
+     */
+    public function notice(Request $request): RedirectResponse
+    {
+        if ($request->user()?->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        Auth::guard(config('fortify.guard'))->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $request->session()->flash('message', __('auth.email_not_verified'));
+        $request->session()->flash('type', 'error');
+
+        return redirect()->route('verification.resend');
     }
 
     /**

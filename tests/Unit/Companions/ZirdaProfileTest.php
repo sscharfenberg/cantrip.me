@@ -74,4 +74,24 @@ class ZirdaProfileTest extends TestCase
 
         $this->assertNull((new ZirdaProfile)->validate($deck));
     }
+
+    #[Test]
+    public function lands_with_a_basic_land_type_have_their_intrinsic_mana_ability(): void
+    {
+        $deck = $this->makeDeck([
+            $this->makeDeckCard($this->makeOracleCard('Forest', 0.0, 'Basic Land — Forest', oracleText: '({T}: Add {G}.)')),
+            $this->makeDeckCard($this->makeOracleCard('Tropical Island', 0.0, 'Land — Forest Island', oracleText: '({T}: Add {G} or {U}.)')),
+            $this->makeDeckCard($this->makeOracleCard('Snow-Covered Plains', 0.0, 'Basic Snow Land — Plains')),
+        ]);
+
+        $this->assertNull((new ZirdaProfile)->validate($deck));
+    }
+
+    #[Test]
+    public function a_land_without_a_basic_land_type_still_needs_an_ability(): void
+    {
+        $vanilla = $this->makeDeckCard($this->makeOracleCard('Vanilla Land', 0.0, 'Land — Desert', oracleText: 'Vanilla Land enters tapped.'));
+
+        $this->assertSame(['card_ids' => [$vanilla->id]], (new ZirdaProfile)->validate($this->makeDeck([$vanilla])));
+    }
 }

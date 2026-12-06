@@ -9,7 +9,10 @@ use App\Models\OracleCard;
  * Zirda, the Dawnwaker — "Each permanent card in your starting deck has an
  * activated ability."
  *
- * Detection uses two passes on the oracle text:
+ * A land card with a basic land type has the intrinsic mana ability of that
+ * type ("{T}: Add {G}." — printed only as reminder text, if at all), so it
+ * always passes. Every other card is detected by two passes on the oracle
+ * text:
  *  1. Strip reminder text (parentheses). A colon remaining on the printed
  *     lines denotes an activated ability (`Cost: Effect`). This catches
  *     mana abilities, tap abilities, loyalty abilities, and ninjutsu /
@@ -23,6 +26,9 @@ use App\Models\OracleCard;
  */
 final class ZirdaProfile extends CompanionProfile
 {
+    /** Land types that carry an intrinsic `{T}: Add …` mana ability. */
+    private const BASIC_LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+
     private const ACTIVATED_KEYWORDS = [
         'Crew',
         'Cycling',
@@ -78,13 +84,18 @@ final class ZirdaProfile extends CompanionProfile
     }
 
     /**
-     * True when the card exposes an activated ability via printed cost (a
-     * surviving `:` after reminder-text removal) or via one of the known
-     * activated keyword abilities. See the class docblock for why the two
-     * passes are both needed.
+     * True when the card is a land with a basic land type, or exposes an
+     * activated ability via printed cost (a surviving `:` after
+     * reminder-text removal) or via one of the known activated keyword
+     * abilities. See the class docblock for why the two passes are both
+     * needed.
      */
     private function hasActivatedAbility(OracleCard $card): bool
     {
+        if ($this->isLand($card) && array_intersect(self::BASIC_LAND_TYPES, $this->subtypes($card)) !== []) {
+            return true;
+        }
+
         $text = $this->oracleText($card);
         if ($text === '') {
             return false;

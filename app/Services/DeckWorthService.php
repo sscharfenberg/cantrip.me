@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\DB;
  * stacks by, so a foil is worth the same in a deck as in a binder. A finish
  * without a price counts 0, as it does in the collection.
  *
+ * Claims count only on the viewer's own decks, and only while their
+ * collection master switch is on — the deck page shows claimed copies to
+ * no one else, so everyone else's worth prices the plan, as they see it.
+ *
  * A row whose claimed stacks hold more copies than the row (a multi-claim
  * anomaly) counts their average price for its quantity, never more copies
  * than it has.
@@ -50,6 +54,7 @@ class DeckWorthService
         }
 
         $currency = self::resolveCurrency($user);
+        $countsClaims = $user !== null && $user->collection_integration_enabled;
         $claimedPrice = 'COALESCE('.ContainerService::unitPriceSql($currency).', 0)';
         $plannedPrice = 'COALESCE('.ContainerService::unitPriceSql($currency, 'deck_cards').', 0)';
 
@@ -57,9 +62,11 @@ class DeckWorthService
             ->join('card_stacks', 'card_stacks.id', '=', 'deck_card_card_stack.card_stack_id')
             ->join('default_cards', 'default_cards.id', '=', 'card_stacks.default_card_id')
             ->whereIn('deck_card_card_stack.deck_card_id', fn ($query) => $query
-                ->select('id')
+                ->select('deck_cards.id')
                 ->from('deck_cards')
-                ->whereIn('deck_id', $deckIds))
+                ->join('decks', 'decks.id', '=', 'deck_cards.deck_id')
+                ->whereIn('deck_cards.deck_id', $deckIds)
+                ->when($countsClaims, fn ($own) => $own->where('decks.user_id', $user?->id), fn ($none) => $none->whereRaw('1 = 0')))
             ->groupBy('deck_card_card_stack.deck_card_id')
             ->select('deck_card_card_stack.deck_card_id')
             ->selectRaw('SUM(card_stacks.amount) AS claimed_amount')

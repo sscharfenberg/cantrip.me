@@ -3,6 +3,7 @@
 namespace App\Companions;
 
 use App\Enums\DeckZone;
+use App\Enums\Scryfall\ScryfallCardLayout;
 use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\OracleCard;
@@ -25,14 +26,16 @@ use Illuminate\Support\Collection;
  * DeckValidator violation contract 1-to-1.
  *
  * Scope:
- *  - Main deck only. Commanders and sideboard are not part of the "starting
- *    deck" the restrictions are phrased around. (Yorion adds commanders back
- *    to match the deck-size checks already in DeckValidator.)
- *  - `quantity` only matters for the count-based Yorion check; per-card
- *    restrictions run once per deck_card row.
+ *  - Command zone, main deck and sideboard ({@see startingDeckCards()});
+ *    Yorion's deck-size check counts the main deck plus the commanders, as
+ *    DeckValidator's deck-size check does.
+ *  - `quantity` only matters for the count-based checks (Yorion, Lutri);
+ *    per-card restrictions run once per deck_card row.
+ *  - A card is judged by what it is in a deck ({@see deckFaces()}): both
+ *    halves of a split card, the front face of everything else.
  *
- * Assumes `deckCards.oracleCard.faces` and `commanders` are already loaded on
- * the deck so this class performs no queries.
+ * Assumes `deckCards.oracleCard.faces` (and, for Yorion, `commanders`) is
+ * already loaded on the deck so this class performs no queries.
  *
  * @phpstan-type CompanionViolation array{card_ids: array<int, string>}|array{current: int, min: int}
  */
@@ -69,8 +72,12 @@ abstract class CompanionProfile
     }
 
     /**
-     * Deck cards that companion deckbuilding restrictions apply to —
-     * main deck **and** sideboard.
+     * Deck cards that companion deckbuilding restrictions apply to — the
+     * command zone, main deck **and** sideboard.
+     *
+     * A commander starts the game in the command zone, but it is part of the
+     * starting deck the companion's condition speaks of (the companion
+     * rulings: "your starting deck, including your commander").
      *
      * Per MTR, a companion's "starting deck" requirement must hold in
      * every game of a match: any card swapped in via the sideboard
@@ -89,6 +96,7 @@ abstract class CompanionProfile
         return $deck->deckCards->filter(
             fn (DeckCard $deckCard): bool => $deckCard->zone === DeckZone::Main
                 || $deckCard->zone === DeckZone::Side
+                || $deckCard->zone === DeckZone::Command
         )->values();
     }
 
@@ -107,9 +115,27 @@ abstract class CompanionProfile
     }
 
     /**
-     * Unique card types spanning all faces, e.g. `['Creature', 'Land']` for
-     * Dryad Arbor. Supertypes (Basic, Legendary, Snow, World, Tribal) are
-     * stripped; subtypes (everything after the em-dash) are not included.
+     * The faces that make up the card while it sits in a deck: both halves of
+     * a split card, the front face of everything else. Outside the stack and
+     * the battlefield a double-faced card has only its front face's
+     * characteristics, a flip card only its unflipped ones and an adventurer
+     * only its creature's — so a spell // land MDFC is a nonland card here,
+     * and its land back face neither exempts it nor counts as a permanent.
+     *
+     * @return Collection<int, OracleCardFace>
+     */
+    protected function deckFaces(OracleCard $card): Collection
+    {
+        $faces = $card->faces->sortBy('face_index')->values();
+
+        return $card->layout === ScryfallCardLayout::Split ? $faces : $faces->take(1);
+    }
+
+    /**
+     * Unique card types of the card's deck faces ({@see deckFaces()}), e.g.
+     * `['Creature', 'Land']` for Dryad Arbor. Supertypes (Basic, Legendary,
+     * Snow, World, Tribal) are stripped; subtypes (everything after the
+     * em-dash) are not included.
      *
      * @return array<int, string>
      */
@@ -118,7 +144,7 @@ abstract class CompanionProfile
         $supertypes = ['Basic', 'Legendary', 'Snow', 'World', 'Ongoing', 'Host', 'Elite'];
         $types = [];
 
-        foreach ($card->faces as $face) {
+        foreach ($this->deckFaces($card) as $face) {
             $line = (string) ($face->type_line ?? '');
             if ($line === '') {
                 continue;
@@ -136,8 +162,8 @@ abstract class CompanionProfile
     }
 
     /**
-     * Subtypes spanning all faces. The segment after the " — " dash in
-     * type_line.
+     * Subtypes of the card's deck faces ({@see deckFaces()}): the segment
+     * after the " — " dash in type_line.
      *
      * @return array<int, string>
      */
@@ -145,7 +171,7 @@ abstract class CompanionProfile
     {
         $subtypes = [];
 
-        foreach ($card->faces as $face) {
+        foreach ($this->deckFaces($card) as $face) {
             $line = (string) ($face->type_line ?? '');
             $parts = preg_split('/\s[—–]\s/u', $line, 2);
             if (! is_array($parts) || count($parts) !== 2) {
@@ -163,8 +189,9 @@ abstract class CompanionProfile
     }
 
     /**
-     * True when any face of the card carries the Land card type. Dual-type
-     * cards like Dryad Arbor (Land Creature) count as lands here.
+     * True when the card is a land in a deck. Dual-type cards like Dryad
+     * Arbor (Land Creature) count as lands here; a spell // land MDFC does
+     * not.
      */
     protected function isLand(OracleCard $card): bool
     {
@@ -172,7 +199,7 @@ abstract class CompanionProfile
     }
 
     /**
-     * True when any face's card types include a permanent type (see
+     * True when the card's types include a permanent type (see
      * {@see self::PERMANENT_TYPES}). Instants and sorceries return false.
      */
     protected function isPermanent(OracleCard $card): bool
@@ -181,7 +208,7 @@ abstract class CompanionProfile
     }
 
     /**
-     * True when any face of the card is a Creature.
+     * True when the card is a creature card in a deck.
      */
     protected function isCreature(OracleCard $card): bool
     {
@@ -189,19 +216,18 @@ abstract class CompanionProfile
     }
 
     /**
-     * Oracle text of all faces joined with a line break. Missing faces become
-     * the empty string.
+     * Oracle text of the card's deck faces joined with a line break. Missing
+     * text becomes the empty string.
      */
     protected function oracleText(OracleCard $card): string
     {
-        return $card->faces
-            ->sortBy('face_index')
+        return $this->deckFaces($card)
             ->map(fn (OracleCardFace $face): string => (string) ($face->oracle_text ?? ''))
             ->implode("\n");
     }
 
     /**
-     * Mana costs for each face of the card, with empty costs filtered out.
+     * Mana costs of the card's deck faces, with empty costs filtered out.
      * Cards like "Lightning Bolt" return `['{R}']`, "Fire // Ice" returns
      * `['{1}{R}', '{1}{U}']`, lands return `[]`.
      *
@@ -209,8 +235,7 @@ abstract class CompanionProfile
      */
     protected function manaCosts(OracleCard $card): array
     {
-        return $card->faces
-            ->sortBy('face_index')
+        return $this->deckFaces($card)
             ->map(fn (OracleCardFace $face): string => (string) ($face->mana_cost ?? ''))
             ->filter(fn (string $cost): bool => $cost !== '')
             ->values()

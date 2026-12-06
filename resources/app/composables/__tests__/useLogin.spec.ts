@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 import { useLogin } from "../useLogin.ts";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
+vi.mock("@/utils/requestFailure.ts", () => ({ toastRequestFailure: vi.fn() }));
 
 let http: FetchMock;
 
@@ -150,7 +152,7 @@ describe("useLogin — validation errors", () => {
         expect(login.errors.value).toEqual({});
     });
 
-    it("stops on a non-422 failure without navigating", async () => {
+    it("stops on a server error without navigating, and says so", async () => {
         http.status("/login", 500);
         const login = withCredentials();
 
@@ -158,6 +160,38 @@ describe("useLogin — validation errors", () => {
 
         expect(routerMock.visit).not.toHaveBeenCalled();
         expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(500);
+    });
+
+    it("says the session expired on a 419", async () => {
+        http.status("/login", 419);
+        const login = withCredentials();
+
+        await login.submit();
+
+        expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(419);
+    });
+
+    it("shows Fortify's login throttle inline, like a validation error", async () => {
+        http.json("/login", { message: "Too many login attempts.", errors: { name: ["Too many login attempts."] } }, 429);
+        const login = withCredentials();
+
+        await login.submit();
+
+        expect(login.errors.value).toEqual({ name: "Too many login attempts." });
+        expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).not.toHaveBeenCalled();
+    });
+
+    it("re-enables the form when no answer arrives", async () => {
+        http.reject("/login");
+        const login = withCredentials();
+
+        await login.submit();
+
+        expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(0);
     });
 });
 
@@ -258,5 +292,17 @@ describe("useLogin — two-factor challenge", () => {
 
         expect(routerMock.visit).not.toHaveBeenCalled();
         expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(500);
+    });
+
+    it("says so when the challenge is throttled", async () => {
+        const login = await challenged();
+        http.json("/two-factor-challenge", { message: "Too Many Attempts." }, 429);
+
+        await login.submit();
+
+        expect(login.errors.value).toEqual({});
+        expect(login.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(429);
     });
 });

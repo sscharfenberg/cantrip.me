@@ -322,4 +322,18 @@ class DeckCardAddLimitsTest extends TestCase
 
         $this->assertSame(['type' => 'sideboard_size_max', 'current' => 17, 'max' => 15], $sizeViolation);
     }
+
+    #[Test]
+    public function a_companion_is_one_of_the_fifteen_sideboard_cards(): void
+    {
+        $user = User::factory()->create();
+        $deck = Deck::create(['user_id' => $user->id, 'name' => 'Test Deck', 'format' => CardFormat::Legacy->value]);
+        $this->makeDeckCard($deck, 'Island', 15, DeckZone::Side);
+        $this->makeDeckCard($deck, 'Lurrus of the Dream-Den', 1, DeckZone::Companion, DeckCardRole::Companion);
+
+        $deck->load(['deckCards.oracleCard.faces', 'deckCards.oracleCard.legalities', 'commanders.oracleCard']);
+        $sizeViolation = collect(DeckValidator::validate($deck))->firstWhere('type', 'sideboard_size_max');
+
+        $this->assertSame(['type' => 'sideboard_size_max', 'current' => 16, 'max' => 15], $sizeViolation);
+    }
 }

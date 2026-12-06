@@ -55,7 +55,7 @@ class DbBackupCommandTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map('unlink', glob("{$this->backupDir}/*") ?: []);
+        array_map('unlink', [...glob("{$this->backupDir}/*") ?: [], ...glob("{$this->backupDir}/.*.part") ?: []]);
         rmdir($this->backupDir);
 
         parent::tearDown();
@@ -76,8 +76,10 @@ class DbBackupCommandTest extends TestCase
             '--port=5432',
             '--username=cantrip',
             '--dbname=cantrip_test',
-            "--file={$this->backupDir}/db-backup-".Carbon::today()->format('Y-m-d').'.dump',
+            "--file={$this->backupDir}/.db-backup-".Carbon::today()->format('Y-m-d').'.dump.part',
         ], $command);
+        $this->assertFileExists("{$this->backupDir}/db-backup-".Carbon::today()->format('Y-m-d').'.dump');
+        $this->assertSame(0640, fileperms("{$this->backupDir}/db-backup-".Carbon::today()->format('Y-m-d').'.dump') & 0777);
         $this->assertStringNotContainsString('p:a', implode(' ', $command));
         $this->assertSame("*:*:*:cantrip:p\\:a\\\\ss\n", $this->passFiles[0], 'colon and backslash escaped as .pgpass expects');
         $this->assertFileDoesNotExist($this->ran[0]->environment['PGPASSFILE']);
@@ -108,6 +110,19 @@ class DbBackupCommandTest extends TestCase
 
         $this->assertFileExists($old);
         $this->assertFileDoesNotExist($this->ran[0]->environment['PGPASSFILE']);
+    }
+
+    #[Test]
+    public function a_failed_second_dump_keeps_the_one_already_there(): void
+    {
+        $today = $this->dumpFrom(0);
+        file_put_contents($today, 'good dump');
+        $this->exitCode = 1;
+
+        $this->artisan('db:backup')->assertFailed();
+
+        $this->assertSame('good dump', file_get_contents($today));
+        $this->assertSame([], glob("{$this->backupDir}/.*.part"));
     }
 
     #[Test]

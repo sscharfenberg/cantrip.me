@@ -2,6 +2,7 @@
 
 namespace App\Services\Scryfall;
 
+use App\Enums\Scryfall\ScryfallSetType;
 use App\Models\Set;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -155,7 +156,7 @@ class SetsService extends ScryfallService
             'code' => $set['code'],
             'name' => $set['name'],
             'scryfall_uri' => $set['scryfall_uri'],
-            'set_type' => $set['set_type'],
+            'set_type' => self::knownEnumValue(ScryfallSetType::class, $set['set_type'], "set {$set['code']}"),
             'path' => $this->getSetIcon($set['icon_svg_uri'], $set['code']),
             'card_count' => $set['card_count'],
             'digital' => $set['digital'],

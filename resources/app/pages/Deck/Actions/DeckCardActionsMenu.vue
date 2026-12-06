@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Link, router, usePage } from "@inertiajs/vue3";
+import { Link } from "@inertiajs/vue3";
 import { computed, ref, useId } from "vue";
 import Icon from "Components/UI/Icon.vue";
 import PopOver from "Components/UI/PopOver.vue";
+import { useAssignStack } from "Composables/useAssignStack.ts";
 import { useDeckCardActions } from "Composables/useDeckCardActions.ts";
 import type { FreedCopies } from "Composables/useDeckCardActions.ts";
 import type { DeckCardRow, DeckCategoryRow } from "Types/deckPage.ts";
@@ -42,7 +43,6 @@ const props = defineProps<{
     /** whether the button should be "medium" or not */
     isMediumButton?: boolean;
 }>();
-const page = usePage();
 const popoverId = useId();
 /** Controls visibility of the switch-printing modal. */
 const showSwitchPrintingModal = ref(false);
@@ -91,27 +91,10 @@ function openUnclaim(): void {
     closePopover();
     showUnclaimModal.value = true;
 }
-/**
- * PATCH the chosen stack id (or null to clear) and refresh the cards
- * payload so the per-row collection-status badge reflects the new pivot
- * state, and `hasUnclaimedCards` so the "Unclaimed cards" menu entry does
- * too. Mode itself can't change here — the deck stays sticky-pinned to
- * C even after a clear, by design.
- * `deck` too: the header's worth prices a claimed copy at its stack's
- * finish, so a foil stack claimed under a nonfoil plan reprices the deck.
- */
-async function assignStack(stackId: string | null): Promise<void> {
-    const response = await fetch(`/api/decks/${props.deckId}/cards/${props.card.id}/assigned-stacks`, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-TOKEN": page.props.csrfToken as string,
-            Accept: "application/json"
-        },
-        body: JSON.stringify({ card_stack_id: stackId })
-    });
-    if (!response.ok) return;
-    router.reload({ only: ["cards", "deck", "hasUnclaimedCards"] });
+const { assignStack: sendAssignment } = useAssignStack();
+/** Claim the chosen stack for this card (null clears the claim). */
+function assignStack(stackId: string | null): Promise<void> {
+    return sendAssignment(props.deckId, props.card.id, stackId, ["cards", "deck", "hasUnclaimedCards"]);
 }
 /**
  * The open "Where should the cards go?" question — copies taken out of the
@@ -147,6 +130,7 @@ const { canIncrement, increment, decrement, destroy, moveZone, switchPrinting } 
         cards: () => props.cards,
         isBasicLand: props.card.is_basic_land,
         isUnlimited: props.card.is_unlimited,
+        copyLimit: props.card.copy_limit,
         maxCopies: props.maxCopies,
         isSingleton: props.isSingleton,
         placeFreedCopies
@@ -158,7 +142,7 @@ const { canIncrement, increment, decrement, destroy, moveZone, switchPrinting } 
 <template>
     <pop-over
         icon="more"
-        aria-label="Actions"
+        :aria-label="$t('pages.deck.actions_for', { name: props.card.name })"
         :class-string="`popover-button--rounded${props.isMediumButton ? '' : ' popover-button--tiny'}`"
         :reference="popoverId"
         width="14rem"

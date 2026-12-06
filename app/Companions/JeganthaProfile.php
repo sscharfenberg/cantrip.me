@@ -7,19 +7,16 @@ use App\Models\OracleCard;
 
 /**
  * Jegantha, the Wellspring — "No card in your starting deck has more than one
- * of the same colored mana symbol in its mana cost."
+ * of the same mana symbol in its mana cost."
  *
- * Per Scryfall ruling, hybrid symbols count as each of their colored
- * components. So `{G/W}{G/W}` violates — two green pips AND two white pips
- * — and `{W/P}{W}` violates since phyrexian-white still counts as white.
+ * Per the card's ruling, the rule "compares the exact symbols": any symbol
+ * twice breaks it, `{X}{X}{R}` and `{R/G}{R/G}` as much as `{R}{R}` —
+ * generic, colorless, snow and variable symbols included. Different
+ * symbols never collide, so `{R}{R/G}` and `{W}{W/P}` pass.
  *
- * Monocolored hybrid ("twobrid", `{2/W}`) and phyrexian (`{W/P}`) contribute
- * their single colored component. Generic, colorless, and variable (`{X}`)
- * symbols are ignored.
- *
- * Faces are checked independently: a split card or modal DFC whose front
- * face has `{R}` and whose back face has `{R}` is still legal — the rule
- * looks at the cost you pay to cast a given face.
+ * The halves of a split card are checked independently: `{R}` on one half
+ * and `{R}` on the other is still legal. A double-faced card is judged by
+ * its front face, the only one it has in a deck.
  */
 final class JeganthaProfile extends CompanionProfile
 {
@@ -32,9 +29,7 @@ final class JeganthaProfile extends CompanionProfile
     }
 
     /**
-     * Flag each main-deck card whose mana cost on any face has two or more
-     * of the same colored mana symbol (hybrid and phyrexian pips counting
-     * as their colored components).
+     * Flag each starting-deck card whose mana cost repeats a symbol.
      */
     public function validate(Deck $deck): ?array
     {
@@ -54,8 +49,8 @@ final class JeganthaProfile extends CompanionProfile
     }
 
     /**
-     * True when any single face of the card breaks the rule. Faces are
-     * checked independently so a split card with `{R}` on one half and
+     * True when any single deck face of the card breaks the rule. The halves
+     * of a split card are checked independently, so `{R}` on one half and
      * `{R}` on the other still passes.
      */
     private function violates(OracleCard $card): bool
@@ -69,35 +64,11 @@ final class JeganthaProfile extends CompanionProfile
         return false;
     }
 
-    /**
-     * Tally colored-pip occurrences on one face's mana cost. Hybrid `{W/U}`
-     * contributes to both W and U; phyrexian `{W/P}` and monocolored
-     * hybrid `{2/W}` each contribute to their single colored component.
-     * Any count above 1 trips the rule.
-     */
+    /** Whether one face's mana cost holds any symbol more than once. */
     private function faceViolates(string $manaCost): bool
     {
-        $counts = ['W' => 0, 'U' => 0, 'B' => 0, 'R' => 0, 'G' => 0];
+        preg_match_all('/\{[^}]+}/', $manaCost, $matches);
 
-        preg_match_all('/\{([^}]+)}/', $manaCost, $matches);
-        foreach ($matches[1] as $inner) {
-            $colorsInSymbol = [];
-            foreach (explode('/', $inner) as $component) {
-                if (isset($counts[$component])) {
-                    $colorsInSymbol[$component] = true;
-                }
-            }
-            foreach (array_keys($colorsInSymbol) as $color) {
-                $counts[$color]++;
-            }
-        }
-
-        foreach ($counts as $count) {
-            if ($count > 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return count($matches[0]) !== count(array_unique($matches[0]));
     }
 }

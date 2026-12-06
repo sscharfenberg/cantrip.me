@@ -29,6 +29,7 @@ return [
         'password' => [
             'required' => 'Bitte gib das Passwort an.',
             'min' => 'Das Passwort muss mindestens :min Zeichen enthalten.',
+            'max' => 'Das Passwort darf höchstens :max Zeichen lang sein.',
             'entropy' => 'Das Passwort ist nicht sicher genug.',
             'current_password' => 'Dieses Passwort entspricht nicht unseren Aufzeichnungen.',
         ],

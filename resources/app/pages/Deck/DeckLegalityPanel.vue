@@ -2,12 +2,16 @@
 import { computed } from "vue";
 import Accordion from "Components/UI/Accordion.vue";
 import Icon from "Components/UI/Icon.vue";
-import type { DeckCardRow, DeckViolation } from "Types/deckPage.ts";
+import type { DeckCardRow, DeckCommander, DeckCompanion, DeckViolation } from "Types/deckPage.ts";
 const props = defineProps<{
     /** All legality violations for the deck. */
     violations: DeckViolation[];
     /** All cards in the deck — used to resolve offending card_ids to names. */
     cards: DeckCardRow[];
+    /** The command zone — a commander can break a companion's condition too. */
+    commanders?: DeckCommander[];
+    /** The companion, which can break the colour identity too; null when there is none. */
+    companion?: DeckCompanion | null;
 }>();
 /** Total number of violations — used in the panel header. */
 const count = computed(() => props.violations.length);
@@ -16,6 +20,12 @@ const cardNames = computed(() => {
     const map: Record<string, string> = {};
     for (const card of props.cards) {
         map[card.id] = card.name;
+    }
+    for (const commander of props.commanders ?? []) {
+        map[commander.deck_card_id] = commander.name;
+    }
+    if (props.companion) {
+        map[props.companion.deck_card_id] = props.companion.name;
     }
     return map;
 });

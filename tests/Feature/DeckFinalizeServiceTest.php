@@ -134,6 +134,42 @@ class DeckFinalizeServiceTest extends TestCase
     }
 
     #[Test]
+    public function an_alternate_printing_pick_moves_the_hero_image_along(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $oracle = $this->makeOracleCard();
+        $listed = $this->makeDefaultCard($oracle);
+        $owned = $this->makeDefaultCard($oracle);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $listed);
+        $deck->update(['default_card_id' => $listed->id]);
+        $stack = $this->makeCardStack($user, $owned);
+
+        DeckFinalizeService::persistAssignments($deck, [$deckCard->id => [$stack->id]], [], null);
+
+        $this->assertSame($owned->id, $deckCard->fresh()->default_card_id);
+        $this->assertSame($owned->id, $deck->fresh()->default_card_id);
+    }
+
+    #[Test]
+    public function a_pick_another_deck_claimed_meanwhile_neither_claims_nor_reprints(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $oracle = $this->makeOracleCard();
+        $listed = $this->makeDefaultCard($oracle);
+        $other = $this->makeDefaultCard($oracle);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $listed);
+        $stack = $this->makeCardStack($user, $other);
+        $this->makeDeckCard($this->makeDeck($user), $oracle, $other)->cardStacks()->attach($stack->id);
+
+        DeckFinalizeService::persistAssignments($deck, [$deckCard->id => [$stack->id]], [], null);
+
+        $this->assertSame($listed->id, $deckCard->fresh()->default_card_id);
+        $this->assertSame(0, $deckCard->cardStacks()->count());
+    }
+
+    #[Test]
     public function persist_assignments_splits_deck_card_on_partial_coverage(): void
     {
         $user = User::factory()->create();

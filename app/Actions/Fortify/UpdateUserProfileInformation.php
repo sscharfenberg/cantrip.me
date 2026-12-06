@@ -15,14 +15,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      * Validate and update the given user's profile information.
      *
      * Enforces unique name and email constraints (ignoring the current user)
-     * and project-specific length rules. When the email address changes on a
-     * verified user, verification is revoked and a new verification
-     * notification is dispatched.
+     * and project-specific length rules. Changing the email address takes the
+     * current password: the address is where password resets go, so whoever
+     * holds a session must not be able to redirect them. When the email
+     * address changes on a verified user, verification is revoked and a new
+     * verification notification is dispatched.
      *
      * @param  array<string, string>  $input
      */
     public function update(User $user, array $input): void
     {
+        $emailChanges = ($input['email'] ?? null) !== $user->email;
+
         Validator::make($input, [
             'name' => [
                 'required',
@@ -37,6 +41,12 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'email:rfc,dns',
                 'max:255',
                 Rule::unique('users')->ignore($user->id),
+            ],
+            'current_password' => [
+                Rule::requiredIf($emailChanges),
+                'nullable',
+                'string',
+                'current_password:web',
             ],
         ])->validate();
 

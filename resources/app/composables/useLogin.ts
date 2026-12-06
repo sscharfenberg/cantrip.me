@@ -1,6 +1,7 @@
 import { router, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import type { Ref } from "vue";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 
 type TwoFactorLoginResponse = { two_factor?: boolean; redirect?: string };
 
@@ -36,57 +37,69 @@ export const useLogin = (): UseLoginWithTwoFactorReturn => {
     const processing = ref(false);
 
     /**
-     * Normalize backend validation errors into a flat key/message object.
-     *
-     * Fortify returns validation errors as arrays per field. The login UI only
-     * needs the first message per field for compact inline display.
-     *
-     * @param response - Failed HTTP response containing an `errors` payload.
-     */
-    const mapErrors = async (response: Response): Promise<void> => {
-        const data = await response.json();
-        errors.value = Object.fromEntries(
-            Object.entries(data.errors ?? {}).map(([key, messages]) => [
-                key,
-                Array.isArray(messages) ? String(messages[0]) : String(messages)
-            ])
-        );
-    };
-
-    /**
-     * Submit credentials to Fortify's login endpoint using a JSON request.
+     * POST a JSON body to a Fortify endpoint.
      *
      * JSON mode is important because Fortify then returns `{ two_factor: true }`
      * instead of redirecting to `route('two-factor.login')`, allowing this app
      * to keep the full challenge flow on the same Login page.
+     *
+     * @returns The response, or null when none arrived (offline, connection cut).
      */
+    const post = async (url: string, body: Record<string, unknown>): Promise<Response | null> => {
+        try {
+            return await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRF-TOKEN": csrfToken.value
+                },
+                body: JSON.stringify(body)
+            });
+        } catch {
+            return null;
+        }
+    };
+
+    /**
+     * Show what a failed request says, and re-enable the form.
+     *
+     * Validation errors — a 422, or Fortify's login throttle, a 429 naming the
+     * username field — go inline, first message per field. A failure without
+     * any (an expired session, the 2FA throttle, a server error, no answer at
+     * all) gets a toast naming it, so a submit never fails silently.
+     *
+     * @param response - The failed response, null when none arrived.
+     */
+    const reportFailure = async (response: Response | null): Promise<void> => {
+        const data = response ? ((await response.json().catch(() => null)) as { errors?: unknown } | null) : null;
+        const fieldErrors = data?.errors && typeof data.errors === "object" ? data.errors : {};
+        errors.value = Object.fromEntries(
+            Object.entries(fieldErrors).map(([key, messages]) => [
+                key,
+                Array.isArray(messages) ? String(messages[0]) : String(messages)
+            ])
+        );
+        if (Object.keys(errors.value).length === 0) {
+            toastRequestFailure(response?.status ?? 0);
+        }
+        processing.value = false;
+    };
+
+    /** Submit the credentials to Fortify's login endpoint. */
     const submitLogin = async (): Promise<void> => {
         processing.value = true;
         errors.value = {};
 
-        const response = await fetch("/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-                "X-CSRF-TOKEN": csrfToken.value
-            },
-            body: JSON.stringify({
-                name: name.value,
-                password: password.value,
-                remember: remember.value
-            })
+        const response = await post("/login", {
+            name: name.value,
+            password: password.value,
+            remember: remember.value
         });
 
-        if (response.status === 422) {
-            await mapErrors(response);
-            processing.value = false;
-            return;
-        }
-
-        if (!response.ok) {
-            processing.value = false;
+        if (!response?.ok) {
+            await reportFailure(response);
             return;
         }
 
@@ -113,32 +126,18 @@ export const useLogin = (): UseLoginWithTwoFactorReturn => {
         processing.value = true;
         errors.value = {};
 
-        const payload = showRecoveryCode.value ? { recovery_code: recoveryCode.value } : { code: recoveryCode.value };
+        const response = await post(
+            "/two-factor-challenge",
+            showRecoveryCode.value ? { recovery_code: recoveryCode.value } : { code: recoveryCode.value }
+        );
 
-        const response = await fetch("/two-factor-challenge", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-                "X-CSRF-TOKEN": csrfToken.value
-            },
-            body: JSON.stringify(payload)
-        });
-
-        if (response.status === 422) {
-            await mapErrors(response);
-            processing.value = false;
+        if (!response?.ok) {
+            await reportFailure(response);
             return;
         }
 
-        if (response.ok) {
-            const data = (await response.json().catch(() => ({}))) as { redirect?: string };
-            router.visit(data.redirect ?? "/dashboard");
-            return;
-        }
-
-        processing.value = false;
+        const data = (await response.json().catch(() => ({}))) as { redirect?: string };
+        router.visit(data.redirect ?? "/dashboard");
     };
 
     /**

@@ -37,9 +37,10 @@ swap                    → 12 lives → __retired, 12 shadows → live, drop th
                           live index names back
 addForeignKeys          → re-add the captured FKs, validating every row against the new tables
 ── commit; any failure above rolls all of it back ───────────────────────────────────────────────
-pruneSuperseded         → delete the image versions and set icons the swap superseded and .part leftovers on the SVG disks; scan
-                          for orphans and warn with the --prune command if any (orphans are never deleted from this flow);
-                          a failure here alerts but does not fail the run — the new data is already live
+pruneSuperseded         → delete the image versions and set icons the swap superseded and .part leftovers on the SVG disks
+                          (card images and symbols on production only — staging shares those folders); scan for orphans
+                          and warn with the --prune command if any (orphans are never deleted from this flow); a failure
+                          here alerts but does not fail the run — the new data is already live
 scryfall:cache          → refresh welcome-page Scryfall stats cache + banned & restricted lists
 end-of-run summary      → row counts per table, oracle-tag classifications, FK preservation, superseded files, image-orphan totals, runtime
 ```
@@ -140,7 +141,7 @@ Long-running:
 
 Total image cache currently ~28 GB.
 
-**New versions.** When Scryfall re-dates an image, the new version is downloaded next to the old one, never in its place: during a shadow build the live rows still point at the old file, and if the download fails it is still the best image there is. `scryfall:update` deletes the superseded version after its swap. Every download is written to a hidden `.<name>.part` file and renamed into place, so a full disk or a killed process cannot leave a cut-short image that would count as cached forever; an empty response counts as a failure.
+**New versions.** When Scryfall re-dates an image, the new version is downloaded next to the old one, never in its place: during a shadow build the live rows still point at the old file, and if the download fails it is still the best image there is. `scryfall:update` deletes the superseded version after its swap — on production only, because staging shares the image folders and production's rows may still point at the version a staging run superseded. Every download is written to a hidden `.<name>.part` file and renamed into place, so a full disk or a killed process cannot leave a cut-short image that would count as cached forever; an empty response counts as a failure.
 
 **WebP.** Scryfall serves WebP since 2026-10 and drops most JPEG keys on 2027-01-01. New images are downloaded in whatever format their URL names (WebP for current data). A cached image counts as current when card, timestamp and face match, whatever its format — a JPEG cached before the switch carries the same timestamp as the WebP in the bulk, so it is not fetched again.
 

@@ -9,9 +9,10 @@ use Illuminate\Foundation\Http\FormRequest;
  *
  * Public endpoints — Scryfall card data is not sensitive. The search
  * parameters themselves are read leniently by the controller (an unknown
- * format or type yields an empty result); only `exclude` is checked here,
- * because it reaches a query against a uuid column, and Postgres rejects a
- * malformed uuid with an error (a 500) rather than an empty result.
+ * format or type yields an empty result); here they only have to be single
+ * strings, and `exclude` a uuid, because it reaches a query against a uuid
+ * column, and Postgres rejects a malformed uuid with an error (a 500)
+ * rather than an empty result.
  */
 class CommandZoneSearchRequest extends FormRequest
 {
@@ -27,6 +28,11 @@ class CommandZoneSearchRequest extends FormRequest
     {
         return [
             'exclude' => ['nullable', 'uuid'],
+            'format' => ['nullable', 'string', 'max:32'],
+            'type' => ['nullable', 'string', 'max:32'],
+            'q' => ['nullable', 'string', 'max:255'],
+            'ci' => ['nullable', 'string', 'max:16'],
+            'partner_type' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

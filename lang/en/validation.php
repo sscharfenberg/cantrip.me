@@ -29,6 +29,7 @@ return [
         'password' => [
             'required' => 'Please enter the password.',
             'min' => 'The password can not be less than :min characters.',
+            'max' => 'The password can not be longer than :max characters.',
             'entropy' => 'The password is not secure enough.',
             'current_password' => 'This password does not match our records.',
         ],

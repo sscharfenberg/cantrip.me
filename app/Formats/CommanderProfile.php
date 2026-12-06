@@ -93,6 +93,22 @@ class CommanderProfile extends FormatProfile
     }
 
     /**
+     * Duel Commander's `restricted` cards may not be the commander but are
+     * legal in the 99 — on top of the names in {@see bannedAsCommander()},
+     * which Scryfall's data does not mark.
+     */
+    public function restrictedMeansBannedAsCommander(): bool
+    {
+        return $this->format === CardFormat::Duel;
+    }
+
+    /** Brawl lets any planeswalker lead the deck. */
+    public function planeswalkersCanCommand(): bool
+    {
+        return $this->format === CardFormat::Brawl || $this->format === CardFormat::StandardBrawl;
+    }
+
+    /**
      * Wizards' bracket / Game Changer system applies only to the base
      * Commander format. Variants that share this profile (Brawl, Predh,
      * Pauper Commander, Duel) use their own ban lists and don't reference

@@ -55,7 +55,11 @@ createInertiaApp({
                 tooltip: {
                     triggers: ["hover", "focus", "click"],
                     hideTriggers: ["hover", "focus", "click"],
-                    html: true
+                    // Tooltip text is set as text. A tooltip whose content is
+                    // markup it built itself (`<br />` between translated
+                    // lines) opts in with `{ content, html: true }`; user text
+                    // such as a deck name must never reach one of those.
+                    html: false
                 }
             }
         });

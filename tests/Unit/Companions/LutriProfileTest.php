@@ -45,4 +45,31 @@ class LutriProfileTest extends TestCase
 
         $this->assertSame(['card_ids' => [$row->id]], (new LutriProfile)->validate($deck));
     }
+
+    #[Test]
+    public function every_land_is_exempt_not_just_basics(): void
+    {
+        $deck = $this->makeDeck([
+            $this->makeDeckCard($this->makeOracleCard('Strip Mine', 0.0, 'Land'), quantity: 4),
+            $this->makeDeckCard($this->makeOracleCard('Snow-Covered Island', 0.0, 'Basic Snow Land — Island'), quantity: 10),
+        ]);
+
+        $this->assertNull((new LutriProfile)->validate($deck));
+    }
+
+    #[Test]
+    public function a_spell_land_mdfc_is_a_nonland_card(): void
+    {
+        $mdfc = $this->makeOracleCard(
+            'Spikefield Hazard // Spikefield Cave', 1.0, 'Instant // Land',
+            faces: [
+                ['type_line' => 'Instant', 'mana_cost' => '{R}'],
+                ['type_line' => 'Land'],
+            ],
+            layout: 'modal_dfc',
+        );
+        $row = $this->makeDeckCard($mdfc, quantity: 2);
+
+        $this->assertSame(['card_ids' => [$row->id]], (new LutriProfile)->validate($this->makeDeck([$row])));
+    }
 }

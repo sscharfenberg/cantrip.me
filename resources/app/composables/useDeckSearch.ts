@@ -36,17 +36,27 @@ export function useDeckSearch(deckId: string) {
     /** AbortController for the current in-flight request; a new search cancels stale ones. */
     let abortController: AbortController | null = null;
 
+    /** Abort the in-flight request, if any, so its answer never lands. */
+    function cancel(): void {
+        abortController?.abort();
+        abortController = null;
+        processing.value = false;
+    }
+
     /**
      * Perform a GET against the given URL, canceling any in-flight request
      * first. Populates `results` on success; leaves them untouched on abort
-     * and rethrows any other error so callers can surface it.
+     * and rethrows any other error so callers can surface it. Only the
+     * newest request lowers `processing`: an aborted one finishing late
+     * must not stop the spinner of the search that replaced it.
      */
     async function fetchFromEndpoint(url: string): Promise<void> {
-        if (abortController) abortController.abort();
-        abortController = new AbortController();
+        abortController?.abort();
+        const controller = new AbortController();
+        abortController = controller;
         processing.value = true;
         try {
-            const response = await fetch(url, { signal: abortController.signal });
+            const response = await fetch(url, { signal: controller.signal });
             if (response.ok) {
                 results.value = (await response.json()) as DeckSearchResult[];
             }
@@ -54,16 +64,21 @@ export function useDeckSearch(deckId: string) {
             if (e instanceof DOMException && e.name === "AbortError") return;
             throw e;
         } finally {
-            processing.value = false;
+            if (abortController === controller) {
+                abortController = null;
+                processing.value = false;
+            }
         }
     }
 
     /**
      * Oracle-level search. Queries shorter than 2 characters clear results
-     * instead of hitting the server.
+     * instead of hitting the server, and cancel a search still running for a
+     * longer one.
      */
     async function searchOracle(q: string): Promise<void> {
         if (q.trim().length < 2) {
+            cancel();
             results.value = [];
             return;
         }
@@ -83,6 +98,7 @@ export function useDeckSearch(deckId: string) {
         options: { includeNonLegal?: boolean; onlyAvailable?: boolean } = {}
     ): Promise<void> {
         if (q.trim().length < 2) {
+            cancel();
             results.value = [];
             return;
         }
@@ -98,10 +114,9 @@ export function useDeckSearch(deckId: string) {
 
     /** Clear the current query and results (e.g. when closing the modal). */
     function reset(): void {
-        if (abortController) abortController.abort();
+        cancel();
         query.value = "";
         results.value = [];
-        processing.value = false;
     }
 
     return {

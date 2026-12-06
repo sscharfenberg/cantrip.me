@@ -43,10 +43,10 @@ class DataTableService
         $sortKey = $request->input('sort', $defaultSort);
         $sortDir = $request->input('dir', $defaultDirection);
 
-        if (! in_array($sortKey, $sortable)) {
+        if (! is_string($sortKey) || ! in_array($sortKey, $sortable, true)) {
             $sortKey = $defaultSort;
         }
-        if (! in_array($sortDir, ['asc', 'desc'])) {
+        if (! is_string($sortDir) || ! in_array($sortDir, ['asc', 'desc'], true)) {
             $sortDir = self::DEFAULT_SORT_DIR;
         }
 
@@ -56,6 +56,9 @@ class DataTableService
         }
 
         $search = $request->input('search');
+        if (! is_string($search)) {
+            $search = null;
+        }
 
         if ($search && $searchCallback) {
             $searchCallback($query, $search);
@@ -63,7 +66,11 @@ class DataTableService
 
         $sortColumn = $sortColumnMap[$sortKey] ?? $sortKey;
 
-        $query->orderBy($sortColumn, $sortDir);
+        // The primary key breaks ties: rows sharing a sort value (an import
+        // stamps every stack with the same `updated_at`) have no order of
+        // their own in Postgres, and LIMIT/OFFSET pages over them could
+        // repeat some rows and skip others.
+        $query->orderBy($sortColumn, $sortDir)->orderBy($query->getModel()->getQualifiedKeyName());
         $paginator = $query->paginate($pageSize);
         // A page past the end — the last row of the last page was just
         // deleted and the user sent back to it, or an old bookmark — shows

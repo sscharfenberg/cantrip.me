@@ -3,6 +3,7 @@ import { Link, router, usePage } from "@inertiajs/vue3";
 import { ref, useId } from "vue";
 import Icon from "Components/UI/Icon.vue";
 import PopOver from "Components/UI/PopOver.vue";
+import { useAssignStack } from "Composables/useAssignStack.ts";
 import { useFreedCopiesQuestion } from "Composables/useFreedCopiesQuestion";
 import type { DeckPrinting } from "Types/defaultCardImage.ts";
 import DeckCardAssignStackModal from "../Modals/DeckCardAssignStackModal.vue";
@@ -57,26 +58,10 @@ function openAssignStack(): void {
     closePopover();
     showAssignStackModal.value = true;
 }
-/**
- * PATCH the chosen stack id (or null to clear) for the companion's
- * deck_card row, then refresh its badge and the "Unclaimed cards" menu
- * entry. Reuses the deck_card-keyed endpoints because companions are
- * deck_cards too post-consolidation.
- * `deck` too: the header's worth prices a claimed copy at its stack's
- * finish, so a foil stack claimed under a nonfoil plan reprices the deck.
- */
-async function assignStack(stackId: string | null): Promise<void> {
-    const response = await fetch(`/api/decks/${props.deckId}/cards/${props.deckCardId}/assigned-stacks`, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-TOKEN": page.props.csrfToken as string,
-            Accept: "application/json"
-        },
-        body: JSON.stringify({ card_stack_id: stackId })
-    });
-    if (!response.ok) return;
-    router.reload({ only: ["companion", "deck", "hasUnclaimedCards"] });
+const { assignStack: sendAssignment } = useAssignStack();
+/** Claim the chosen stack for this card (null clears the claim). */
+function assignStack(stackId: string | null): Promise<void> {
+    return sendAssignment(props.deckId, props.deckCardId, stackId, ["companion", "deck", "hasUnclaimedCards"]);
 }
 /**
  * Remove the companion from the deck. `removing` guards against double-
@@ -142,7 +127,7 @@ async function switchPrinting(printing: DeckPrinting): Promise<void> {
 <template>
     <pop-over
         icon="more"
-        aria-label="Companion actions"
+        :aria-label="$t('pages.deck.actions_for', { name: props.companionName })"
         :class-string="`popover-button--rounded${props.isMediumButton ? '' : ' popover-button--tiny'}`"
         :reference="popoverId"
         width="14rem"

@@ -15,6 +15,7 @@ import { useFormatting } from "Composables/useFormatting.ts";
 import type {
     DeckCardRow,
     DeckCategoryRow,
+    DeckCommander,
     DeckCompanion,
     DeckMeta,
     DeckRulebreaker,
@@ -49,6 +50,8 @@ const props = defineProps<{
     isArchived: boolean;
     /** hasCommanders **/
     hasCommanders: boolean;
+    /** The command zone — the legality panel names a commander a violation points at. */
+    commanders?: DeckCommander[];
     /** Currently-set companion card, or null — forwarded to the actions menu. */
     companion: DeckCompanion | null;
     /** All cards in the deck. */
@@ -164,7 +167,13 @@ const { formatPrice } = useFormatting();
             />
         </div>
         <paragraph v-if="deck.description">{{ deck.description }}</paragraph>
-        <deck-legality-panel v-if="violations.length > 0" :violations="violations" :cards="cards" />
+        <deck-legality-panel
+            v-if="violations.length > 0"
+            :violations="violations"
+            :cards="cards"
+            :commanders="commanders"
+            :companion="companion"
+        />
     </section>
 </template>
 

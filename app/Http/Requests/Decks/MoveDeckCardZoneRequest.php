@@ -5,6 +5,7 @@ namespace App\Http\Requests\Decks;
 use App\Enums\DeckZone;
 use App\Models\Deck;
 use App\Models\DeckCard;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +13,9 @@ use Illuminate\Validation\Rule;
  * Authorises a "move 1 copy to the other zone" operation: deck owner only,
  * card must belong to the deck, and the target zone must differ from the
  * card's current zone (no-op moves get a 422 — this only happens via
- * client tampering since the UI hides the action for that case).
+ * client tampering since the UI hides the action for that case). Only
+ * main, sideboard and maybeboard cards move between those three zones:
+ * the command zone and the companion slot have their own endpoints.
  */
 class MoveDeckCardZoneRequest extends FormRequest
 {
@@ -33,8 +36,18 @@ class MoveDeckCardZoneRequest extends FormRequest
      */
     public function rules(): array
     {
+        $deckCard = $this->route('deckCard');
+
         return [
-            'zone' => ['required', Rule::enum(DeckZone::class)],
+            'zone' => [
+                'required',
+                Rule::in([DeckZone::Main->value, DeckZone::Side->value, DeckZone::Maybe->value]),
+                function (string $attribute, mixed $value, Closure $fail) use ($deckCard): void {
+                    if ($deckCard instanceof DeckCard && $deckCard->role !== null) {
+                        $fail('Command-zone and companion cards move through their own endpoints.');
+                    }
+                },
+            ],
         ];
     }
 }

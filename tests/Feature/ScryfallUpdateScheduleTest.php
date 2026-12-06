@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\Scryfall\UpdateEverything;
 use App\Notifications\ScryfallUpdateFailedNotification;
 use App\Services\Scryfall\ScryfallFailureAlert;
 use Illuminate\Console\Scheduling\Event;
@@ -110,6 +111,19 @@ class ScryfallUpdateScheduleTest extends TestCase
     }
 
     #[Test]
+    public function a_run_that_found_another_one_running_is_not_alerted_twice(): void
+    {
+        Notification::fake();
+        $event = $this->scryfallEvent();
+
+        $event->callBeforeCallbacks(app());
+        $event->exitCode = UpdateEverything::ALREADY_RUNNING;
+        $event->callAfterCallbacks(app());
+
+        Notification::assertNothingSent();
+    }
+
+    #[Test]
     public function an_earlier_runs_alert_does_not_hide_tonights_death(): void
     {
         Notification::fake();
@@ -142,7 +156,8 @@ class ScryfallUpdateScheduleTest extends TestCase
         Notification::assertSentOnDemand(
             ScryfallUpdateFailedNotification::class,
             fn ($notification): bool => $notification->commandName === 'scryfall:update'
-                && str_contains($notification->exception->getMessage(), 'maintenance mode'),
+                && str_contains($notification->exception->getMessage(), 'maintenance mode')
+                && str_contains($notification->exception->getMessage(), 'ct artisan scryfall:update --prod'),
         );
     }
 

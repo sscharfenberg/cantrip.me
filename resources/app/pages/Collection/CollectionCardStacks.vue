@@ -204,7 +204,11 @@ const getTimeStamps = (created: string, updated?: string | null) => {
             <template v-if="!row.proxy && row.total_price">{{ formatPrice(row.total_price) }}</template>
         </template>
         <template #cell-updated_at="{ row }">
-            <icon name="calendar" :size="1" v-tooltip="`${getTimeStamps(row.created_at, row.updated_at)}`" />
+            <icon
+                name="calendar"
+                :size="1"
+                v-tooltip="{ content: getTimeStamps(row.created_at, row.updated_at), html: true }"
+            />
         </template>
         <template #cell-claims="{ row }">
             <card-stack-claim-badge :claims="row.claims" />

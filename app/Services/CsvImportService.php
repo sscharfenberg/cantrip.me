@@ -97,8 +97,7 @@ class CsvImportService
         $skippedRows = $parsedRows['skipped_rows'];
 
         foreach ($parsedRows['rows'] as $row) {
-            $lookupKey = self::cardLookupKey($row['mapped']);
-            $cardId = $cardMap[$lookupKey] ?? null;
+            $cardId = self::resolvedCardId($cardMap, $row['mapped']);
 
             if (! $cardId) {
                 $skipped++;
@@ -114,6 +113,17 @@ class CsvImportService
             $row['card_id'] = $cardId;
             $validRows[] = $row;
         }
+
+        // Phase 3a: A finish the printing does not exist in becomes one it
+        // does (`Finish::fitTo`), as on every other way into the collection.
+        $finishMasks = $validRows === [] ? [] : DefaultCard::query()
+            ->whereIn('id', array_values(array_unique(array_column($validRows, 'card_id'))))
+            ->pluck('finishes', 'id')
+            ->all();
+        foreach ($validRows as &$row) {
+            $row['finish'] = Finish::fitTo((int) ($finishMasks[$row['card_id']] ?? 0), Finish::fromLabel($row['mapped']['finish']));
+        }
+        unset($row);
 
         // Phase 3b: For cantrip.me imports, resolve per-row container IDs.
         $ownedContainerIds = self::resolveOwnedContainers($user, $validRows);
@@ -171,6 +181,7 @@ class CsvImportService
                 continue;
             }
 
+            $mapped = self::sanitize($mapped);
             $skipReason = self::validateMappedRow($mapped);
             if ($skipReason) {
                 $skipped++;
@@ -186,7 +197,30 @@ class CsvImportService
     }
 
     /**
-     * Bulk-resolve DefaultCard IDs from Scryfall IDs and set+collector# fallback.
+     * Whatever a mapper read, a query only sees ids that are uuids — Postgres
+     * answers a malformed one with an error, not an empty result. A
+     * malformed Scryfall id is dropped (the row may still resolve by set and
+     * collector number), as is a malformed container id (the row lands in
+     * the form's container), and `proxy` defaults to false.
+     *
+     * @param  array<string, mixed>  $mapped
+     * @return array<string, mixed>
+     */
+    private static function sanitize(array $mapped): array
+    {
+        $scryfallId = is_string($mapped['scryfall_id'] ?? null) ? strtolower($mapped['scryfall_id']) : null;
+        $mapped['scryfall_id'] = $scryfallId !== null && Str::isUuid($scryfallId) ? $scryfallId : null;
+        $containerId = $mapped['container_id'] ?? null;
+        $mapped['container_id'] = is_string($containerId) && Str::isUuid($containerId) ? $containerId : null;
+        $mapped['proxy'] = (bool) ($mapped['proxy'] ?? false);
+
+        return $mapped;
+    }
+
+    /**
+     * Bulk-resolve DefaultCard IDs by Scryfall ID, and by set and collector
+     * number for every row that has them — the fallback for a row without an
+     * id and for one whose id Scryfall no longer knows.
      *
      * Returns a map of lookup key → default_card_id.
      *
@@ -205,7 +239,8 @@ class CsvImportService
             $mapped = $row['mapped'];
             if ($mapped['scryfall_id']) {
                 $scryfallIds[] = $mapped['scryfall_id'];
-            } else {
+            }
+            if ($mapped['set_code'] !== '' && $mapped['collector_number'] !== '') {
                 $fallbackRows[] = $mapped;
             }
         }
@@ -264,17 +299,17 @@ class CsvImportService
     }
 
     /**
-     * Build the lookup key for a mapped row matching the cardMap keys.
+     * The printing a row names: its Scryfall id's, else the one at its set
+     * and collector number.
      *
+     * @param  array<string, string>  $cardMap
      * @param  array{scryfall_id: ?string, set_code: string, collector_number: string}  $mapped
      */
-    private static function cardLookupKey(array $mapped): string
+    private static function resolvedCardId(array $cardMap, array $mapped): ?string
     {
-        if ($mapped['scryfall_id']) {
-            return "scryfall:{$mapped['scryfall_id']}";
-        }
-
-        return "fallback:{$mapped['set_code']}:{$mapped['collector_number']}";
+        return ($mapped['scryfall_id'] ? $cardMap["scryfall:{$mapped['scryfall_id']}"] ?? null : null)
+            ?? $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"]
+            ?? null;
     }
 
     /**
@@ -282,14 +317,15 @@ class CsvImportService
      *
      * Each row carries its own `container_id` so stacks can span multiple containers.
      *
-     * Only unclaimed real-card stacks are merge targets, as in
+     * Only unclaimed stacks are merge targets, as in
      * {@see CardStackService::addToCollection}: a stack a deck claims keeps
-     * its amount (the deck's business — more would over-claim the deck card),
-     * and a proxy stack never absorbs the real cards an import brings. Both
-     * are left out of the one query that fetches the candidates, so a row
-     * matching only such a stack starts a stack of its own.
+     * its amount (the deck's business — more would over-claim the deck card)
+     * and is left out of the one query that fetches the candidates, so a row
+     * matching only such a stack starts a stack of its own. The proxy flag is
+     * part of the match: a proxy stack never absorbs real cards, nor a real
+     * one proxies. No stack grows past {@see CardStack::MAX_AMOUNT}.
      *
-     * @param  array<array{card_id: string, container_id: ?string, mapped: array}>  $validRows
+     * @param  array<array{card_id: string, container_id: ?string, finish: Finish, mapped: array}>  $validRows
      * @return array{imported: int, merged: int}
      */
     private static function bulkUpsertStacks(User $user, array $validRows): array
@@ -303,7 +339,6 @@ class CsvImportService
 
         // Fetch all mergeable stacks for this user across all relevant containers.
         $existingQuery = CardStack::where('user_id', $user->id)
-            ->where('proxy', false)
             ->whereDoesntHave('deckCards');
         $hasNull = in_array(null, $containerIds, true);
         $nonNullIds = array_filter($containerIds, fn ($id) => $id !== null);
@@ -323,10 +358,11 @@ class CsvImportService
                 $s->language->value,
                 $s->condition?->value,
                 $s->finish->value,
+                (bool) $s->proxy,
             ));
 
         $inserts = [];
-        $merges = []; // stack_id => amount to add
+        $merges = []; // stack_id => its new amount
         $imported = 0;
         $merged = 0;
         $now = now();
@@ -335,18 +371,22 @@ class CsvImportService
             $mapped = $row['mapped'];
             $cardId = $row['card_id'];
             $rowContainerId = $row['container_id'];
-            $finish = Finish::fromLabel($mapped['finish']);
+            $finish = $row['finish'];
+            $proxy = (bool) $mapped['proxy'];
 
-            $key = self::stackKey($rowContainerId ?? '', $cardId, $mapped['language'], $mapped['condition'], $finish->value);
+            $key = self::stackKey($rowContainerId ?? '', $cardId, $mapped['language'], $mapped['condition'], $finish->value, $proxy);
             $existing = $existingStacks->get($key);
 
             if ($existing) {
-                $merges[$existing->id] = ($merges[$existing->id] ?? 0) + $mapped['amount'];
+                $merges[$existing->id] = min(
+                    ($merges[$existing->id] ?? $existing->amount) + $mapped['amount'],
+                    CardStack::MAX_AMOUNT,
+                );
                 $merged++;
             } else {
                 // Check if a previous row in this batch already created this stack.
                 if (isset($inserts[$key])) {
-                    $inserts[$key]['amount'] += $mapped['amount'];
+                    $inserts[$key]['amount'] = min($inserts[$key]['amount'] + $mapped['amount'], CardStack::MAX_AMOUNT);
                     $merged++;
                 } else {
                     $inserts[$key] = [
@@ -358,6 +398,7 @@ class CsvImportService
                         'language' => $mapped['language'],
                         'condition' => $mapped['condition'],
                         'finish' => $finish->value,
+                        'proxy' => $proxy,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
@@ -376,7 +417,7 @@ class CsvImportService
 
             // Batch update merged stacks.
             foreach ($merges as $stackId => $amount) {
-                CardStack::where('id', $stackId)->increment('amount', $amount);
+                CardStack::where('id', $stackId)->update(['amount' => $amount]);
             }
         });
 
@@ -414,9 +455,9 @@ class CsvImportService
     /**
      * Build a composite key for stack deduplication (includes container).
      */
-    private static function stackKey(string $containerId, string $cardId, string $language, ?string $condition, int $finish): string
+    private static function stackKey(string $containerId, string $cardId, string $language, ?string $condition, int $finish, bool $proxy): string
     {
-        return "{$containerId}|{$cardId}|{$language}|{$condition}|{$finish}";
+        return "{$containerId}|{$cardId}|{$language}|{$condition}|{$finish}|".($proxy ? 'proxy' : 'real');
     }
 
     /**
@@ -481,7 +522,7 @@ class CsvImportService
      */
     private static function validateMappedRow(array $mapped): ?string
     {
-        if ($mapped['amount'] < 1) {
+        if ($mapped['amount'] < 1 || $mapped['amount'] > CardStack::MAX_AMOUNT) {
             return 'invalid_amount';
         }
 

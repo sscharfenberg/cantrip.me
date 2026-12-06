@@ -60,7 +60,7 @@ const ownedLines = computed(() => {
     if (copies.proxy > 0) lines.push(t("components.card_face_image.owned_proxy", { count: copies.proxy }));
     return lines;
 });
-/** HTML tooltip — FloatingVue runs with `html: true` (main.ts) — one line per finish owned. */
+/** HTML tooltip (opted in with `html: true`), one line per finish owned. */
 const ownedTooltip = computed(() => [t("components.card_face_image.owned_title"), ...ownedLines.value].join("<br />"));
 /** The same for a screen reader, which gets nothing from bare digits beside icons. */
 const ownedLabel = computed(() => `${t("components.card_face_image.owned_title")} ${ownedLines.value.join(", ")}`);
@@ -93,7 +93,13 @@ function onFlip() {
             loading="lazy"
             class="face-image__back"
         />
-        <button type="button" class="face-image__flip" v-if="card.card_image_1" @click.stop="onFlip">
+        <button
+            type="button"
+            class="face-image__flip"
+            v-if="card.card_image_1"
+            :aria-label="$t('components.card_face_image.flip')"
+            @click.stop="onFlip"
+        >
             <icon name="flip" />
         </button>
         <span v-if="translatedName && translatedLang" class="face-image__translation">
@@ -125,7 +131,8 @@ function onFlip() {
                     class="face-image__panel-owned"
                     v-tooltip="{
                         content: ownedTooltip,
-                        container: tooltipContainer ?? 'body'
+                        container: tooltipContainer ?? 'body',
+                        html: true
                     }"
                 >
                     <icon name="storage" :size="0" />

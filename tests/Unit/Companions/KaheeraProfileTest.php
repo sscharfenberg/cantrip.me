@@ -35,4 +35,20 @@ class KaheeraProfileTest extends TestCase
 
         $this->assertSame(['card_ids' => [$offending->id]], (new KaheeraProfile)->validate($deck));
     }
+
+    #[Test]
+    public function a_double_faced_creature_is_judged_by_its_front_face(): void
+    {
+        $dfc = $this->makeOracleCard(
+            'Human Front // Beast Back', 2.0, 'Creature // Creature',
+            faces: [
+                ['type_line' => 'Creature — Human Werewolf'],
+                ['type_line' => 'Creature — Werewolf Beast'],
+            ],
+            layout: 'transform',
+        );
+        $row = $this->makeDeckCard($dfc);
+
+        $this->assertSame(['card_ids' => [$row->id]], (new KaheeraProfile)->validate($this->makeDeck([$row])));
+    }
 }

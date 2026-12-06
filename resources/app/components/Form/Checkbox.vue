@@ -84,6 +84,11 @@ input {
     width: 0;
     height: 0;
 
+    &:focus-visible + label {
+        outline: 2px solid map.get(c.$components, "checkbox", "border-checked");
+        outline-offset: 2px;
+    }
+
     &:checked + label {
         background-color: map.get(c.$components, "checkbox", "background-checked");
         border-color: map.get(c.$components, "checkbox", "border-checked");

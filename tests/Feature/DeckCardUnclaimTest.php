@@ -87,6 +87,25 @@ class DeckCardUnclaimTest extends TestCase
     }
 
     #[Test]
+    public function a_stack_another_deck_still_claims_does_not_move(): void
+    {
+        [$user, $deck, $deckCard, $stack, $deckbox] = $this->claimedCard();
+        DeckCard::create([
+            'deck_id' => $this->deck($user, 'Other')->id,
+            'oracle_card_id' => $deckCard->oracle_card_id,
+            'default_card_id' => $deckCard->default_card_id,
+            'zone' => DeckZone::Main->value,
+            'quantity' => 1,
+        ])->cardStacks()->attach($stack->id);
+
+        $this->actingAs($user)
+            ->deleteJson($this->url($deck, $deckCard), ['move_to' => $this->container($user, 'Binder')->id])
+            ->assertOk();
+
+        $this->assertSame($deckbox->id, $stack->fresh()->container_id);
+    }
+
+    #[Test]
     public function the_freed_stack_can_move_to_another_container_or_to_unsorted(): void
     {
         [$user, $deck, $deckCard, $stack] = $this->claimedCard();

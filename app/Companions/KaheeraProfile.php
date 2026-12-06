@@ -10,8 +10,8 @@ use App\Models\OracleCard;
  * Cat, Elemental, Nightmare, Dinosaur, or Beast."
  *
  * Non-creature cards are unrestricted. A creature card passes when its
- * subtypes contain at least one of the allowed tribes (checked across all
- * faces to cover DFCs like Bloodthirsty Cavalier // Bloodsworn Steward).
+ * subtypes contain at least one of the allowed tribes. A double-faced card
+ * is judged by its front face, the only one it has in a deck.
  */
 final class KaheeraProfile extends CompanionProfile
 {
@@ -27,7 +27,7 @@ final class KaheeraProfile extends CompanionProfile
     }
 
     /**
-     * Flag each creature card whose subtypes (across all faces) include none
+     * Flag each creature card whose subtypes include none
      * of the allowed tribes. Non-creatures are skipped; a land-creature like
      * Dryad Arbor is still checked as a creature.
      */

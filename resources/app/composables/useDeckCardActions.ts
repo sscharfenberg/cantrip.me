@@ -3,6 +3,7 @@ import type { ComputedRef } from "vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
+import { requestFailureKey } from "@/utils/requestFailure.ts";
 import { useToast } from "Composables/useToast";
 import type { DeckCardCopyGroup, DeckCardDefaultCard, DeckCardRow } from "Types/deckPage";
 import type { DeckPrinting } from "Types/defaultCardImage";
@@ -30,6 +31,12 @@ export interface DeckCardActionParams {
      * named" clause (e.g. Rat Colony) — exempt from copy limits and singleton.
      */
     isUnlimited: boolean;
+    /**
+     * The card's own copy limit ("a deck can have up to seven cards named
+     * Seven Dwarves"), replacing the format's and the singleton rule; null
+     * when the format's applies.
+     */
+    copyLimit: number | null;
     /** Maximum copies allowed by the format (e.g. 4, or 1 for singleton). */
     maxCopies: number;
     /** Whether the format is singleton. */
@@ -103,11 +110,25 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
     /**
      * Local quantity reflecting pending clicks. Drives the `canIncrement`
      * check so rapid clicking correctly disables the button at the limit.
-     * Reset whenever Inertia delivers fresh server data.
      */
     const effectiveQty = ref(params.quantity());
+    /** Debounce handle — cleared and reset on every click. */
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    /** The quantity the requests sent so far ask for — the base of the next delta. */
+    let requested = params.quantity();
+    /** The requests sent so far, one after another, so their deltas add up on the server. */
+    let chain: Promise<void> = Promise.resolve();
+    /** Requests queued or out right now. */
+    let sending = 0;
+    /**
+     * Fresh server data is taken over while no click is waiting or on its
+     * way; otherwise the pending clicks would be thrown away, and the
+     * response to them brings the server's word anyway.
+     */
     watch(params.quantity, q => {
+        if (flushTimer !== null || sending > 0) return;
         effectiveQty.value = q;
+        requested = q;
     });
 
     /**
@@ -119,21 +140,24 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
      *
      * Sums sibling rows with the same oracle card (split printings) so the
      * copy limit applies to the oracle card in aggregate, not to each row
-     * independently.
+     * independently. A card naming its own limit is held to that instead of
+     * the format's.
      */
     const canIncrement = computed((): boolean => {
         if (params.isBasicLand) return true;
         if (params.isUnlimited) return true;
-        if (params.isSingleton) return false;
+        if (params.copyLimit === null && params.isSingleton) return false;
         const siblingSum = params
             .cards()
             .filter(c => c.oracle_card_id === params.oracleCardId && c.id !== params.cardId)
             .reduce((sum, c) => sum + c.quantity, 0);
-        return siblingSum + effectiveQty.value < params.maxCopies;
+        return siblingSum + effectiveQty.value < (params.copyLimit ?? params.maxCopies);
     });
 
-    /** Debounce handle — cleared and reset on every click. */
-    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Tell the user a request failed; `status` is 0 when no answer arrived. */
+    function reportFailure(status: number): void {
+        addToast(t(requestFailureKey(status)), "error");
+    }
 
     /** Schedule a flush after the debounce window. */
     function scheduleFlush(): void {
@@ -170,55 +194,91 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
     }
 
     /**
-     * Send the accumulated delta to the server, then patch page props
-     * in place. Only reloads deck metadata when the card is deleted
-     * (card count / colors may have changed). Copies taken out may first
-     * need a place for the claimed copies they free — see {@link sendRemoval};
-     * when the user keeps them, the pending clicks are undone.
+     * Send the clicks collected so far, after every request already out.
+     * Resolves once all of them are done.
      */
-    async function flush(): Promise<void> {
+    function flush(): Promise<void> {
+        if (flushTimer !== null) clearTimeout(flushTimer);
         flushTimer = null;
-        const delta = effectiveQty.value - params.quantity();
+        sending++;
+        chain = chain.then(send).finally(() => {
+            sending--;
+        });
+        return chain;
+    }
+
+    /**
+     * Take the clicks back to `quantity`, the last one the server
+     * confirmed, the ones not sent yet included.
+     */
+    function undo(quantity: number): void {
+        if (flushTimer !== null) clearTimeout(flushTimer);
+        flushTimer = null;
+        requested = quantity;
+        effectiveQty.value = quantity;
+    }
+
+    /**
+     * Send the delta between the clicks and what the requests before asked
+     * for, then patch page props in place. Copies taken out may first need a
+     * place for the claimed copies they free — see {@link sendRemoval}; when
+     * the user keeps them, the pending clicks are undone, as they are when
+     * the request fails — a refusal toasts its reason, any other failure
+     * what went wrong. Never rejects: the chain must survive a failure.
+     */
+    async function send(): Promise<void> {
+        const delta = effectiveQty.value - requested;
         if (delta === 0) return;
+        const base = requested;
+        requested += delta;
 
-        const response = await sendRemoval(moveTo =>
-            fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/quantity`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": page.props.csrfToken as string,
-                    Accept: "application/json"
-                },
-                body: JSON.stringify(moveTo === undefined ? { delta } : { delta, move_to: moveTo })
-            })
-        );
+        try {
+            const response = await sendRemoval(moveTo =>
+                fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/quantity`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": page.props.csrfToken as string,
+                        Accept: "application/json"
+                    },
+                    body: JSON.stringify(moveTo === undefined ? { delta } : { delta, move_to: moveTo })
+                })
+            );
 
-        if (response === null) {
-            effectiveQty.value = params.quantity();
-            return;
-        }
-        if (!response.ok) {
-            effectiveQty.value = params.quantity();
-            if (response.status === 422) {
-                addToast(t(await refusalMessageKey(response)), "error");
+            if (response === null) {
+                undo(base);
+                return;
             }
-            return;
+            if (!response.ok) {
+                undo(base);
+                if (response.status === 422) {
+                    addToast(t(await refusalMessageKey(response)), "error");
+                } else {
+                    reportFailure(response.status);
+                }
+                return;
+            }
+
+            // A 200 carrying HTML (a Fortify redirect, a 419 page) has no JSON.
+            const data = (await response.json().catch(() => ({}))) as { quantity?: number; deleted?: boolean };
+
+            if (data.deleted) {
+                requested = 0;
+                spliceCard();
+            } else if (data.quantity !== undefined) {
+                // The server's word wins — another tab may have changed the card.
+                effectiveQty.value += data.quantity - requested;
+                requested = data.quantity;
+                const cards = page.props.cards as DeckCardRow[];
+                const card = cards.find(c => c.id === params.cardId);
+                if (card) card.quantity = data.quantity;
+            }
+
+            router.reload({ only: ["deck", "cards", "violations", "tokens", "hasUnclaimedCards"] });
+        } catch {
+            undo(base);
+            reportFailure(0);
         }
-
-        // `.catch` because `flush` is fired and forgotten from `increment` /
-        // `decrement`: a 200 carrying HTML (a Fortify redirect, a 419 page)
-        // would otherwise reject with nothing to catch it.
-        const data = (await response.json().catch(() => ({}))) as { quantity?: number; deleted?: boolean };
-
-        if (data.deleted) {
-            spliceCard();
-        } else if (data.quantity !== undefined) {
-            const cards = page.props.cards as DeckCardRow[];
-            const card = cards.find(c => c.id === params.cardId);
-            if (card) card.quantity = data.quantity;
-        }
-
-        router.reload({ only: ["deck", "cards", "violations", "tokens", "hasUnclaimedCards"] });
     }
 
     /** Add one copy (debounced). */
@@ -235,7 +295,6 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
     function decrement(): void {
         effectiveQty.value--;
         if (effectiveQty.value <= 0) {
-            if (flushTimer !== null) clearTimeout(flushTimer);
             void flush();
             closePopover();
             return;
@@ -249,24 +308,34 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
      */
     async function destroy(): Promise<void> {
         if (flushTimer !== null) clearTimeout(flushTimer);
+        flushTimer = null;
         closePopover();
 
-        const response = await sendRemoval(moveTo =>
-            fetch(`/api/decks/${params.deckId}/cards/${params.cardId}`, {
-                method: "DELETE",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": page.props.csrfToken as string,
-                    Accept: "application/json"
-                },
-                body: moveTo === undefined ? undefined : JSON.stringify({ move_to: moveTo })
-            })
-        );
-
-        if (response?.ok) {
-            spliceCard();
-            router.reload({ only: ["deck", "cards", "violations", "tokens", "hasUnclaimedCards"] });
+        let response: Response | null;
+        try {
+            response = await sendRemoval(moveTo =>
+                fetch(`/api/decks/${params.deckId}/cards/${params.cardId}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": page.props.csrfToken as string,
+                        Accept: "application/json"
+                    },
+                    body: moveTo === undefined ? undefined : JSON.stringify({ move_to: moveTo })
+                })
+            );
+        } catch {
+            reportFailure(0);
+            return;
         }
+        if (response === null) return;
+        if (!response.ok) {
+            reportFailure(response.status);
+            return;
+        }
+
+        spliceCard();
+        router.reload({ only: ["deck", "cards", "violations", "tokens", "hasUnclaimedCards"] });
     }
 
     /**
@@ -279,31 +348,37 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
      * sorted position once the round trip completes). Instead the response
      * carries the post-move identities, the target is mutated/synthesised
      * locally — synth rows clone the source's oracle/printing data, only
-     * `id` / `zone` / `quantity` / `category_id` differ — and only
-     * `violations` and `hasUnclaimedCards` are reloaded, so the legality
-     * panel stays current and a moved copy that lands in an unclaimed row
-     * surfaces in the "Unclaimed cards" menu entry. Per-
+     * `id` / `zone` / `quantity` / `category_id` differ — and only `deck`,
+     * `violations` and `hasUnclaimedCards` are reloaded, so the header's
+     * card count and the legality panel stay current and a moved copy that
+     * lands in an unclaimed row surfaces in the "Unclaimed cards" menu entry. Per-
      * card `is_illegal` flags may briefly lag for zone-sensitive rules
      * (companion restrictions); the next `cards`-reloading action catches
      * up.
      */
     async function moveZone(targetZone: "main" | "side"): Promise<void> {
-        if (flushTimer !== null) {
-            clearTimeout(flushTimer);
-            await flush();
-        }
+        await flush();
         closePopover();
 
-        const response = await fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/move-zone`, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": page.props.csrfToken as string,
-                Accept: "application/json"
-            },
-            body: JSON.stringify({ zone: targetZone })
-        });
-        if (!response.ok) return;
+        let response: Response;
+        try {
+            response = await fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/move-zone`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": page.props.csrfToken as string,
+                    Accept: "application/json"
+                },
+                body: JSON.stringify({ zone: targetZone })
+            });
+        } catch {
+            reportFailure(0);
+            return;
+        }
+        if (!response.ok) {
+            reportFailure(response.status);
+            return;
+        }
 
         const data = (await response.json().catch(() => null)) as {
             source_quantity: number;
@@ -363,13 +438,14 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
             source.claimed_stacks = data.source_claimed_stacks;
         }
 
-        router.reload({ only: ["violations", "hasUnclaimedCards"] });
+        router.reload({ only: ["deck", "violations", "hasUnclaimedCards"] });
     }
 
     /**
      * Optimistically swap the deck card's printing: update the page's card
      * in place so the UI reflects the change immediately, then PATCH the
-     * server. On failure, restore the previous printing. On success, reload
+     * server. On failure — a refusal or no answer at all — restore the
+     * previous printing and say so. On success, reload
      * everything the server derives from the printing — color identity and
      * legality are oracle-level and unchanged, so `violations` is not among
      * them, but the optimistic swap alone would leave these describing the
@@ -394,18 +470,28 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
             collector_number: printing.cn,
             set: printing.set ? { name: printing.set.name, code: printing.set.code, path: printing.set.path } : null
         };
-        const response = await fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/printing`, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": page.props.csrfToken as string,
-                Accept: "application/json"
-            },
-            body: JSON.stringify({ default_card_id: printing.id })
-        });
-        if (!response.ok) {
+        const rollBack = (status: number): void => {
             const target = cards.find(c => c.id === params.cardId);
             if (target !== undefined) target.default_card = previous;
+            reportFailure(status);
+        };
+        let response: Response;
+        try {
+            response = await fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/printing`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": page.props.csrfToken as string,
+                    Accept: "application/json"
+                },
+                body: JSON.stringify({ default_card_id: printing.id })
+            });
+        } catch {
+            rollBack(0);
+            return;
+        }
+        if (!response.ok) {
+            rollBack(response.status);
             return;
         }
         router.reload({ only: ["deck", "cards", "tokens", "hasUnclaimedCards"] });

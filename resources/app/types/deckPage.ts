@@ -166,6 +166,9 @@ export interface QuickAddCardFace {
  * `is_basic_land` and `has_unlimited_copies` flag cards exempt from the format's
  * per-card copy limit ("a deck can have any number of cards named X" rule), so
  * the result row should stay in the popover after add instead of being removed.
+ * `copy_limit` is a card's own limit ("up to seven cards named Seven Dwarves",
+ * or one copy of a card restricted in the format), replacing the format's;
+ * null when the format's applies.
  */
 export interface QuickAddCardResult {
     id: string;
@@ -174,6 +177,7 @@ export interface QuickAddCardResult {
     default_card_id: string | null;
     is_basic_land: boolean;
     has_unlimited_copies: boolean;
+    copy_limit: number | null;
     faces: QuickAddCardFace[];
 }
 
@@ -321,6 +325,8 @@ export interface DeckCardRow {
     /** Modal double-faced card with a land back (Bala Ged Recovery): it can be played as a land. */
     is_mdfc_land: boolean;
     is_unlimited: boolean;
+    /** The card's own copy limit ("up to seven cards named Seven Dwarves", or one copy of a card restricted in the format), replacing the format's — singleton included; null when the format's applies. */
+    copy_limit: number | null;
     /** True when the card violates a per-card format rule (pool legality, copy limit, color identity). */
     is_illegal: boolean;
     /** True when the card is on Wizards' Game Changer list. Display gated by `DeckMeta.uses_game_changer_list`. */

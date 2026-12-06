@@ -151,3 +151,23 @@ describe("CardImagePreview — escaping a modal", () => {
         expect(hidePopover).not.toHaveBeenCalled();
     });
 });
+
+describe("CardImagePreview — keyboard", () => {
+    it("is a button a keyboard can open when the parent listens for preview", async () => {
+        const onPreview = vi.fn();
+        const trigger = render({ onPreview }).find(".card-preview__trigger");
+
+        expect(trigger.attributes("role")).toBe("button");
+        expect(trigger.attributes("tabindex")).toBe("0");
+        await trigger.trigger("keydown", { key: "Enter" });
+        await trigger.trigger("keydown", { key: " " });
+        expect(onPreview).toHaveBeenCalledTimes(2);
+    });
+
+    it("stays a plain hover target when nobody listens", () => {
+        const trigger = render().find(".card-preview__trigger");
+
+        expect(trigger.attributes("role")).toBeUndefined();
+        expect(trigger.attributes("tabindex")).toBeUndefined();
+    });
+});

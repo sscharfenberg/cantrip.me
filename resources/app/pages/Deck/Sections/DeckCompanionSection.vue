@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import SourceShareBadge from "@/components/Deck/SourceShareBadge.vue";
 import CardImagePreview from "Components/Card/CardImagePreview.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
 import CollectionAvailabilityBadge from "Components/Deck/CollectionAvailabilityBadge.vue";
 import CollectionImplicitBadge from "Components/Deck/CollectionImplicitBadge.vue";
 import CollectionStatusBadge from "Components/Deck/CollectionStatusBadge.vue";
 import DeckCardCopiesBadge from "Components/Deck/DeckCardCopiesBadge.vue";
+import { useDeckHighlight } from "Composables/useDeckHighlight.ts";
 import type { DeckCompanion } from "Types/deckPage.ts";
 import DeckCompanionActionsMenu from "../Actions/DeckCompanionActionsMenu.vue";
 import FaceImageLazy from "../Cards/FaceImageLazy.vue";
@@ -21,6 +23,8 @@ defineProps<{
     /** Effective collection-integration mode — drives which badge renders. */
     collectionMode: "A" | "B" | "C";
 }>();
+/** The companion counts toward the deck stats' sources like the command zone, so it highlights like them. */
+const { isHighlighted, isLaterSource } = useDeckHighlight();
 </script>
 
 <template>
@@ -29,8 +33,10 @@ defineProps<{
             :card-image0="companion.default_card.card_image_0"
             :card-image1="companion.default_card.card_image_1"
             :name="companion.name"
+            :class="{ highlighted: isHighlighted(companion), 'highlighted-later': isLaterSource(companion) }"
             @preview="emit('preview', companion.default_card.id)"
         >
+            <source-share-badge :card="companion" variant="corner" />
             <deck-card-copies-badge :copies="companion.copies" variant="corner" />
             <collection-status-badge
                 v-if="collectionMode === 'C' && companion.collection_status"
@@ -61,7 +67,10 @@ defineProps<{
         </face-image-lazy>
     </ul>
     <ul v-else class="text-card-group__list">
-        <li class="card">
+        <li
+            class="card"
+            :class="{ highlighted: isHighlighted(companion), 'highlighted-later': isLaterSource(companion) }"
+        >
             <card-image-preview
                 :src="companion.default_card.card_image_0"
                 :alt="companion.name"
@@ -70,6 +79,7 @@ defineProps<{
                 <span class="card__qty">1x </span>{{ companion.name }}
             </card-image-preview>
             <deck-card-copies-badge :copies="companion.copies" variant="inline" />
+            <source-share-badge :card="companion" variant="inline" />
             <collection-status-badge
                 v-if="collectionMode === 'C' && companion.collection_status"
                 :status="companion.collection_status"

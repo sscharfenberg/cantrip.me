@@ -11,6 +11,7 @@ use App\Models\Set;
 use App\Services\DeckCsvMappers\ArchidektDeckMapper;
 use App\Services\DeckCsvMappers\CantripDeckMapper;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,6 +43,9 @@ use Illuminate\Validation\ValidationException;
  */
 class DeckCsvImportService
 {
+    /** The most copies one row may bring — the deck list import's limit too. */
+    private const MAX_QUANTITY = 999;
+
     /**
      * @return array{
      *     imported: int,
@@ -103,7 +107,7 @@ class DeckCsvImportService
         $skippedRows = $parsed['skipped_rows'];
 
         foreach ($parsed['rows'] as $row) {
-            $cardId = $cardMap[self::cardLookupKey($row['mapped'])] ?? null;
+            $cardId = self::resolvedCardId($cardMap, $row['mapped']);
             if (! $cardId) {
                 $skipped++;
                 $skippedRows[] = [
@@ -185,6 +189,9 @@ class DeckCsvImportService
 
             $row = self::buildAssociativeRow($rawRow, $headerMap);
             $mapped = $mapper->mapRow($row);
+            if ($mapped !== null) {
+                $mapped = self::sanitize($mapped);
+            }
 
             if ($mapped === null) {
                 $skipped++;
@@ -209,6 +216,36 @@ class DeckCsvImportService
     }
 
     /**
+     * Whatever a mapper read, a query only sees ids that are uuids (Postgres
+     * answers a malformed one with an error, not an empty result) and a
+     * deck card holds at most {@see MAX_QUANTITY} copies, the deck list
+     * import's limit: a malformed Scryfall id is dropped — the row may still
+     * resolve by set and collector number — as are malformed card stack
+     * ids, and a row of more copies is left out.
+     *
+     * @param  array<string, mixed>  $mapped
+     * @return array<string, mixed>|null
+     */
+    private static function sanitize(array $mapped): ?array
+    {
+        if ((int) $mapped['quantity'] > self::MAX_QUANTITY) {
+            return null;
+        }
+        $scryfallId = is_string($mapped['scryfall_id']) ? strtolower($mapped['scryfall_id']) : null;
+        $mapped['scryfall_id'] = $scryfallId !== null && Str::isUuid($scryfallId) ? $scryfallId : null;
+        $mapped['card_stack_ids'] = array_values(array_filter(
+            $mapped['card_stack_ids'] ?? [],
+            fn (mixed $id): bool => is_string($id) && Str::isUuid($id),
+        ));
+
+        return $mapped;
+    }
+
+    /**
+     * Resolve every printing the rows name: by Scryfall id, and by set and
+     * collector number for every row that has them — the fallback for a row
+     * without an id and for one whose id Scryfall no longer knows.
+     *
      * @param  array<int, array{mapped: array}>  $rows
      * @return array<string, string> Lookup key → default_card_id.
      */
@@ -222,7 +259,8 @@ class DeckCsvImportService
             $mapped = $row['mapped'];
             if ($mapped['scryfall_id']) {
                 $scryfallIds[] = $mapped['scryfall_id'];
-            } else {
+            }
+            if ($mapped['set_code'] !== '' && $mapped['collector_number'] !== '') {
                 $fallbackRows[] = $mapped;
             }
         }
@@ -270,15 +308,17 @@ class DeckCsvImportService
     }
 
     /**
+     * The printing a row names: its Scryfall id's, else the one at its set
+     * and collector number.
+     *
+     * @param  array<string, string>  $cardMap
      * @param  array{scryfall_id: ?string, set_code: string, collector_number: string}  $mapped
      */
-    private static function cardLookupKey(array $mapped): string
+    private static function resolvedCardId(array $cardMap, array $mapped): ?string
     {
-        if ($mapped['scryfall_id']) {
-            return "scryfall:{$mapped['scryfall_id']}";
-        }
-
-        return "fallback:{$mapped['set_code']}:{$mapped['collector_number']}";
+        return ($mapped['scryfall_id'] ? $cardMap["scryfall:{$mapped['scryfall_id']}"] ?? null : null)
+            ?? $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"]
+            ?? null;
     }
 
     /**

@@ -162,6 +162,7 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
         :is-owner="isOwner"
         :is-archived="isArchived"
         :has-commanders="commanders.length > 0"
+        :commanders="commanders"
         :companion="companion"
         :cards="cards"
         :categories="categories"

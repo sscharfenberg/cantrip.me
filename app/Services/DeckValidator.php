@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Companions\CompanionRegistry;
 use App\Enums\CardLegality;
+use App\Enums\DeckCardRole;
 use App\Enums\DeckZone;
+use App\Formats\Capabilities\CompanionPlacement;
 use App\Formats\FormatProfile;
 use App\Models\Deck;
 use App\Models\DeckCard;
@@ -93,11 +95,13 @@ final class DeckValidator
         if (! $liftsMaxDeckSize && $profile->maxDeckSize() !== null && $mainSize > $profile->maxDeckSize()) {
             $violations[] = ['type' => 'deck_size_max', 'current' => $mainSize, 'max' => $profile->maxDeckSize()];
         }
-        // Note: `$deck->commanders` is now a HasMany<DeckCard> filtered to
-        // zone=command (post-consolidation), so `->count()` still returns
-        // the right number even though the underlying shape changed.
 
+        // A companion kept in the sideboard (constructed formats) is one of
+        // its fifteen cards.
         $sideSize = self::zoneSize($deck, DeckZone::Side);
+        if ($profile->companionPlacement() === CompanionPlacement::Sideboard) {
+            $sideSize += self::zoneSize($deck, DeckZone::Companion);
+        }
         if ($sideSize > $profile->maxSideboardSize()) {
             $violations[] = [
                 'type' => 'sideboard_size_max',
@@ -232,11 +236,11 @@ final class DeckValidator
         $rulebreaker = RulebreakerRegistry::forDeck($deck);
         $ids = [];
         foreach ($deck->deckCards as $deckCard) {
-            // Command-zone rows ARE the source of the deck's color
+            // The commander and partner ARE the source of the deck's color
             // identity; checking them against themselves is trivially
-            // pass-through. The Magic-keyword companion is also exempt
-            // (its own per-companion validator handles it).
-            if ($deckCard->zone === DeckZone::Command || $deckCard->zone === DeckZone::Companion) {
+            // pass-through. The signature spell and the companion are
+            // checked like any other card: they have to fit inside it.
+            if ($deckCard->zone === DeckZone::Command && $deckCard->role !== DeckCardRole::SignatureSpell) {
                 continue;
             }
             $oracle = $deckCard->oracleCard;
@@ -269,13 +273,17 @@ final class DeckValidator
         }
 
         $maxCopies = $profile->maxCopies();
+        $format = $deck->format->value;
         $ids = [];
         foreach ($deck->deckCards as $deckCard) {
-            if (($totals[$deckCard->oracle_card_id] ?? 0) <= $maxCopies) {
+            $oracle = $deckCard->oracleCard;
+            $restricted = ! $profile->restrictedMeansBannedAsCommander()
+                && $oracle?->legalities->firstWhere('format', $format)?->legality === CardLegality::Restricted;
+            $limit = $oracle?->namedCopyLimit() ?? ($restricted ? 1 : $maxCopies);
+            if (($totals[$deckCard->oracle_card_id] ?? 0) <= $limit) {
                 continue;
             }
 
-            $oracle = $deckCard->oracleCard;
             if (in_array($oracle->name, FormatProfile::BASIC_LANDS, true)) {
                 continue;
             }
@@ -291,7 +299,9 @@ final class DeckValidator
 
     /**
      * Build the `commander_banned` violation when one or more command-zone
-     * cards appear on the format's banned-as-commander overlay. Returns
+     * cards appear on the format's banned-as-commander overlay, or carry
+     * the `restricted` legality in a format where that means the same
+     * (Duel Commander). Returns
      * both `names` (for the LegalityPanel's existing display) and
      * `card_ids` (so {@see illegalDeckCardIds} aggregates them and the
      * per-row "illegal" indicator lights up on the offending commander).
@@ -301,7 +311,8 @@ final class DeckValidator
     private static function bannedCommanderViolation(Deck $deck, FormatProfile $profile): ?array
     {
         $banned = $profile->bannedAsCommander();
-        if ($banned === []) {
+        $restrictedIsBanned = $profile->restrictedMeansBannedAsCommander();
+        if ($banned === [] && ! $restrictedIsBanned) {
             return null;
         }
 
@@ -309,7 +320,13 @@ final class DeckValidator
         $cardIds = [];
         foreach ($deck->commanders as $row) {
             $oracle = $row->oracleCard;
-            if ($oracle === null || ! in_array($oracle->name, $banned, true)) {
+            if ($oracle === null) {
+                continue;
+            }
+            $isBanned = in_array($oracle->name, $banned, true)
+                || ($restrictedIsBanned
+                    && $oracle->legalities->firstWhere('format', $deck->format->value)?->legality === CardLegality::Restricted);
+            if (! $isBanned) {
                 continue;
             }
             $names[] = $oracle->name;

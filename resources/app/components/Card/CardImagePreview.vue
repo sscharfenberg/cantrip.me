@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { getCurrentInstance, nextTick, ref } from "vue";
 /** Tooltip image width in pixels, used for viewport boundary clamping. */
 const IMAGE_WIDTH = 240;
 /** Approximate tooltip image height in pixels, used for viewport boundary clamping. */
@@ -26,6 +26,12 @@ const props = defineProps<{
     teleportTo?: string;
 }>();
 const emit = defineEmits<{ preview: [] }>();
+/**
+ * Whether the parent listens for `preview`. Only then does a click do
+ * anything, so only then is the trigger a button a keyboard can reach;
+ * without a listener it is a plain hover target.
+ */
+const isPreviewable = Boolean(getCurrentInstance()?.vnode.props?.onPreview);
 const visible = ref(false);
 /** The floating preview element, once `visible` has rendered it. */
 const previewRef = ref<HTMLElement | null>(null);
@@ -89,14 +95,26 @@ function positionTooltip(e: MouseEvent) {
     <span
         v-if="src"
         class="card-preview__trigger"
+        :role="isPreviewable ? 'button' : undefined"
+        :tabindex="isPreviewable ? 0 : undefined"
         @mouseenter="onMouseEnter"
         @mousemove="onMouseMove"
         @mouseleave="onMouseLeave"
         @click="emit('preview')"
+        @keydown.enter.prevent="emit('preview')"
+        @keydown.space.prevent="emit('preview')"
     >
         <slot />
     </span>
-    <span v-else class="card-preview__trigger" @click="emit('preview')">
+    <span
+        v-else
+        class="card-preview__trigger"
+        :role="isPreviewable ? 'button' : undefined"
+        :tabindex="isPreviewable ? 0 : undefined"
+        @click="emit('preview')"
+        @keydown.enter.prevent="emit('preview')"
+        @keydown.space.prevent="emit('preview')"
+    >
         <slot />
     </span>
     <Teleport :to="props.teleportTo ?? 'body'">

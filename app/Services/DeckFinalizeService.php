@@ -144,18 +144,23 @@ class DeckFinalizeService
             ->filter(fn (CardStack $s) => $s->defaultCard?->oracle_id === $deckCard->oracle_card_id)
             ->filter(fn (CardStack $s) => $copiesClaimed === 0 || $s->default_card_id === $deckCard->default_card_id);
 
+        // A stack another deck card claimed meanwhile is no pick: dropped
+        // before the printing swap, so it cannot reprint the card either.
+        $alreadyClaimed = self::claimedStackIds($stacks->pluck('id')->all());
+        $stacks = $stacks->reject(fn (CardStack $s): bool => in_array($s->id, $alreadyClaimed, true));
+
         // Printing swap (§2 path). Single-stack-per-row UI means all
         // picked stacks share one printing, so swapping to the first
         // is enough. Done before splitStack / buy-new so every
-        // subsequent write uses the chosen printing.
+        // subsequent write uses the chosen printing. The deck's hero
+        // image follows a printing it showed.
         $pickedPrintingId = $stacks->first()?->default_card_id;
         if ($pickedPrintingId !== null && $pickedPrintingId !== $deckCard->default_card_id) {
+            $oldPrintingId = $deckCard->default_card_id;
             $deckCard->update(['default_card_id' => $pickedPrintingId]);
             $deckCard->refresh();
+            $deckCard->deck->remapHeroImage($oldPrintingId, $pickedPrintingId);
         }
-
-        $alreadyClaimed = self::claimedStackIds($stacks->pluck('id')->all());
-        $stacks = $stacks->reject(fn (CardStack $s): bool => in_array($s->id, $alreadyClaimed, true));
 
         $claimed = 0;
         $stacksToAttach = [];

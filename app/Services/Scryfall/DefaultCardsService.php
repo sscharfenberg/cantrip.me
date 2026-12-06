@@ -4,11 +4,15 @@ namespace App\Services\Scryfall;
 
 use App\Enums\Finish;
 use App\Enums\Game;
+use App\Enums\Scryfall\ScryfallCardLayout;
+use App\Enums\Scryfall\ScryfallLang;
+use App\Enums\Scryfall\ScryfallRarity;
 use App\Enums\Scryfall\ScryfallRelatedComponent;
 use App\Services\CardNameNormalizer;
 use App\Services\FormatService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 /**
  * Handles all database operations for the default_cards table.
@@ -65,6 +69,9 @@ class DefaultCardsService extends ScryfallService
 
     public int $relationsSkippedOrphan = 0;
 
+    /** Printings whose insert failed during the current walk. */
+    private int $insertFailures = 0;
+
     public function __construct()
     {
         $this->imageService = new ScryfallImageService;
@@ -85,6 +92,7 @@ class DefaultCardsService extends ScryfallService
      */
     private function insertCard(array $card): void
     {
+        $context = "printing {$card['id']}";
         $cardImages = $this->imageService->getCardImages($card);
         // non nullable values
         $arr = [
@@ -92,7 +100,7 @@ class DefaultCardsService extends ScryfallService
             'name' => $card['name'],
             'searchable_name' => CardNameNormalizer::normalize($card['name']),
             'collector_number' => $card['collector_number'],
-            'lang' => $card['lang'],
+            'lang' => self::knownEnumValue(ScryfallLang::class, $card['lang'], $context),
             'card_image_0' => $cardImages['card_image_0'],
             'card_image_1' => $cardImages['card_image_1'],
             'art_crop' => $this->imageService->getArtCrop($card),
@@ -105,7 +113,7 @@ class DefaultCardsService extends ScryfallService
             'price_eur_foil' => $card['prices']['eur_foil'] ?? null,
             'price_eur_etched' => $card['prices']['eur_etched'] ?? null,
             'digital' => $card['digital'],
-            'rarity' => $card['rarity'],
+            'rarity' => self::knownEnumValue(ScryfallRarity::class, $card['rarity'], $context),
             'set_id' => $card['set_id'],
             'artist_id' => $this->artistsService->resolveArtistId($card['artist'] ?? null),
         ];
@@ -122,12 +130,13 @@ class DefaultCardsService extends ScryfallService
             $arr['oracle_id'] = $card['card_faces'][0]['oracle_id'];
         }
         if (array_key_exists('layout', $card)) {
-            $arr['layout'] = $card['layout'];
+            $arr['layout'] = self::knownEnumValue(ScryfallCardLayout::class, $card['layout'], $context);
         }
         // insert into db
         try {
             DB::table($this->defaultCardsTable)->insert($arr);
         } catch (\Exception $e) {
+            $this->insertFailures++;
             Log::channel('scryfall')->error('error inserting DefaultCard ['.strtoupper($card['set']).'] '.$card['name'].': '.$e->getMessage());
             Log::channel('scryfall')->error($e->getTraceAsString());
         }
@@ -294,11 +303,17 @@ class DefaultCardsService extends ScryfallService
     private function traverseJson(string $downloadUri): void
     {
         $start = now();
+        $this->insertFailures = 0;
         Log::channel('scryfall')->notice("begin streaming default_cards bulk from '$downloadUri'.");
         $count = $this->streamJsonl($downloadUri, function (array $card): void {
             $this->insertCard($card);
             $this->bufferRelations($card);
         });
+        // A printing that failed to insert is missing from the dataset: fail
+        // the step rather than swap in a partial one and report success.
+        if ($this->insertFailures > 0) {
+            throw new RuntimeException("{$this->insertFailures} of {$count} printings could not be inserted — see the scryfall log.");
+        }
         $this->flushRelationsBuffer();
         ScryfallRunStats::$relationsSkippedComponent += $this->relationsSkippedComponent;
         $ms = $start->diffInMilliseconds(now());

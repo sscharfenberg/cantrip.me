@@ -3,6 +3,8 @@
 namespace App\Services\Scryfall;
 
 use App\Enums\CardLegality;
+use App\Enums\Scryfall\ScryfallCardLayout;
+use App\Enums\Scryfall\ScryfallLang;
 use App\Services\CardNameNormalizer;
 use App\Services\FormatService;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +60,9 @@ class OracleCardsService extends ScryfallService
     /** @var array<array<string, mixed>> */
     private array $faceBuffer = [];
 
+    /** Oracle cards whose insert failed during the current walk. */
+    private int $insertFailures = 0;
+
     public function __construct()
     {
         $this->formatService = new FormatService;
@@ -83,7 +88,7 @@ class OracleCardsService extends ScryfallService
             'name' => $card['name'],
             'searchable_name' => CardNameNormalizer::normalize($card['name']),
             'collector_number' => $card['collector_number'],
-            'lang' => $card['lang'],
+            'lang' => self::knownEnumValue(ScryfallLang::class, $card['lang'], "oracle card {$card['oracle_id']}"),
             'cmc' => $card['cmc'],
             'reserved' => $card['reserved'],
             'game_changer' => $card['game_changer'],
@@ -91,7 +96,7 @@ class OracleCardsService extends ScryfallService
         ];
         // nullable values
         if (array_key_exists('layout', $card)) {
-            $arr['layout'] = $card['layout'];
+            $arr['layout'] = self::knownEnumValue(ScryfallCardLayout::class, $card['layout'], "oracle card {$card['oracle_id']}");
         }
         if (array_key_exists('color_identity', $card) && count($card['color_identity']) > 0) {
             $arr['color_identity'] = implode('', $card['color_identity']);
@@ -110,6 +115,7 @@ class OracleCardsService extends ScryfallService
             $this->bufferFaces($card);
             $this->bufferLegalities($card['oracle_id'], $card['legalities'] ?? []);
         } catch (\Exception $e) {
+            $this->insertFailures++;
             Log::channel('scryfall')->error('error inserting card '.$card['name'].': '.$e->getMessage());
             Log::channel('scryfall')->error($e->getTraceAsString());
         }
@@ -127,10 +133,9 @@ class OracleCardsService extends ScryfallService
      * separator matches it. Layouts that carry no root type_line (reversible
      * cards) fall back to joining the faces the same way.
      *
-     * Truncated to the column width rather than risking a failed insert: this
-     * method's caller catches and logs, so an over-long value would drop the
-     * whole card from the dataset. Widest real value is 91 of 160 characters,
-     * so the guard is not expected to fire.
+     * Truncated to the column width rather than risking a failed insert,
+     * which fails the whole import step. Widest real value is 91 of 160
+     * characters, so the guard is not expected to fire.
      *
      * Public and static because it is a pure mapping from bulk JSON to one
      * string: the layout handling is tested directly, without staging a
@@ -286,12 +291,18 @@ class OracleCardsService extends ScryfallService
     private function traverseJson(string $downloadUri): void
     {
         $start = now();
+        $this->insertFailures = 0;
         Log::channel('scryfall')->notice("begin streaming oracle_cards bulk from '$downloadUri'.");
         $count = $this->streamJsonl($downloadUri, function (array $card): void {
             $this->insertCard($card);
         });
         $this->flushFaceBuffer();
         $this->flushLegalityBuffer();
+        // A card that failed to insert is missing from the dataset: fail the
+        // step rather than swap in a partial one and report success.
+        if ($this->insertFailures > 0) {
+            throw new RuntimeException("{$this->insertFailures} of {$count} oracle cards could not be inserted — see the scryfall log.");
+        }
         $ms = $start->diffInMilliseconds(now());
         $numCards = number_format($count, 0, ',', '.');
         Log::channel('scryfall')->notice("finished inserting $numCards oracle cards into database in ".$this->formatService->formatMs($ms).'.');

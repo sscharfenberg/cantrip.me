@@ -329,6 +329,20 @@ describe("useCardSearch — failures", () => {
         expect(search.results.value).toEqual([SOL_RING]);
     });
 
+    it("aborts a running search when the box is emptied", async () => {
+        http.hang(ENDPOINT);
+        const search = useCardSearch<Card>(ENDPOINT);
+        await type(search, "sol");
+        await settle();
+
+        await type(search, "");
+        await vi.runAllTimersAsync();
+
+        expect(http.callsTo(ENDPOINT)[0].signal?.aborted).toBe(true);
+        expect(search.results.value).toEqual([]);
+        expect(search.processing.value).toBe(false);
+    });
+
     it("aborts the stale request when a new search starts", async () => {
         http.hang(ENDPOINT);
         const search = useCardSearch<Card>(ENDPOINT);

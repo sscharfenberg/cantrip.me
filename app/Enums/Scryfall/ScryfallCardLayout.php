@@ -29,4 +29,5 @@ enum ScryfallCardLayout: string
     case ArtSeries = 'art_series';
     case ReversibleCard = 'reversible_card';
     case Prepare = 'prepare';
+    case FrontCard = 'front_card';
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import Icon from "Components/UI/Icon.vue";
-/** @emits preview — Fired when the front/back face image is clicked. */
+/** @emits preview — Fired when the visible face is clicked, or Enter / Space pressed on it. */
 const emit = defineEmits<{ preview: [] }>();
 defineProps<{
     /** Front face image URL. */
@@ -52,7 +52,12 @@ onBeforeUnmount(() => {
             :alt="name"
             loading="lazy"
             class="face-image__front"
+            role="button"
+            :aria-label="name"
+            :tabindex="flipped ? -1 : 0"
             @click="emit('preview')"
+            @keydown.enter.prevent="emit('preview')"
+            @keydown.space.prevent="emit('preview')"
         />
         <img
             v-if="loaded && cardImage1"
@@ -60,9 +65,20 @@ onBeforeUnmount(() => {
             :alt="name"
             loading="lazy"
             class="face-image__back"
+            role="button"
+            :aria-label="name"
+            :tabindex="flipped ? 0 : -1"
             @click="emit('preview')"
+            @keydown.enter.prevent="emit('preview')"
+            @keydown.space.prevent="emit('preview')"
         />
-        <button v-if="cardImage1" type="button" class="face-image__flip" @click.stop="onFlip">
+        <button
+            v-if="cardImage1"
+            type="button"
+            class="face-image__flip"
+            :aria-label="$t('components.card_face_image.flip')"
+            @click.stop="onFlip"
+        >
             <icon name="flip" />
         </button>
         <slot />

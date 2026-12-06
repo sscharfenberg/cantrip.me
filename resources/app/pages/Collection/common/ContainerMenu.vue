@@ -23,7 +23,7 @@ const showMoveModal = ref(false);
 <template>
     <pop-over
         icon="more"
-        :aria-label="$t('header.user.label')"
+        :aria-label="$t('pages.containers.actions_for', { name: container.name })"
         class-string="popover-button--rounded container-context-menu"
         :reference="refId"
         width="14rem"

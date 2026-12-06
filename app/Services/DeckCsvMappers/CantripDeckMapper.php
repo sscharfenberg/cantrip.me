@@ -3,6 +3,7 @@
 namespace App\Services\DeckCsvMappers;
 
 use App\Contracts\DeckCsvRowMapper;
+use App\Services\CsvCell;
 use App\Services\DeckCsvExportService;
 
 /**
@@ -43,11 +44,11 @@ class CantripDeckMapper implements DeckCsvRowMapper
         }
 
         $zone = strtolower(trim($row['zone'] ?? ''));
-        if (! in_array($zone, ['main', 'side'], true)) {
+        if (! in_array($zone, ['main', 'side', 'maybe'], true)) {
             $zone = 'main';
         }
 
-        $category = trim($row['category'] ?? '');
+        $category = CsvCell::untext(trim($row['category'] ?? ''));
 
         $stackIdsRaw = trim($row['card stack id'] ?? '');
         $stackIds = $stackIdsRaw === ''
@@ -59,7 +60,7 @@ class CantripDeckMapper implements DeckCsvRowMapper
             'scryfall_id' => trim($row['scryfall id'] ?? '') ?: null,
             'set_code' => strtolower(trim($row['edition'] ?? '')),
             'collector_number' => trim($row['collector number'] ?? ''),
-            'name' => trim($row['name'] ?? ''),
+            'name' => CsvCell::untext(trim($row['name'] ?? '')),
             'quantity' => $quantity,
             'zone' => $zone,
             'category' => $category !== '' ? $category : null,

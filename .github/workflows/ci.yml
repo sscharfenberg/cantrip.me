@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only unless a job asks for more itself (the badges job does). Third-party
+# actions are pinned to a commit, the version in a comment for Dependabot.
+permissions:
+  contents: read
+
 jobs:
   php-tests:
     name: PHP tests
@@ -17,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.4"
           extensions: intl, sqlite, pdo_sqlite
@@ -25,7 +30,7 @@ jobs:
           tools: composer:v2
 
       - name: Install composer dependencies
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       - name: Prepare environment
         run: |
@@ -54,14 +59,14 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.4"
           coverage: none
           tools: composer:v2
 
       - name: Install composer dependencies
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       - name: Check code style
         run: vendor/bin/pint --test --format agent
@@ -142,7 +147,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.4"
           # pdo_pgsql, NOT sqlite: this suite is the one that needs a real Postgres,
@@ -152,7 +157,7 @@ jobs:
           tools: composer:v2
 
       - name: Install composer dependencies
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       - name: Setup Node
         uses: actions/setup-node@v7

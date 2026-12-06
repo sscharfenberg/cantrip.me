@@ -9,7 +9,7 @@ import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
-import { clearAllDeckViewOverrides } from "Composables/useDeckView.ts";
+import { clearAllDeckViewOverrides, forgetCachedDeckViews } from "Composables/useDeckView.ts";
 import type { DeckView } from "Composables/useDeckView.ts";
 
 /** Current user default pulled from the Inertia shared `auth.user` prop. */
@@ -40,11 +40,14 @@ const viewOptions = computed(() => [
  *
  * If the user turned on the "apply to existing decks" switch, wipe every
  * per-deck localStorage override so existing decks pick up the new default
- * on their next visit.
+ * on their next visit. Either way, decks already shown in this session
+ * forget the old default.
  */
 function onSuccess(): void {
     if (applyToExisting.value) {
         clearAllDeckViewOverrides();
+    } else {
+        forgetCachedDeckViews();
     }
 }
 </script>

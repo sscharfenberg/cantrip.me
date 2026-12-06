@@ -234,6 +234,24 @@ class MalformedUuidInputTest extends TestCase
                     ['default_card_id' => '{printing}', 'quantity' => 1],
                 ]], 'splits.0.default_card_id',
             ],
+            'creating a container: its image' => [
+                'POST', '/containers/new', ['container_name' => 'Box', 'container_type' => 'box', 'container_image' => $bad], 'container_image',
+            ],
+            'editing a container: its image' => [
+                'PATCH', '/containers/{container}', ['container_name' => 'Binder', 'container_type' => 'binder', 'container_image' => $bad], 'container_image',
+            ],
+            'importing a collection CSV: the container' => [
+                'POST', '/collection/import', ['source' => 'cantrip', 'filename' => '00000000-0000-0000-0000-000000000000.csv', 'container' => $bad], 'container',
+            ],
+            'deleting selected stacks: a stack' => [
+                'DELETE', '/collection/cardstack/delete-selected', ['card_stack_ids' => [$bad]], 'card_stack_ids.0',
+            ],
+            'claiming copies in bulk: a deck card' => [
+                'POST', '/decks/{deck}/bulk-claim', ['assignments' => [$bad => ['{stack}']]], 'assignments',
+            ],
+            'claiming copies in bulk: a deck card bought new' => [
+                'POST', '/decks/{deck}/bulk-claim', ['buy_new' => [$bad => true]], 'buy_new',
+            ],
             'searching commanders: the card to leave out' => [
                 'GET', "/api/commander?format=commander&q=atraxa&exclude={$bad}", [], 'exclude',
             ],

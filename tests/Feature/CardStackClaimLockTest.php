@@ -164,6 +164,20 @@ class CardStackClaimLockTest extends TestCase
     }
 
     #[Test]
+    public function an_edit_without_a_container_leaves_a_claimed_stack_where_it_is(): void
+    {
+        [$user, , $claimed, $binder] = $this->claimedStack(amount: 2);
+        $form = $this->editForm($binder, amount: 2);
+        unset($form['container_id']);
+
+        $this->actingAs($user)
+            ->patch("/collection/cardstack/{$claimed->id}", $form)
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($binder->id, $claimed->fresh()->container_id);
+    }
+
+    #[Test]
     public function the_edit_form_still_changes_an_unclaimed_stacks_amount(): void
     {
         [$user, $deckCard, , $binder] = $this->claimedStack(amount: 2);

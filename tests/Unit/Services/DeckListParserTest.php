@@ -300,6 +300,26 @@ class DeckListParserTest extends TestCase
     }
 
     #[Test]
+    public function a_title_that_starts_with_a_number_stays_a_title(): void
+    {
+        $parsed = DeckListParser::parse("4 Horsemen\n=====\nFormat: Legacy\n=====\n\nRamp (4)\n-----\n4 Dark Ritual");
+
+        $this->assertSame([['main', 4, 'Dark Ritual', null, null, 'Ramp']], $this->summarize($parsed['lines']));
+    }
+
+    #[Test]
+    public function a_printed_category_that_starts_with_a_number_is_a_header(): void
+    {
+        $parsed = DeckListParser::parse("2 Drops (8)\n-----\n4 Goblin Guide\n4 Monastery Swiftspear");
+
+        $this->assertSame(['2 Drops'], array_column($parsed['sections'], 'label'));
+        $this->assertSame([
+            ['main', 4, 'Goblin Guide', null, null, '2 Drops'],
+            ['main', 4, 'Monastery Swiftspear', null, null, '2 Drops'],
+        ], $this->summarize($parsed['lines']));
+    }
+
+    #[Test]
     public function every_header_opens_a_section(): void
     {
         $parsed = DeckListParser::parse("Commander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\nSideboard\n1 Pyroblast");

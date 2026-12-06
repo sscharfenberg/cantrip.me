@@ -27,7 +27,7 @@ const anchorName = `--psm-${useId().replace(/[^a-z0-9_-]/gi, "")}`;
             aria-valuemin="0"
             aria-valuemax="4"
             :aria-valuenow="score"
-            aria-label="Password Strength"
+            :aria-label="$t('components.password.strength')"
         >
             <div class="password-strength__bar" />
         </div>

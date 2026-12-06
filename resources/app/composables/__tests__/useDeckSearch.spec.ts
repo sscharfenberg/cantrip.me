@@ -188,6 +188,34 @@ describe("useDeckSearch — in-flight handling", () => {
         expect(search.processing.value).toBe(false);
     });
 
+    it("cancels a running search when the query drops below two characters", async () => {
+        // Otherwise the answer for "sol ring" lands after the box was cleared.
+        http.hang(ORACLE);
+        const search = useDeckSearch(DECK_ID);
+        const pending = search.searchOracle("sol ring");
+
+        await search.searchOracle("s");
+        await pending;
+
+        expect(http.callsTo(ORACLE)[0].signal?.aborted).toBe(true);
+        expect(search.results.value).toEqual([]);
+        expect(search.processing.value).toBe(false);
+    });
+
+    it("keeps the newer search busy when the one it replaced settles", async () => {
+        const search = useDeckSearch(DECK_ID);
+        http.hang(ORACLE);
+        const stale = search.searchOracle("sol");
+        http.hang(PRINTINGS);
+        const fresh = search.searchPrintings("sol ring");
+
+        await stale;
+
+        expect(search.processing.value).toBe(true);
+        search.reset();
+        await fresh;
+    });
+
     it("sends the query untrimmed, even though the length check trims it", () => {
         // Documented as-is: the backend parser tolerates the padding, and
         // trimming on the wire would be a separate decision.

@@ -3,6 +3,7 @@ import { Link, router, usePage } from "@inertiajs/vue3";
 import { ref, useId } from "vue";
 import Icon from "Components/UI/Icon.vue";
 import PopOver from "Components/UI/PopOver.vue";
+import { useAssignStack } from "Composables/useAssignStack.ts";
 import type { DeckPrinting } from "Types/defaultCardImage.ts";
 import DeckCardAssignStackModal from "../Modals/DeckCardAssignStackModal.vue";
 import DeckCardCopiesModal from "../Modals/DeckCardCopiesModal.vue";
@@ -65,27 +66,10 @@ function openAssignStack(): void {
     closePopover();
     showAssignStackModal.value = true;
 }
-/**
- * PATCH the chosen stack id (or null to clear) and refresh the
- * `commanders` payload so the per-row collection-status badge reflects
- * the new pivot state, and `hasUnclaimedCards` so the "Unclaimed cards"
- * menu entry does too. Reuses the deck_card-keyed endpoints because
- * commanders are deck_cards too post-consolidation.
- * `deck` too: the header's worth prices a claimed copy at its stack's
- * finish, so a foil stack claimed under a nonfoil plan reprices the deck.
- */
-async function assignStack(stackId: string | null): Promise<void> {
-    const response = await fetch(`/api/decks/${props.deckId}/cards/${props.deckCardId}/assigned-stacks`, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-TOKEN": page.props.csrfToken as string,
-            Accept: "application/json"
-        },
-        body: JSON.stringify({ card_stack_id: stackId })
-    });
-    if (!response.ok) return;
-    router.reload({ only: ["commanders", "deck", "hasUnclaimedCards"] });
+const { assignStack: sendAssignment } = useAssignStack();
+/** Claim the chosen stack for this card (null clears the claim). */
+function assignStack(stackId: string | null): Promise<void> {
+    return sendAssignment(props.deckId, props.deckCardId, stackId, ["commanders", "deck", "hasUnclaimedCards"]);
 }
 /**
  * Swap this commander's display printing (its command-zone deck_card's
@@ -112,7 +96,7 @@ async function switchPrinting(printing: DeckPrinting): Promise<void> {
 <template>
     <pop-over
         icon="more"
-        aria-label="Commander actions"
+        :aria-label="$t('pages.deck.actions_for', { name: props.commanderName })"
         :class-string="`popover-button--rounded${props.isMediumButton ? '' : ' popover-button--tiny'}`"
         :reference="popoverId"
         width="14rem"

@@ -44,6 +44,12 @@ final class DeckCardWriter
      * printing's first finish. A finish the printing lacks falls back the
      * same way.
      *
+     * Each special slot holds one card (`UNIQUE(deck_id, role)`), counting
+     * the cards the deck already has: a second commander takes the free
+     * second slot (partner, or signature spell in Oathbreaker), and a row
+     * whose slot — or both command slots — is taken is left out, as a
+     * second companion always was.
+     *
      * @param  list<array{oracle_card_id: string, default_card_id: string, role: string, is_partner: bool, zone: string, quantity: int, category: string|null, card_stack_ids: list<string>, finish?: string|null, language?: string|null, proxy?: bool|null}>  $rows
      * @return array{imported: int, commanders: int, companion: int}
      */
@@ -56,6 +62,16 @@ final class DeckCardWriter
             $imported = 0;
             $commanders = 0;
             $companion = 0;
+            $secondSlot = $deck->format->rules()->hasSignatureSpell()
+                ? DeckCardRole::SignatureSpell->value
+                : DeckCardRole::Partner->value;
+            $takenRoles = DeckCard::query()
+                ->where('deck_id', $deck->id)
+                ->whereNotNull('role')
+                ->pluck('role')
+                ->map(fn (DeckCardRole $role): string => $role->value)
+                ->flip()
+                ->all();
 
             foreach ($rows as $row) {
                 if (in_array($row['role'], ['commander', 'partner', 'signature_spell'], true)) {
@@ -69,14 +85,17 @@ final class DeckCardWriter
                     //  - `partner` / `signature_spell` (post-consolidation):
                     //    explicit role string; used directly.
                     if ($row['role'] === 'commander') {
-                        $role = $row['is_partner']
-                            ? ($deck->format->rules()->hasSignatureSpell()
-                                ? DeckCardRole::SignatureSpell->value
-                                : DeckCardRole::Partner->value)
-                            : DeckCardRole::Commander->value;
+                        $role = $row['is_partner'] ? $secondSlot : DeckCardRole::Commander->value;
+                        if ($role === DeckCardRole::Commander->value && isset($takenRoles[$role])) {
+                            $role = $secondSlot;
+                        }
                     } else {
                         $role = $row['role'];
                     }
+                    if (isset($takenRoles[$role])) {
+                        continue;
+                    }
+                    $takenRoles[$role] = true;
                     $deckCard = DeckCard::create([
                         'deck_id' => $deck->id,
                         'oracle_card_id' => $row['oracle_card_id'],
@@ -93,12 +112,12 @@ final class DeckCardWriter
                 }
 
                 if ($row['role'] === 'companion') {
-                    // First companion row wins; duplicates silently
-                    // discarded — `UNIQUE(deck_id, role)` would reject
-                    // a second insert anyway.
-                    if ($companion > 0) {
+                    // First companion wins — the deck's own, else the
+                    // first row; duplicates silently discarded.
+                    if (isset($takenRoles[DeckCardRole::Companion->value])) {
                         continue;
                     }
+                    $takenRoles[DeckCardRole::Companion->value] = true;
                     $deckCard = DeckCard::create([
                         'deck_id' => $deck->id,
                         'oracle_card_id' => $row['oracle_card_id'],

@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\UserSessions;
 use App\Traits\PasswordValidationRules;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -47,8 +47,10 @@ class NewPasswordController extends Controller
      * Reset the user's password.
      *
      * Validates the token, email, and new password via precognitive validation,
-     * then delegates the reset to Fortify's password broker. On success the user
-     * is automatically logged in and redirected to the dashboard.
+     * then delegates the reset to Fortify's password broker. On success every
+     * session of the user ends and the "remember me" token is rotated, and the
+     * user is sent to the login page: signing them in here would skip the
+     * two-factor challenge and the email-verified check of the login pipeline.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -60,7 +62,6 @@ class NewPasswordController extends Controller
                     'string',
                     'email:rfc,dns',
                     'max:255',
-                    'exists:users,email',
                 ],
                 'password' => $this->passwordRules(),
                 'password_confirmation' => ['same:password'],
@@ -75,9 +76,9 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
 
-                event(new PasswordReset($user));
+                UserSessions::endAllExcept($user);
 
-                Auth::guard(config('fortify.guard'))->login($user);
+                event(new PasswordReset($user));
             }
         );
 
@@ -85,9 +86,13 @@ class NewPasswordController extends Controller
             $request->session()->flash('message', __('passwords.reset'));
             $request->session()->flash('type', 'success');
 
-            return redirect(config('fortify.home'));
+            return redirect()->route('login');
         }
 
-        return back()->withErrors(['email' => __($status)]);
+        // An unknown address gets the invalid-token answer, so this form
+        // cannot tell anyone which addresses have an account.
+        return back()->withErrors([
+            'email' => __($status === Password::INVALID_USER ? Password::INVALID_TOKEN : $status),
+        ]);
     }
 }

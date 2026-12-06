@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\CardFormat;
+use App\Enums\CardLegality;
 use App\Models\OracleCard;
 use App\Models\OracleCardFace;
+use App\Models\OracleCardLegality;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -64,9 +66,23 @@ class CommandZoneService
             $query->where('id', '!=', $filters['exclude']);
         }
 
+        // Listing a whole pairing pool without a name (Friends forever,
+        // Doctor's companion, Partner—X): narrow it in SQL, or the candidate
+        // limit would cut the format's card pool before the face filters run.
+        $poolNeedle = $parsed['normalized_name_segments'] === [] ? self::pairingPoolNeedle($filters) : null;
+        if ($poolNeedle !== null) {
+            $query->whereHas('faces', fn (Builder $q) => $q->where('oracle_text', 'like', '%'.addcslashes($poolNeedle, '%_\\').'%'));
+        }
+
         // Rule 0: skip commander-legality and format-legality filters when the user opts in.
         if (! $filters['rule0']) {
             $query->legalIn($format);
+            // Duel Commander: a restricted card is banned as commander.
+            if ($format->rules()->restrictedMeansBannedAsCommander()) {
+                $query->whereDoesntHave('legalities', fn (Builder $q) => $q
+                    ->where('format', $format->value)
+                    ->where('legality', CardLegality::Restricted->value));
+            }
         }
 
         OracleNameSearch::applyNameRanking($query, $parsed['normalized_name_segments']);
@@ -78,9 +94,10 @@ class CommandZoneService
             ->get();
 
         $bannedAsCommander = $filters['rule0'] ? [] : $format->rules()->bannedAsCommander();
+        $planeswalkersCanCommand = $format->rules()->planeswalkersCanCommand();
 
         $shown = $candidates
-            ->filter(fn (OracleCard $card) => self::passesCommanderFilters($card, $filters, $bannedAsCommander))
+            ->filter(fn (OracleCard $card) => self::passesCommanderFilters($card, $filters, $bannedAsCommander, $planeswalkersCanCommand))
             ->take(self::RESULT_LIMIT)
             ->values();
 
@@ -96,17 +113,34 @@ class CommandZoneService
     }
 
     /**
+     * The oracle text every card of a listed pairing pool contains, or null
+     * when no pool filter is active.
+     *
+     * @param  array{friends_forever: bool, doctors_companion: bool, partner_type: string|null}  $filters
+     */
+    private static function pairingPoolNeedle(array $filters): ?string
+    {
+        return match (true) {
+            $filters['friends_forever'] => 'Friends forever',
+            $filters['doctors_companion'] => "Doctor's companion",
+            is_string($filters['partner_type']) && $filters['partner_type'] !== '' => "Partner\u{2014}{$filters['partner_type']}",
+            default => null,
+        };
+    }
+
+    /**
      * Check every face-based commander/companion/background/partner filter
      * against the in-memory `faces` collection of one candidate. Same
      * semantics as the previous SQL `whereHas` chain.
      *
      * @param  array<int, string>  $bannedAsCommander  Oracle names banned from the command zone in the active format.
+     * @param  bool  $planeswalkersCanCommand  Whether the format lets a planeswalker lead (Brawl).
      */
-    private static function passesCommanderFilters(OracleCard $card, array $filters, array $bannedAsCommander): bool
+    private static function passesCommanderFilters(OracleCard $card, array $filters, array $bannedAsCommander, bool $planeswalkersCanCommand = false): bool
     {
         // Background search has its own type-line filter — skip the
         // commander qualification check there. Rule 0 also skips it.
-        if (! $filters['rule0'] && ! $filters['background'] && ! self::qualifiesAsCommander($card)) {
+        if (! $filters['rule0'] && ! $filters['background'] && ! self::qualifiesAsCommander($card, $planeswalkersCanCommand)) {
             return false;
         }
         if (in_array($card->name, $bannedAsCommander, true)) {
@@ -133,8 +167,9 @@ class CommandZoneService
 
     /**
      * Whether `$card` may head the command zone in `$format`, judged on its
-     * eager-loaded faces alone: the commander picker's own qualification and
-     * commander-ban rules, without its name search.
+     * eager-loaded faces and legalities: the commander picker's own
+     * qualification and commander-ban rules — Duel Commander's restricted
+     * cards included — without its name search.
      *
      * Format-pool legality is the caller's to check — the deck list import
      * already knows it for every card it resolved, and asking again here
@@ -142,8 +177,13 @@ class CommandZoneService
      */
     public static function isCommanderCandidate(OracleCard $card, CardFormat $format): bool
     {
-        return self::qualifiesAsCommander($card)
-            && ! in_array($card->name, $format->rules()->bannedAsCommander(), true);
+        $rules = $format->rules();
+
+        return self::qualifiesAsCommander($card, $rules->planeswalkersCanCommand())
+            && ! in_array($card->name, $rules->bannedAsCommander(), true)
+            && ! ($rules->restrictedMeansBannedAsCommander() && $card->legalities->contains(
+                fn (OracleCardLegality $row): bool => $row->format === $format->value && $row->legality === CardLegality::Restricted,
+            ));
     }
 
     /**
@@ -180,7 +220,7 @@ class CommandZoneService
             'background' => $companion['type'] === 'background',
             'partner_type' => $companion['type'] === 'partner_type' ? $companion['partner_with_name'] : null,
             'exclude' => null,
-        ], $format->rules()->bannedAsCommander());
+        ], $format->rules()->bannedAsCommander(), $format->rules()->planeswalkersCanCommand());
     }
 
     /** Whether `$card` may be an Oathbreaker — the planeswalker picker's type rule. */
@@ -204,17 +244,21 @@ class CommandZoneService
     }
 
     /**
-     * Front face is a legendary creature (has power+toughness) OR any face
+     * Front face is a legendary creature (has power+toughness) — or, where
+     * the format allows it (Brawl), a legendary planeswalker — OR any face
      * carries the explicit "can be your commander" override.
      */
-    private static function qualifiesAsCommander(OracleCard $card): bool
+    private static function qualifiesAsCommander(OracleCard $card, bool $planeswalkersCanCommand = false): bool
     {
         $front = $card->faces->firstWhere('face_index', 0);
-        $isLegendaryCreature = $front instanceof OracleCardFace
-            && str_contains((string) $front->type_line, 'Legendary')
+        $frontType = $front instanceof OracleCardFace ? (string) $front->type_line : '';
+        $isLegendaryCreature = str_contains($frontType, 'Legendary')
             && $front->power !== null
             && $front->toughness !== null;
         if ($isLegendaryCreature) {
+            return true;
+        }
+        if ($planeswalkersCanCommand && str_contains($frontType, 'Legendary') && str_contains($frontType, 'Planeswalker')) {
             return true;
         }
 
@@ -225,16 +269,15 @@ class CommandZoneService
 
     /**
      * Plain Partner: the keyword as a whole word, or "Legendary partner".
-     * The `\b` word boundary excludes "Partner—X" / "Partner with X" forms,
-     * which have their own filters and shouldn't fall through to plain
-     * Partner.
+     * "Partner with X" and "Partner—X" name their own partners and have
+     * their own filters, so the lookaheads keep them out of plain Partner.
      */
     private static function hasPartnerKeyword(OracleCard $card): bool
     {
         return $card->faces->contains(function (OracleCardFace $face): bool {
             $text = (string) $face->oracle_text;
 
-            return preg_match('/\bPartner\b|Legendary partner/', $text) === 1;
+            return preg_match('/\bPartner\b(?! with)(?!\x{2014})|Legendary partner/u', $text) === 1;
         });
     }
 

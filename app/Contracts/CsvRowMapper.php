@@ -22,7 +22,9 @@ interface CsvRowMapper
      * Map a raw CSV row to a normalized import array, or null to skip.
      *
      * @param  array<string, string>  $row  Keyed by lowercase header name.
-     * @return array{scryfall_id: ?string, set_code: string, collector_number: string, amount: int, name: string, language: string, condition: ?string, finish: string}|null
+     *                                      `proxy` (optional, false when absent) marks the row's cards as proxies;
+     *                                      `container_id` (optional) is the cantrip export's own container id.
+     * @return array{scryfall_id: ?string, set_code: string, collector_number: string, amount: int, name: string, language: string, condition: ?string, finish: string, proxy?: bool, container_id?: ?string}|null
      */
     public function mapRow(array $row): ?array;
 }

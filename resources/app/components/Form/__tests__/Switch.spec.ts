@@ -15,6 +15,12 @@ describe("Switch", () => {
         expect((wrapper.find("input").element as HTMLInputElement).checked).toBe(true);
     });
 
+    it("is announced as a switch", () => {
+        const wrapper = mount(Switch, { props: { refId: "remember" } });
+
+        expect(wrapper.find("input").attributes("role")).toBe("switch");
+    });
+
     it("ties the label to the input, so clicking the label toggles it", () => {
         const wrapper = mount(Switch, { props: { refId: "remember", label: "Remember me" } });
 

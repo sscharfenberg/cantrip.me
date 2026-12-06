@@ -31,7 +31,7 @@ class ChangeDeckCommandZoneRequest extends FormRequest
     {
         return [
             'commander_id' => ['required', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
-            'companion_id' => ['nullable', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
+            'companion_id' => ['nullable', 'string', 'uuid', 'different:commander_id', Rule::exists(OracleCard::class, 'id')],
             'signature_spell_id' => ['nullable', 'string', 'uuid', Rule::exists(OracleCard::class, 'id')],
             ...$this->moveToRules(),
         ];

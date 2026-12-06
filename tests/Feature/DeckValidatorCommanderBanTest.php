@@ -9,6 +9,7 @@ use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
+use App\Models\OracleCardLegality;
 use App\Models\Set;
 use App\Models\User;
 use App\Services\DeckValidator;
@@ -75,6 +76,54 @@ class DeckValidatorCommanderBanTest extends TestCase
             collect($violations)->firstWhere('type', 'commander_banned'),
             'commander_banned must not fire outside Duel Commander'
         );
+    }
+
+    #[Test]
+    public function flags_a_commander_restricted_in_duel(): void
+    {
+        $user = User::factory()->create();
+        $commander = $this->makeOracleCard('Some Restricted Legend');
+        OracleCardLegality::create(['oracle_card_id' => $commander->id, 'format' => 'duel', 'legality' => 'restricted']);
+        $deck = $this->makeDeck($user->id, CardFormat::Duel);
+        DeckCard::create([
+            'deck_id' => $deck->id,
+            'oracle_card_id' => $commander->id,
+            'default_card_id' => $this->makeDefaultCard($commander)->id,
+            'zone' => DeckZone::Command->value,
+            'role' => DeckCardRole::Commander->value,
+            'quantity' => 1,
+        ]);
+        $deck->load(['commanders.oracleCard', 'companion', 'deckCards.oracleCard.legalities']);
+
+        $banned = collect(DeckValidator::validate($deck))->firstWhere('type', 'commander_banned');
+
+        $this->assertSame(['Some Restricted Legend'], $banned['names'] ?? null);
+    }
+
+    #[Test]
+    public function a_restricted_card_is_limited_to_one_copy_in_vintage(): void
+    {
+        $user = User::factory()->create();
+        $ancestral = $this->makeOracleCard('Ancestral Recall');
+        OracleCardLegality::create(['oracle_card_id' => $ancestral->id, 'format' => 'vintage', 'legality' => 'restricted']);
+        $deck = $this->makeDeck($user->id, CardFormat::Vintage);
+        $row = DeckCard::create([
+            'deck_id' => $deck->id,
+            'oracle_card_id' => $ancestral->id,
+            'default_card_id' => $this->makeDefaultCard($ancestral)->id,
+            'zone' => DeckZone::Main->value,
+            'quantity' => 1,
+        ]);
+
+        $this->actingAs($user)
+            ->patchJson("/api/decks/{$deck->id}/cards/{$row->id}/quantity", ['delta' => 1])
+            ->assertUnprocessable()
+            ->assertJson(['reason' => 'exceeds_max_copies']);
+
+        $row->update(['quantity' => 2]);
+        $deck->load(['commanders.oracleCard', 'companion', 'deckCards.oracleCard.legalities', 'deckCards.oracleCard.faces']);
+        $copyLimit = collect(DeckValidator::validate($deck))->firstWhere('type', 'copy_limit');
+        $this->assertSame([$row->id], $copyLimit['card_ids'] ?? null);
     }
 
     private function makeOracleCard(string $name): OracleCard

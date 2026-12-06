@@ -153,16 +153,20 @@ class DeckCardCopiesService
      * off an identical row would only leave a twin that cannot fold back when
      * the row is claimed.
      *
+     * With `$claimsHidden` (the collection master switch is off) every copy
+     * counts as planned, as the deck page shows it: a claimed row is
+     * re-planned whole, the request allowing nothing else.
+     *
      * @return DeckCard The row now holding the re-planned copies.
      */
-    public static function replan(DeckCard $deckCard, int $count, Finish $finish, CardLanguage $language, bool $proxy): DeckCard
+    public static function replan(DeckCard $deckCard, int $count, Finish $finish, CardLanguage $language, bool $proxy, bool $claimsHidden = false): DeckCard
     {
-        return DB::transaction(function () use ($deckCard, $count, $finish, $language, $proxy): DeckCard {
+        return DB::transaction(function () use ($deckCard, $count, $finish, $language, $proxy, $claimsHidden): DeckCard {
             $deckCard = DeckCard::query()->lockForUpdate()->findOrFail($deckCard->id);
             if ($deckCard->finish === $finish && $deckCard->language === $language && $deckCard->proxy === $proxy) {
                 return $deckCard;
             }
-            $open = self::unclaimedCount($deckCard);
+            $open = $claimsHidden ? (int) $deckCard->quantity : self::unclaimedCount($deckCard);
             if ($open === 0) {
                 return $deckCard;
             }

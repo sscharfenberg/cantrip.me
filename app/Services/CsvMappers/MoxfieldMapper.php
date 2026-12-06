@@ -63,6 +63,7 @@ class MoxfieldMapper implements CsvRowMapper
             'language' => self::LANGUAGE_MAP[trim($row['language'] ?? '')] ?? 'en',
             'condition' => self::CONDITION_MAP[$condition] ?? null,
             'finish' => $finish ?: 'nonfoil',
+            'proxy' => in_array(strtolower(trim($row['proxy'] ?? '')), ['true', 'yes', '1'], true),
         ];
     }
 }

@@ -30,7 +30,9 @@ class CardStackPreviewController extends Controller
      *
      * Authorisation lives in {@see ShowCardStackPreviewRequest::authorize()}:
      * owner sees their own stacks unconditionally; everyone else only sees
-     * stacks belonging to a container marked public.
+     * stacks belonging to a container marked public. Claims are the owner's
+     * alone: they name the owner's decks, private ones included, so a
+     * visitor gets an empty list (as on the container page).
      */
     public function show(ShowCardStackPreviewRequest $request, CardStack $cardStack): JsonResponse
     {
@@ -48,7 +50,10 @@ class CardStackPreviewController extends Controller
             ->selectRaw("COALESCE(card_stacks.amount * ({$unitPriceSql}), 0) as stack_price")
             ->first();
 
-        $claims = CardStackClaimService::bulkClaimsForStacks([$cardStack->id])[$cardStack->id] ?? [];
+        $isOwner = $request->user()?->id === $cardStack->user_id;
+        $claims = $isOwner
+            ? (CardStackClaimService::bulkClaimsForStacks([$cardStack->id])[$cardStack->id] ?? [])
+            : [];
 
         $payload = [
             ...CardPreviewService::payloadFor($card, $currency),

@@ -25,7 +25,8 @@ The runtime user is `cantrip`, not `www-data`, so the other app on the box canno
 (`www-data`) gets read access to `public/` and the media folders through ACLs — not to the rest of the tree.
 
 Because the image folders are shared, `scryfall:gc-images --prune` runs on production only: staging's dataset lags,
-and pruning against it would delete images production still points at.
+and pruning against it would delete images production still points at. For the same reason `scryfall:update` deletes
+superseded card images on production only.
 
 ## Server configuration
 

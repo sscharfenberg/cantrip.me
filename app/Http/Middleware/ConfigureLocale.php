@@ -15,14 +15,14 @@ class ConfigureLocale
      */
     private function parseHttpLocale(Request $request): string
     {
-        $list = explode(',', $request->server('HTTP_ACCEPT_LANGUAGE'));
+        $list = explode(',', (string) $request->server('HTTP_ACCEPT_LANGUAGE'));
         $locales = Collection::make($list)->map(function ($locale) {
             $parts = explode(';', $locale);
             $mapping['locale'] = trim($parts[0]);
             $mapping['locale'] = explode('-', $mapping['locale'])[0];
             if (isset($parts[1])) {
                 $factorParts = explode('=', $parts[1]);
-                $mapping['factor'] = $factorParts[1];
+                $mapping['factor'] = is_numeric($factorParts[1] ?? null) ? (float) $factorParts[1] : 0.0;
             } else {
                 $mapping['factor'] = 1;
             }

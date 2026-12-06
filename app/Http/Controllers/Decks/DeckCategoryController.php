@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Decks;
 
+use App\Enums\DeckZone;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Decks\DestroyDeckCategoryRequest;
 use App\Http\Requests\Decks\StoreDeckCategoryRequest;
@@ -18,7 +19,9 @@ class DeckCategoryController extends Controller
      * Create a new custom category for the given deck.
      *
      * Optionally assigns the deck card that was dragged onto the
-     * "create group" drop target to the newly created category.
+     * "create group" drop target to the newly created category. Custom
+     * groups belong to the main deck, so a sideboard or maybeboard card
+     * dropped there joins the main deck; a command-zone card is left alone.
      */
     public function store(StoreDeckCategoryRequest $request, Deck $deck): RedirectResponse
     {
@@ -32,7 +35,8 @@ class DeckCategoryController extends Controller
         if (! empty($validated['card_id'])) {
             DeckCard::where('id', $validated['card_id'])
                 ->where('deck_id', $deck->id)
-                ->update(['category_id' => $category->id]);
+                ->whereIn('zone', [DeckZone::Main->value, DeckZone::Side->value, DeckZone::Maybe->value])
+                ->update(['category_id' => $category->id, 'zone' => DeckZone::Main->value]);
         }
 
         $request->session()->flash('message', __('decks.category_created', [

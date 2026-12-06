@@ -190,3 +190,29 @@ describe("Modal — closing with the exit animation", () => {
         expect(wrapper.emitted("close")).toHaveLength(1);
     });
 });
+
+describe("Modal — focus", () => {
+    it("gives focus back to what opened it when the parent removes it while open", () => {
+        const opener = document.body.appendChild(document.createElement("button"));
+        opener.focus();
+        const { wrapper, dialog } = open({ slots: { default: '<input class="inside" />' } });
+        (dialog.querySelector(".inside") as HTMLInputElement).focus();
+
+        wrapper.unmount();
+
+        expect(close).toHaveBeenCalled();
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it("leaves focus alone when it has already moved on", () => {
+        const opener = document.body.appendChild(document.createElement("button"));
+        const elsewhere = document.body.appendChild(document.createElement("button"));
+        opener.focus();
+        const { wrapper } = open();
+        elsewhere.focus();
+
+        wrapper.unmount();
+
+        expect(document.activeElement).toBe(elsewhere);
+    });
+});

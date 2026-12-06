@@ -9,7 +9,7 @@ const props = defineProps<{
     count: DeckCardCount;
 }>();
 const { t } = useI18n();
-// HTML tooltip — FloatingVue is configured with `html: true` in main.ts.
+// HTML tooltip (opted in with `html: true`).
 // Empty parts (companion=0 or side=0) are skipped so the tooltip only
 // lists what's actually in the deck.
 const tooltip = computed<string>(() => {
@@ -26,7 +26,7 @@ const tooltip = computed<string>(() => {
 </script>
 
 <template>
-    <badge v-tooltip="tooltip" type="info" class="deck-card-count">
+    <badge v-tooltip="{ content: tooltip, html: true }" type="info" class="deck-card-count">
         <icon name="deck" :size="1" />
         <span class="deck-card-count__main">{{ count.main }}</span>
         <span v-if="count.companion > 0" class="deck-card-count__companion"> + {{ count.companion }}</span>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { router, usePage } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { requestFailureMessage } from "@/utils/requestFailure.ts";
 import CardFaceImage from "Components/Card/CardFaceImage.vue";
 import NumVisible from "Components/Card/CardSearch/NumVisible.vue";
 import FormGroup from "Components/Form/FormGroup.vue";
@@ -8,6 +10,7 @@ import Switch from "Components/Form/Switch.vue";
 import Modal from "Components/Modal/Modal.vue";
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
+import { useToast } from "Composables/useToast.ts";
 import type { DefaultCardImage } from "Types/defaultCardImage.ts";
 /** A printing of the deck card's oracle card, plus collection/current flags. */
 type Printing = DefaultCardImage & { in_collection: boolean; is_current: boolean };
@@ -133,10 +136,14 @@ function decrement(printing: Printing): void {
     else assigned.value[printing.id] = current - 1;
 }
 const page = usePage();
+const { t } = useI18n();
+const { addToast } = useToast();
 /**
  * POST the split, reload the deck cards, then close the modal. The user sees
  * the in-modal overlay spinner during the round-trip so the page below the
- * modal has already rerendered by the time the modal unmounts.
+ * modal has already rerendered by the time the modal unmounts. A refused or
+ * lost request keeps the modal open, says why in a toast, and can be sent
+ * again.
  */
 async function applySplit(): Promise<void> {
     if (!isValid.value || submitting.value) return;
@@ -152,8 +159,9 @@ async function applySplit(): Promise<void> {
             Accept: "application/json"
         },
         body: JSON.stringify({ splits })
-    });
-    if (!response.ok) {
+    }).catch(() => null);
+    if (!response?.ok) {
+        addToast(await requestFailureMessage(response, t), "error");
         submitting.value = false;
         return;
     }

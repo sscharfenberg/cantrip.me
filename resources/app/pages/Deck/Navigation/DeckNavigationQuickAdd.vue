@@ -162,15 +162,16 @@ async function addCard(card: QuickAddCardResult): Promise<void> {
         setTimeout(() => {
             delete rowState[card.id];
             // Once the flash is over, drop the row from results if the card
-            // has hit the format's per-card max — singleton (1 copy max) or
-            // constructed 4-of. Basic lands and "any number of cards named X"
-            // cards are exempt and stay in the popover indefinitely.
+            // has hit its per-card max — singleton (1 copy max), constructed
+            // 4-of, or the card's own "up to seven cards named X". Basic lands
+            // and "any number of cards named X" cards are exempt and stay in
+            // the popover indefinitely.
             const exempt = card.is_basic_land || card.has_unlimited_copies;
             if (exempt) return;
             const inDeckCount = props.cards
                 .filter(c => c.oracle_card_id === card.id)
                 .reduce((sum, c) => sum + c.quantity, 0);
-            if (inDeckCount >= props.maxCopies) {
+            if (inDeckCount >= (card.copy_limit ?? props.maxCopies)) {
                 results.value = results.value.filter(r => r.id !== card.id);
             }
         }, 800);

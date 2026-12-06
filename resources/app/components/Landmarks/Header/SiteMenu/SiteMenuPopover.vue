@@ -2,9 +2,9 @@
 import { Link } from "@inertiajs/vue3";
 import Icon from "Components/UI/Icon.vue";
 import PopOver from "Components/UI/PopOver.vue";
-/** Programmatically hides the user menu popover by its DOM id. */
+/** Programmatically hides the site menu popover by its DOM id. */
 const closePopover = () => {
-    const dialog = document.getElementById("userMenu");
+    const dialog = document.getElementById("siteMenu");
     if (dialog !== null) dialog.hidePopover();
 };
 </script>
@@ -12,7 +12,7 @@ const closePopover = () => {
 <template>
     <pop-over
         icon="cards"
-        :aria-label="$t('header.user.label')"
+        :aria-label="$t('header.site_nav')"
         class-string="popover-button--rounded"
         reference="siteMenu"
         width="10rem"

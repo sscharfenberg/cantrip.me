@@ -21,10 +21,13 @@
  *****************************************************************************/
 import { router, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import CommanderCommandZonePickerModal from "@/pages/Deck/Create/CommanderCommandZonePickerModal.vue";
 import OathbreakerCommandZonePickerModal from "@/pages/Deck/Create/OathbreakerCommandZonePickerModal.vue";
+import { requestFailureMessage } from "@/utils/requestFailure.ts";
 import type { CommanderResult } from "Components/Deck/ShowCommanderOverview.vue";
 import { useFreedCopiesQuestion } from "Composables/useFreedCopiesQuestion";
+import { useToast } from "Composables/useToast.ts";
 import DeckCardFreedCopiesModal from "./DeckCardFreedCopiesModal.vue";
 const props = defineProps<{
     deckId: string;
@@ -38,10 +41,13 @@ const isOathbreaker = computed(() => props.format === "oathbreaker");
 /** True from the pick until the save is done — the picker's own close must not close this yet. */
 const saving = ref(false);
 const freedCopies = useFreedCopiesQuestion();
+const { t } = useI18n();
+const { addToast } = useToast();
 /**
  * Replace the deck's command zone. Either picker emits two cards on
  * confirm (commander + partner / planeswalker + signature spell) — both
- * map onto the same payload.
+ * map onto the same payload. A refused or lost request says why in a toast;
+ * the command zone stays as it was.
  */
 async function save(commander: CommanderResult, second: CommanderResult | null): Promise<void> {
     const body: Record<string, string> = { commander_id: commander.id };
@@ -49,19 +55,31 @@ async function save(commander: CommanderResult, second: CommanderResult | null):
         body[isOathbreaker.value ? "signature_spell_id" : "companion_id"] = second.id;
     }
     saving.value = true;
-    const response = await freedCopies.send(moveTo =>
-        fetch(`/api/decks/${props.deckId}/commander`, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": page.props.csrfToken as string,
-                Accept: "application/json"
-            },
-            body: JSON.stringify(moveTo === undefined ? body : { ...body, move_to: moveTo })
-        })
-    );
+    let response: Response | null;
+    try {
+        response = await freedCopies.send(moveTo =>
+            fetch(`/api/decks/${props.deckId}/commander`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": page.props.csrfToken as string,
+                    Accept: "application/json"
+                },
+                body: JSON.stringify(moveTo === undefined ? body : { ...body, move_to: moveTo })
+            })
+        );
+    } catch {
+        addToast(await requestFailureMessage(null, t), "error");
+        emit("close");
+        return;
+    }
     if (response?.ok) {
-        router.reload({ only: ["deck", "commanders", "cards", "violations", "tokens", "hasUnclaimedCards"] });
+        // A new commander can bring or end a Rulebreaker's relaxation.
+        router.reload({
+            only: ["deck", "commanders", "cards", "violations", "tokens", "hasUnclaimedCards", "rulebreaker"]
+        });
+    } else if (response !== null) {
+        addToast(await requestFailureMessage(response, t), "error");
     }
     emit("close");
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import CardFaceImage from "Components/Card/CardFaceImage.vue";
 import NumVisible from "Components/Card/CardSearch/NumVisible.vue";
@@ -21,6 +21,8 @@ const emit = defineEmits<{
 
 /** The printing id of the card currently showing the zone picker. */
 const pickingZoneFor = ref<string | null>(null);
+/** The result list — searched for the zone picker's first button. */
+const list = ref<HTMLUListElement | null>(null);
 
 /**
  * Handle a click on a result card. In a format with a sideboard we show the
@@ -32,6 +34,8 @@ function onCardClick(result: DeckSearchResult) {
     if (props.adding || !result.printing) return;
     if (props.hasSideboard) {
         pickingZoneFor.value = result.printing.id;
+        // A keyboard user picks the zone next; the card they were on is covered.
+        nextTick(() => list.value?.querySelector<HTMLButtonElement>(".card-add-results__zone-picker button")?.focus());
     } else {
         emit("add", result, "main");
     }
@@ -83,12 +87,16 @@ onUnmounted(() => observer?.disconnect());
 
 <template>
     <num-visible v-if="results.length > PAGE_SIZE" :visible-count="visibleCount" :num-total-results="results.length" />
-    <ul class="card-add-results">
+    <ul ref="list" class="card-add-results">
         <li
             v-for="result in visibleResults"
             :key="result.printing!.id"
             class="card-add-results__item"
+            tabindex="0"
+            :aria-label="t('pages.deck.add.add_card', { name: result.printing!.name })"
             @click="onCardClick(result)"
+            @keydown.enter.self.prevent="onCardClick(result)"
+            @keydown.space.self.prevent="onCardClick(result)"
         >
             <card-face-image
                 v-if="result.printing"
@@ -141,8 +149,15 @@ onUnmounted(() => observer?.disconnect());
     &__item {
         position: relative;
 
+        border-radius: map.get(s.$pages, "deck", "add-card", "radius");
+
         &:hover {
             z-index: map.get(z.$index, "main");
+        }
+
+        &:focus-visible {
+            outline: 2px solid map.get(c.$pages, "deck", "add", "zone-btn", "background");
+            outline-offset: 2px;
         }
     }
 

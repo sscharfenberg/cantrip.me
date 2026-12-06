@@ -18,6 +18,7 @@ use App\Models\OracleCard;
 use App\Models\Set;
 use App\Models\User;
 use App\Services\DeckCsvImportService;
+use App\Services\TempUploads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -87,6 +88,56 @@ class DeckCsvImportTest extends TestCase
         $newDeck = Deck::query()->where('user_id', $owner->id)->orderByDesc('created_at')->first();
         $this->assertSame(CardFormat::Modern->value, $newDeck->format->value);
         $this->assertSame(1, DeckCard::query()->where('deck_id', $newDeck->id)->count());
+    }
+
+    #[Test]
+    public function an_upload_is_imported_once_and_only_by_the_session_that_sent_it(): void
+    {
+        $owner = $this->makeUser();
+        $bolt = $this->makeOracleCard('Lightning Bolt');
+        $boltPrint = $this->makeDefaultCard($bolt, 'lea', '161');
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID\n"
+            ."4,Lightning Bolt,lea,161,Instant,{$boltPrint->id}\n";
+
+        $foreign = (string) Str::uuid().'.csv';
+        Storage::disk('tmp')->put($foreign, $csv);
+        $payload = ['source' => 'archidekt', 'format' => CardFormat::Modern->value];
+
+        $this->actingAs($owner)
+            ->post('/decks/import', [...$payload, 'filename' => $foreign])
+            ->assertSessionHasErrors('filename');
+
+        $filename = $this->stashCsv($csv);
+        $this->actingAs($owner)->post('/decks/import', [...$payload, 'filename' => $filename])->assertOk();
+        $this->actingAs($owner)
+            ->post('/decks/import', [...$payload, 'filename' => $filename])
+            ->assertSessionHasErrors('filename');
+
+        $this->assertSame(1, Deck::query()->where('user_id', $owner->id)->count());
+    }
+
+    #[Test]
+    public function an_upload_refused_as_the_wrong_source_can_be_submitted_again(): void
+    {
+        $owner = $this->makeUser();
+        $bolt = $this->makeOracleCard('Lightning Bolt');
+        $boltPrint = $this->makeDefaultCard($bolt, 'lea', '161');
+        $csv = "Role,Deck Card ID,Scryfall ID,Name,Edition,Collector Number,Count,Zone,Category,Is Partner,Card Stack ID\n"
+            ."card,,{$boltPrint->id},Lightning Bolt,LEA,161,4,main,,,\n";
+        $filename = $this->stashCsv($csv);
+        $payload = ['format' => CardFormat::Legacy->value, 'filename' => $filename];
+
+        $this->actingAs($owner)
+            ->post('/decks/import', [...$payload, 'source' => 'archidekt'])
+            ->assertSessionHasErrors('filename');
+        $this->assertSame([$filename], Storage::disk('tmp')->allFiles());
+
+        $this->actingAs($owner)
+            ->post('/decks/import', [...$payload, 'source' => 'cantrip'])
+            ->assertOk()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Deck::query()->where('user_id', $owner->id)->count());
     }
 
     #[Test]
@@ -599,6 +650,120 @@ class DeckCsvImportTest extends TestCase
     }
 
     #[Test]
+    public function a_second_commander_row_becomes_the_partner_and_a_third_is_left_out(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $prints = [];
+        foreach (['Kraum, Ludevic\'s Opus', 'Tymna the Weaver', 'Thrasios, Triton Hero'] as $index => $name) {
+            $prints[] = $this->makeDefaultCard($this->makeOracleCard($name), 'c16', (string) ($index + 1));
+        }
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID\n";
+        foreach ($prints as $index => $print) {
+            $csv .= "1,Card {$index},c16,".($index + 1).",Commander,{$print->id}\n";
+        }
+
+        $results = DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Archidekt);
+
+        $this->assertSame(2, $results['commanders']);
+        $roles = DeckCard::query()->where('deck_id', $deck->id)->pluck('role', 'default_card_id');
+        $this->assertSame(DeckCardRole::Commander, $roles[$prints[0]->id]);
+        $this->assertSame(DeckCardRole::Partner, $roles[$prints[1]->id]);
+        $this->assertArrayNotHasKey($prints[2]->id, $roles->all());
+    }
+
+    #[Test]
+    public function a_commander_row_on_a_deck_with_a_commander_becomes_its_partner(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $kraum = $this->makeDefaultCard($this->makeOracleCard('Kraum, Ludevic\'s Opus'), 'c16', '1');
+        DeckCard::create([
+            'deck_id' => $deck->id,
+            'oracle_card_id' => $kraum->oracle_id,
+            'default_card_id' => $kraum->id,
+            'zone' => DeckZone::Command->value,
+            'role' => DeckCardRole::Commander->value,
+            'quantity' => 1,
+        ]);
+        $tymna = $this->makeDefaultCard($this->makeOracleCard('Tymna the Weaver'), 'c16', '2');
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID\n"
+            ."1,Tymna,c16,2,Commander,{$tymna->id}\n";
+
+        DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Archidekt);
+
+        $this->assertSame(
+            DeckCardRole::Partner,
+            DeckCard::query()->where('deck_id', $deck->id)->where('default_card_id', $tymna->id)->value('role'),
+        );
+    }
+
+    #[Test]
+    public function cantrip_format_keeps_maybeboard_rows_in_the_maybeboard(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $bolt = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $csv = "Role,Scryfall ID,Name,Edition,Collector Number,Count,Zone\n"
+            ."card,{$bolt->id},Lightning Bolt,LEA,161,2,maybe\n";
+
+        DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Cantrip);
+
+        $this->assertSame(DeckZone::Maybe, DeckCard::query()->where('deck_id', $deck->id)->sole()->zone);
+    }
+
+    #[Test]
+    public function an_unknown_or_malformed_scryfall_id_falls_back_to_set_and_collector_number(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $bolt = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $unknown = (string) Str::uuid();
+        $csv = "Role,Scryfall ID,Name,Edition,Collector Number,Count,Zone,Card Stack ID\n"
+            ."card,{$unknown},Lightning Bolt,LEA,161,1,main,\n"
+            ."card,not-a-uuid,Lightning Bolt,LEA,161,1,side,not-a-uuid\n";
+
+        $results = DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Cantrip);
+
+        $this->assertSame(2, $results['imported']);
+        $this->assertSame([$bolt->id], DeckCard::query()->where('deck_id', $deck->id)->distinct()->pluck('default_card_id')->all());
+    }
+
+    #[Test]
+    public function a_row_of_more_than_999_copies_is_left_out(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $bolt = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $csv = "Role,Scryfall ID,Name,Edition,Collector Number,Count,Zone\n"
+            ."card,{$bolt->id},Lightning Bolt,LEA,161,100000,main\n";
+
+        $results = DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Cantrip);
+
+        $this->assertSame(1, $results['skipped']);
+        $this->assertSame(0, DeckCard::query()->where('deck_id', $deck->id)->count());
+    }
+
+    #[Test]
+    public function archidekt_sideboard_and_maybeboard_rows_land_in_their_zones_with_their_language(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $pyro = $this->makeDefaultCard($this->makeOracleCard('Pyroblast'), 'ice', '212');
+        $bolt = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID,Language\n"
+            ."2,Pyroblast,ice,212,Sideboard,{$pyro->id},JP\n"
+            ."1,Lightning Bolt,lea,161,Maybeboard,{$bolt->id},KR\n";
+
+        DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Archidekt);
+
+        $rows = DeckCard::query()->where('deck_id', $deck->id)->get()->keyBy('default_card_id');
+        $this->assertSame([DeckZone::Side, 'ja'], [$rows[$pyro->id]->zone, $rows[$pyro->id]->language->value]);
+        $this->assertSame([DeckZone::Maybe, 'ko'], [$rows[$bolt->id]->zone, $rows[$bolt->id]->language->value]);
+        $this->assertSame(0, DeckCategory::query()->where('deck_id', $deck->id)->count());
+    }
+
+    #[Test]
     public function archidekt_import_preserves_existing_commanders_on_target_deck(): void
     {
         $owner = $this->makeUser();
@@ -715,10 +880,15 @@ class DeckCsvImportTest extends TestCase
         $this->assertFalse(Storage::disk('tmp')->exists($filename));
     }
 
+    /**
+     * Put a CSV on the tmp disk as an upload of this test's session, the
+     * way the upload endpoint does ({@see TempUploads}).
+     */
     private function stashCsv(string $contents): string
     {
         $filename = (string) Str::uuid().'.csv';
         Storage::disk('tmp')->put($filename, $contents);
+        $this->withSession(['csv_uploads' => [...session('csv_uploads', []), $filename]]);
 
         return $filename;
     }

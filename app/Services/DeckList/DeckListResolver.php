@@ -467,6 +467,7 @@ final class DeckListResolver
 
         $copyLimit = match (true) {
             in_array($oracle->name, FormatProfile::BASIC_LANDS, true), $oracle->hasUnlimitedCopiesRule() => null,
+            $oracle->namedCopyLimit() !== null => $oracle->namedCopyLimit(),
             $legalityValue === CardLegality::Restricted->value => 1,
             default => $profile->maxCopies(),
         };

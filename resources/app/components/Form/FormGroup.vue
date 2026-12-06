@@ -65,7 +65,8 @@ const anchorName = `--fgf-${useId().replace(/[^a-z0-9_-]/gi, "")}`;
                     v-if="!validating && validated"
                     class="form-group--valid"
                     :style="`position-anchor: ${anchorName}`"
-                    aria-label="This field is valid."
+                    role="img"
+                    :aria-label="$t('form.valid')"
                 >
                     <icon name="check" :size="1" />
                 </div>

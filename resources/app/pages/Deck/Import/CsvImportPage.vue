@@ -85,7 +85,7 @@ const canSubmit = computed(() => Boolean(uploadedFilename.value) && !isUploading
         {{ $t("pages.deck_import.title") }}
     </headline>
     <template v-if="!results">
-        <Form class="form" action="/decks/import" method="post" #default="{ errors }">
+        <Form class="form" action="/decks/import" method="post" #default="{ errors, processing }">
             <form-group :label="$t('pages.deck_import.source')" for-id="source">
                 <mono-select
                     :options="sourceOptions"
@@ -158,7 +158,7 @@ const canSubmit = computed(() => Boolean(uploadedFilename.value) && !isUploading
             </form-group>
             <input type="hidden" name="filename" v-model="uploadedFilename" />
             <form-group>
-                <button class="btn-primary" :disabled="!canSubmit">
+                <button class="btn-primary" :disabled="!canSubmit || processing">
                     <icon name="save" />
                     {{ $t("pages.deck_import.submit") }}
                 </button>

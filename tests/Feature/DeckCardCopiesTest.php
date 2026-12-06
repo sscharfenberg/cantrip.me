@@ -364,6 +364,23 @@ class DeckCardCopiesTest extends TestCase
     }
 
     #[Test]
+    public function with_the_master_switch_off_a_fully_claimed_card_is_re_planned_too(): void
+    {
+        $user = $this->user();
+        $deck = $this->deck($user);
+        $printing = $this->printing('Lightning Bolt', 3);
+        $card = $this->card($deck, $printing, 4);
+        $this->claim($card, $this->stack($user, $printing, 4));
+        $user->update(['collection_integration_enabled' => false]);
+
+        $this->actingAs($user)
+            ->patchJson($this->url($deck, $card), ['count' => 4, 'finish' => 'foil', 'language' => 'en', 'proxy' => false])
+            ->assertNoContent();
+
+        $this->assertSame(Finish::Foil, $card->refresh()->finish);
+    }
+
+    #[Test]
     public function editing_copies_re_plans_them(): void
     {
         $user = $this->user();

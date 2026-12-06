@@ -3,6 +3,7 @@
 namespace App\Services\CsvMappers;
 
 use App\Contracts\CsvRowMapper;
+use App\Services\DeckCsvMappers\ArchidektDeckMapper;
 
 /**
  * CSV row mapper for Archidekt exports.
@@ -25,11 +26,12 @@ class ArchidektMapper implements CsvRowMapper
     /**
      * Maps Archidekt's uppercase language codes to CardLanguage enum values.
      * Archidekt uses ISO 3166 country codes for some languages (JP, KR, CT, CS)
-     * while CardLanguage uses Scryfall's ISO 639-based codes.
+     * while CardLanguage uses Scryfall's ISO 639-based codes. The deck
+     * mapper ({@see ArchidektDeckMapper}) reads the same codes.
      *
      * @var array<string, string>
      */
-    private const LANGUAGE_MAP = [
+    public const LANGUAGE_MAP = [
         'EN' => 'en',
         'DE' => 'de',
         'FR' => 'fr',

@@ -82,7 +82,7 @@ const markers = computed<Marker[]>(() => {
     return list;
 });
 
-/** HTML tooltip — FloatingVue runs with `html: true` (main.ts) — one line per flag. */
+/** HTML tooltip (opted in with `html: true`), one line per flag. */
 const tooltip = computed(() => markers.value.map(marker => marker.text).join("<br />"));
 const label = computed(() => markers.value.map(marker => marker.text).join(", "));
 </script>
@@ -90,7 +90,7 @@ const label = computed(() => markers.value.map(marker => marker.text).join(", ")
 <template>
     <span
         v-if="markers.length"
-        v-tooltip="{ content: tooltip, container: tooltipContainer ?? 'body' }"
+        v-tooltip="{ content: tooltip, container: tooltipContainer ?? 'body', html: true }"
         class="deck-copies"
         :class="`deck-copies--${variant ?? 'inline'}`"
         role="img"

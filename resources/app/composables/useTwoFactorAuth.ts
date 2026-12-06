@@ -1,13 +1,13 @@
 import { router, usePage } from "@inertiajs/vue3";
 import type { ComputedRef, Ref } from "vue";
 import { computed, ref } from "vue";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 
 /** Return type of the {@link useTwoFactorAuth} composable. */
 export type UseTwoFactorAuthReturn = {
     qrCodeSvg: Ref<string | null>;
     manualSetupKey: Ref<string | null>;
     recoveryCodesList: Ref<string[]>;
-    errors: Ref<string[]>;
     validationErrors: Ref<Record<string, string>>;
     processing: Ref<boolean>;
     isRecoveryCodesVisible: Ref<boolean>;
@@ -24,11 +24,19 @@ export type UseTwoFactorAuthReturn = {
     disableTwoFactor: (pw: string) => Promise<void>;
     handleShowRecoveryCodes: (pw: string) => Promise<void>;
     handleRegenerateRecoveryCodes: (pw: string) => Promise<void>;
-    fetchQrCode: () => Promise<void>;
-    fetchSetupKey: () => Promise<void>;
     fetchSetupData: () => Promise<void>;
     fetchRecoveryCodes: () => Promise<void>;
 };
+
+/** A request the server answered with an error status. */
+class RequestFailed extends Error {
+    readonly status: number;
+
+    constructor(status: number) {
+        super(`Request failed: ${status}`);
+        this.status = status;
+    }
+}
 
 /**
  * Perform a JSON GET request against the given URL.
@@ -39,7 +47,8 @@ export type UseTwoFactorAuthReturn = {
  * @template T - The expected shape of the JSON response body.
  * @param url - The endpoint to request.
  * @returns The parsed JSON response.
- * @throws {Error} When the response status is not OK.
+ * @throws {RequestFailed} When the response status is not OK; whatever `fetch`
+ *   throws when no answer arrived.
  */
 const fetchJson = async <T>(url: string): Promise<T> => {
     const response = await fetch(url, {
@@ -47,16 +56,17 @@ const fetchJson = async <T>(url: string): Promise<T> => {
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch: ${response.status}`);
+        throw new RequestFailed(response.status);
     }
 
     return response.json();
 };
 
+/** The status a failed {@link fetchJson} carries; 0 when no answer arrived. */
+const failedStatus = (error: unknown): number => (error instanceof RequestFailed ? error.status : 0);
+
 // Shared reactive state — declared outside the composable so that every
 // component calling `useTwoFactorAuth()` operates on the same data.
-const errors = ref<string[]>([]);
-const validationErrors = ref<Record<string, string>>({});
 const manualSetupKey = ref<string | null>(null);
 const qrCodeSvg = ref<string | null>(null);
 const recoveryCodesList = ref<string[]>([]);
@@ -69,9 +79,9 @@ const hasSetupData = computed<boolean>(() => qrCodeSvg.value !== null && manualS
 /**
  * Composable that manages two-factor authentication setup and recovery codes.
  *
- * All reactive state (QR code, setup key, recovery codes, errors) is shared
- * across every consumer so that multiple components can read/write the same
- * 2FA state without prop-drilling.
+ * The 2FA state (QR code, setup key, recovery codes) is shared across every
+ * consumer so that multiple components can read/write it without
+ * prop-drilling. A request that fails says so in an error toast.
  *
  * Interacts with Fortify's built-in 2FA endpoints:
  * - `GET /user/two-factor-qr-code` — SVG of the TOTP QR code.
@@ -79,44 +89,11 @@ const hasSetupData = computed<boolean>(() => qrCodeSvg.value !== null && manualS
  * - `GET /user/two-factor-recovery-codes` — one-time-use backup codes.
  */
 export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
-    // Per-component — each consumer gets its own processing state so that
-    // submitting one form does not disable buttons in sibling forms.
+    // Per-component — each consumer gets its own processing state and
+    // validation errors, so that submitting one form neither disables the
+    // buttons of its sibling forms nor shows its errors under them.
     const processing = ref(false);
-
-    /**
-     * Fetch the TOTP QR code SVG from Fortify.
-     *
-     * The SVG can be rendered directly in the template so the user can scan
-     * it with their authenticator app. On failure the QR code ref is cleared
-     * and an error message is recorded.
-     */
-    const fetchQrCode = async (): Promise<void> => {
-        try {
-            const { svg } = await fetchJson<{ svg: string; url: string }>("/user/two-factor-qr-code");
-
-            qrCodeSvg.value = svg;
-        } catch {
-            errors.value.push("Failed to fetch QR code");
-            qrCodeSvg.value = null;
-        }
-    };
-
-    /**
-     * Fetch the manual setup key from Fortify.
-     *
-     * This is the base-32 secret that users can type into their authenticator
-     * app when scanning a QR code is not possible.
-     */
-    const fetchSetupKey = async (): Promise<void> => {
-        try {
-            const { secretKey: key } = await fetchJson<{ secretKey: string }>("/user/two-factor-secret-key");
-
-            manualSetupKey.value = key;
-        } catch {
-            errors.value.push("Failed to fetch a setup key");
-            manualSetupKey.value = null;
-        }
-    };
+    const validationErrors = ref<Record<string, string>>({});
 
     /**
      * Reset the QR code and manual setup key refs and clear any errors.
@@ -130,9 +107,9 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         clearErrors();
     };
 
-    /** Clear all recorded error messages. */
+    /** Clear this form's validation errors. */
     const clearErrors = (): void => {
-        errors.value = [];
+        validationErrors.value = {};
     };
 
     /**
@@ -160,25 +137,34 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         try {
             clearErrors();
             recoveryCodesList.value = await fetchJson<string[]>("/user/two-factor-recovery-codes");
-        } catch {
-            errors.value.push("Failed to fetch recovery codes");
+        } catch (error) {
+            toastRequestFailure(failedStatus(error));
             recoveryCodesList.value = [];
         }
     };
 
     /**
-     * Fetch both the QR code and the manual setup key in parallel.
+     * Fetch the TOTP QR code SVG and the manual setup key from Fortify, in
+     * parallel — everything the enrollment screen needs.
      *
-     * Convenience wrapper used during initial 2FA enrollment to load all
-     * data the setup screen needs in a single call.
+     * The SVG is rendered directly so the user can scan it with their
+     * authenticator app; the setup key is the base-32 secret to type in when
+     * scanning is not possible. The screen needs both, so a failure of either
+     * clears both and shows one toast.
      */
     const fetchSetupData = async (): Promise<void> => {
+        clearErrors();
         try {
-            clearErrors();
-            await Promise.all([fetchQrCode(), fetchSetupKey()]);
-        } catch {
+            const [qrCode, setupKey] = await Promise.all([
+                fetchJson<{ svg: string; url: string }>("/user/two-factor-qr-code"),
+                fetchJson<{ secretKey: string }>("/user/two-factor-secret-key")
+            ]);
+            qrCodeSvg.value = qrCode.svg;
+            manualSetupKey.value = setupKey.secretKey;
+        } catch (error) {
             qrCodeSvg.value = null;
             manualSetupKey.value = null;
+            toastRequestFailure(failedStatus(error));
         }
     };
 
@@ -194,7 +180,9 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
      * in the session so that Fortify's `password.confirm` middleware passes on
      * the subsequent 2FA enable request, without triggering an Inertia page visit.
      *
-     * @returns `true` when the password was accepted, `false` on validation failure.
+     * @returns `true` when the password was accepted, `false` otherwise: the
+     *   validation errors are in `validationErrors`, any other failure (an
+     *   expired session, a server error, no answer at all) gets a toast.
      */
     const confirmPassword = async (pw: string): Promise<boolean> => {
         const response = await fetch("/confirm-password", {
@@ -205,15 +193,20 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
                 "X-CSRF-TOKEN": page.props.csrfToken as string
             },
             body: JSON.stringify({ password: pw })
-        });
-        if (!response.ok) {
-            // A non-JSON error body (an HTML error page, a 419) must still
-            // resolve to `false`; every caller treats a rejection as fatal and
-            // leaves `processing` stuck on.
-            const data = (await response.json().catch(() => ({}))) as { errors?: Record<string, unknown> };
+        }).catch(() => null);
+        if (!response?.ok) {
+            // A non-JSON error body (an HTML error page, a 419) or no answer
+            // must still resolve to `false`; every caller treats a rejection
+            // as fatal and leaves `processing` stuck on.
+            const data = response
+                ? ((await response.json().catch(() => ({}))) as { errors?: Record<string, unknown> })
+                : {};
             validationErrors.value = Object.fromEntries(
                 Object.entries(data.errors ?? {}).map(([key, msgs]) => [key, Array.isArray(msgs) ? msgs[0] : msgs])
             );
+            if (Object.keys(validationErrors.value).length === 0) {
+                toastRequestFailure(response?.status ?? 0);
+            }
             return false;
         }
         return true;
@@ -325,7 +318,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
     const handleRegenerateRecoveryCodes = async (pw: string): Promise<void> => {
         processing.value = true;
         validationErrors.value = {};
-        const postRegenerate = async (): Promise<Response> =>
+        const postRegenerate = async (): Promise<Response | null> =>
             fetch("/user/two-factor-recovery-codes", {
                 method: "POST",
                 headers: {
@@ -334,12 +327,12 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
                     "X-CSRF-TOKEN": page.props.csrfToken as string
                 },
                 body: JSON.stringify({})
-            });
+            }).catch(() => null);
 
         let response = await postRegenerate();
 
         // Only ask for password again when the session confirmation has expired.
-        if (response.status === 423 && requiresPasswordConfirmation.value) {
+        if (response?.status === 423 && requiresPasswordConfirmation.value) {
             const confirmed = await confirmPassword(pw);
             if (!confirmed) {
                 processing.value = false;
@@ -348,8 +341,8 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
             response = await postRegenerate();
         }
 
-        if (!response.ok) {
-            errors.value.push("Failed to regenerate recovery codes");
+        if (!response?.ok) {
+            toastRequestFailure(response?.status ?? 0);
             processing.value = false;
             return;
         }
@@ -363,7 +356,6 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         qrCodeSvg,
         manualSetupKey,
         recoveryCodesList,
-        errors,
         validationErrors,
         processing,
         isRecoveryCodesVisible,
@@ -380,8 +372,6 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         disableTwoFactor,
         handleShowRecoveryCodes,
         handleRegenerateRecoveryCodes,
-        fetchQrCode,
-        fetchSetupKey,
         fetchSetupData,
         fetchRecoveryCodes
     };

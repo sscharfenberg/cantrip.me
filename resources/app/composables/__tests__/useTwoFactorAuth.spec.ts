@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 import { useTwoFactorAuth } from "../useTwoFactorAuth.ts";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
+vi.mock("@/utils/requestFailure.ts", () => ({ toastRequestFailure: vi.fn() }));
 
 const QR_CODE = "/user/two-factor-qr-code";
 const SECRET_KEY = "/user/two-factor-secret-key";
@@ -32,8 +34,6 @@ const resetSharedState = (): void => {
     auth.qrCodeSvg.value = null;
     auth.manualSetupKey.value = null;
     auth.recoveryCodesList.value = [];
-    auth.errors.value = [];
-    auth.validationErrors.value = {};
     auth.isRecoveryCodesVisible.value = false;
     auth.showSetupModal.value = false;
 };
@@ -76,7 +76,6 @@ describe("useTwoFactorAuth — shared state", () => {
         expect(auth.qrCodeSvg.value).toBeNull();
         expect(auth.manualSetupKey.value).toBeNull();
         expect(auth.recoveryCodesList.value).toEqual([]);
-        expect(auth.errors.value).toEqual([]);
         expect(auth.hasSetupData.value).toBe(false);
     });
 
@@ -86,7 +85,7 @@ describe("useTwoFactorAuth — shared state", () => {
         const modal = twoFactor();
         const panel = twoFactor();
 
-        await modal.fetchQrCode();
+        await modal.fetchSetupData();
 
         expect(panel.qrCodeSvg.value).toBe("<svg/>");
     });
@@ -111,44 +110,7 @@ describe("useTwoFactorAuth — shared state", () => {
 });
 
 describe("useTwoFactorAuth — loading setup data", () => {
-    it("stores the QR code SVG", async () => {
-        const auth = twoFactor();
-
-        await auth.fetchQrCode();
-
-        expect(auth.qrCodeSvg.value).toBe("<svg/>");
-        expect(http.lastCall(QR_CODE)?.headers).toMatchObject({ Accept: "application/json" });
-    });
-
-    it("stores the manual entry key", async () => {
-        const auth = twoFactor();
-
-        await auth.fetchSetupKey();
-
-        expect(auth.manualSetupKey.value).toBe("ABCD1234");
-    });
-
-    it("records an error and clears the QR code when the request fails", async () => {
-        http.status(QR_CODE, 500);
-        const auth = twoFactor();
-
-        await auth.fetchQrCode();
-
-        expect(auth.qrCodeSvg.value).toBeNull();
-        expect(auth.errors.value).toEqual(["Failed to fetch QR code"]);
-    });
-
-    it("records an error and clears the key when that request fails", async () => {
-        http.status(SECRET_KEY, 500);
-        const auth = twoFactor();
-
-        await auth.fetchSetupKey();
-
-        expect(auth.manualSetupKey.value).toBeNull();
-        expect(auth.errors.value).toEqual(["Failed to fetch a setup key"]);
-    });
-
-    it("loads both halves in one call", async () => {
+    it("loads the QR code SVG and the manual entry key in one call", async () => {
         const auth = twoFactor();
 
         await auth.fetchSetupData();
@@ -156,27 +118,40 @@ describe("useTwoFactorAuth — loading setup data", () => {
         expect(auth.qrCodeSvg.value).toBe("<svg/>");
         expect(auth.manualSetupKey.value).toBe("ABCD1234");
         expect(auth.hasSetupData.value).toBe(true);
+        expect(http.lastCall(QR_CODE)?.headers).toMatchObject({ Accept: "application/json" });
+        expect(http.lastCall(SECRET_KEY)?.headers).toMatchObject({ Accept: "application/json" });
     });
 
-    it("clears stale errors before reloading", async () => {
-        http.status(QR_CODE, 500);
-        const auth = twoFactor();
-        await auth.fetchQrCode();
-
-        http.json(QR_CODE, { svg: "<svg/>", url: "otpauth://totp/…" });
-        await auth.fetchSetupData();
-
-        expect(auth.errors.value).toEqual([]);
-    });
-
-    it("reports incomplete setup data when only one half loaded", async () => {
-        http.status(SECRET_KEY, 500);
+    it("clears both halves and says so once when either request fails", async () => {
+        http.status(SECRET_KEY, 419);
         const auth = twoFactor();
 
         await auth.fetchSetupData();
 
-        expect(auth.qrCodeSvg.value).toBe("<svg/>");
+        expect(auth.qrCodeSvg.value).toBeNull();
+        expect(auth.manualSetupKey.value).toBeNull();
         expect(auth.hasSetupData.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledOnce();
+        expect(toastRequestFailure).toHaveBeenCalledWith(419);
+    });
+
+    it("says so when no answer arrives", async () => {
+        http.reject(QR_CODE);
+        const auth = twoFactor();
+
+        await auth.fetchSetupData();
+
+        expect(auth.qrCodeSvg.value).toBeNull();
+        expect(toastRequestFailure).toHaveBeenCalledWith(0);
+    });
+
+    it("clears stale validation errors before reloading", async () => {
+        const auth = twoFactor();
+        auth.validationErrors.value = { password: "stale" };
+
+        await auth.fetchSetupData();
+
+        expect(auth.validationErrors.value).toEqual({});
     });
 });
 
@@ -189,14 +164,14 @@ describe("useTwoFactorAuth — recovery codes", () => {
         expect(auth.recoveryCodesList.value).toEqual(["code-1", "code-2"]);
     });
 
-    it("empties the list and records an error on failure", async () => {
+    it("empties the list and says so on failure", async () => {
         http.status(RECOVERY_CODES, 500);
         const auth = twoFactor();
 
         await auth.fetchRecoveryCodes();
 
         expect(auth.recoveryCodesList.value).toEqual([]);
-        expect(auth.errors.value).toEqual(["Failed to fetch recovery codes"]);
+        expect(toastRequestFailure).toHaveBeenCalledWith(500);
     });
 });
 
@@ -204,22 +179,22 @@ describe("useTwoFactorAuth — clearing state", () => {
     it("clears the setup data and any errors", async () => {
         const auth = twoFactor();
         await auth.fetchSetupData();
-        auth.errors.value.push("stale");
+        auth.validationErrors.value = { password: "stale" };
 
         auth.clearSetupData();
 
         expect(auth.qrCodeSvg.value).toBeNull();
         expect(auth.manualSetupKey.value).toBeNull();
-        expect(auth.errors.value).toEqual([]);
+        expect(auth.validationErrors.value).toEqual({});
     });
 
     it("clears errors on their own", () => {
         const auth = twoFactor();
-        auth.errors.value.push("stale");
+        auth.validationErrors.value = { password: "stale" };
 
         auth.clearErrors();
 
-        expect(auth.errors.value).toEqual([]);
+        expect(auth.validationErrors.value).toEqual({});
     });
 
     it("wipes everything after 2FA is turned off", async () => {
@@ -262,6 +237,23 @@ describe("useTwoFactorAuth — confirmPassword", () => {
 
         await expect(auth.confirmPassword("wrong")).resolves.toBe(false);
         expect(auth.validationErrors.value).toEqual({});
+        expect(toastRequestFailure).toHaveBeenCalledWith(422);
+    });
+
+    it("reports failure, and says why, on an expired session", async () => {
+        http.status(CONFIRM_PASSWORD, 419);
+        const auth = twoFactor();
+
+        await expect(auth.confirmPassword("hunter2")).resolves.toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(419);
+    });
+
+    it("reports failure rather than rejecting when no answer arrives", async () => {
+        http.reject(CONFIRM_PASSWORD);
+        const auth = twoFactor();
+
+        await expect(auth.confirmPassword("hunter2")).resolves.toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(0);
     });
 
     it("flattens the validation errors and reports failure", async () => {
@@ -270,6 +262,20 @@ describe("useTwoFactorAuth — confirmPassword", () => {
 
         await expect(auth.confirmPassword("wrong")).resolves.toBe(false);
         expect(auth.validationErrors.value).toEqual({ password: "The password is incorrect." });
+        expect(toastRequestFailure).not.toHaveBeenCalled();
+    });
+
+    it("keeps a form's errors to the form that was submitted", async () => {
+        // Disabling 2FA and showing the recovery codes are two forms on one
+        // page, each with its own password field.
+        http.json(CONFIRM_PASSWORD, { errors: { password: ["The password is incorrect."] } }, 422);
+        const disableForm = twoFactor();
+        const recoveryForm = twoFactor();
+
+        await recoveryForm.confirmPassword("wrong");
+
+        expect(recoveryForm.validationErrors.value).toEqual({ password: "The password is incorrect." });
+        expect(disableForm.validationErrors.value).toEqual({});
     });
 
     it("accepts a bare string as well as an array", async () => {
@@ -502,16 +508,26 @@ describe("useTwoFactorAuth — handleRegenerateRecoveryCodes", () => {
         await auth.handleRegenerateRecoveryCodes("hunter2");
 
         expect(http.callsTo(CONFIRM_PASSWORD)).toHaveLength(0);
-        expect(auth.errors.value).toEqual(["Failed to regenerate recovery codes"]);
+        expect(toastRequestFailure).toHaveBeenCalledWith(423);
     });
 
-    it("records an error on any other failure", async () => {
+    it("says so on any other failure", async () => {
         http.status(RECOVERY_CODES, 500);
         const auth = twoFactor();
 
         await auth.handleRegenerateRecoveryCodes("hunter2");
 
-        expect(auth.errors.value).toEqual(["Failed to regenerate recovery codes"]);
+        expect(toastRequestFailure).toHaveBeenCalledWith(500);
+        expect(auth.processing.value).toBe(false);
+    });
+
+    it("re-enables the form when no answer arrives", async () => {
+        http.reject(RECOVERY_CODES);
+        const auth = twoFactor();
+
+        await auth.handleRegenerateRecoveryCodes("hunter2");
+
+        expect(toastRequestFailure).toHaveBeenCalledWith(0);
         expect(auth.processing.value).toBe(false);
     });
 });

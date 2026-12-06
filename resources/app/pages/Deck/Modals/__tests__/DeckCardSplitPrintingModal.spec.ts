@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
+import { useToast } from "Composables/useToast.ts";
 import DeckCardSplitPrintingModal from "../DeckCardSplitPrintingModal.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
@@ -68,6 +69,14 @@ const assigned = (): number[] =>
 
 const stepper = (index: number, direction: "increment" | "decrement"): HTMLButtonElement =>
     rows()[index].querySelector(`[aria-label="pages.deck.card_quantity.${direction}"]`) as HTMLButtonElement;
+
+/** Messages of the toasts on screen; the toast list is module state, so emptied after reading. */
+const toastMessages = (): string[] => {
+    const { activeToasts, removeToast } = useToast();
+    const messages = activeToasts.value.map(toast => toast.message);
+    [...activeToasts.value].forEach(toast => removeToast(toast.id));
+    return messages;
+};
 
 const submitButton = (): HTMLButtonElement | null => document.querySelector(".modal-dialog__footer button");
 
@@ -349,8 +358,8 @@ describe("DeckCardSplitPrintingModal — submitting", () => {
         expect(document.querySelector(".split-printing__overlay")).not.toBeNull();
     });
 
-    it("stays open when the server refuses", async () => {
-        http.status(SPLIT_URL, 422);
+    it("stays open, and says why, when the server refuses", async () => {
+        http.json(SPLIT_URL, { message: "The copies no longer add up.", errors: {} }, 422);
         const wrapper = await render(4);
         await splitOneOff();
 
@@ -359,5 +368,19 @@ describe("DeckCardSplitPrintingModal — submitting", () => {
         expect(routerMock.reload).not.toHaveBeenCalled();
         expect(wrapper.emitted("close")).toBeUndefined();
         expect(submitButton()?.disabled).toBe(false);
+        expect(toastMessages()).toEqual(["The copies no longer add up."]);
+    });
+
+    it("can be sent again when no answer arrives", async () => {
+        http.reject(SPLIT_URL);
+        const wrapper = await render(4);
+        await splitOneOff();
+
+        await press(submitButton() as HTMLButtonElement);
+
+        expect(wrapper.emitted("close")).toBeUndefined();
+        expect(submitButton()?.disabled).toBe(false);
+        expect(document.querySelector(".split-printing__overlay")).toBeNull();
+        expect(toastMessages()).toEqual(["toast.request.failed"]);
     });
 });

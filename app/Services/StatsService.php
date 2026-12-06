@@ -372,8 +372,10 @@ class StatsService
      * row arbitrary and the welcome / collection pages disagreed.
      *
      * Proxies are excluded because their unit price short-circuits to
-     * 0. Alphabetical name tiebreaker keeps the result deterministic
-     * when multiple oracles share the same top price.
+     * 0. An unpriced card counts 0 (`COALESCE`): Postgres sorts NULL
+     * first in a descending order, which would put an unpriced card on
+     * top and hide the tile. Alphabetical name tiebreaker keeps the
+     * result deterministic when multiple oracles share the same top price.
      *
      * Returns null when nobody (in scope) owns a positively-priced
      * card.
@@ -382,7 +384,7 @@ class StatsService
      */
     private static function mostValuableCard(Currency $currency, ?string $userId): ?array
     {
-        $unitPriceSql = ContainerService::unitPriceSql($currency);
+        $unitPriceSql = 'COALESCE('.ContainerService::unitPriceSql($currency).', 0)';
 
         $query = CardStack::query()
             ->join('default_cards', 'card_stacks.default_card_id', '=', 'default_cards.id')

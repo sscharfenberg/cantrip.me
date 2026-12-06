@@ -107,7 +107,14 @@ class DbBackup extends Command
     }
 
     /**
-     * Run `pg_dump` and write to $outFile. Returns true on success.
+     * Run `pg_dump` into $outFile. Returns true on success.
+     *
+     * The dump is written to a hidden `.part` file beside it and renamed
+     * into place once complete, so a failed run — a second one on the same
+     * day included — never costs the dump already there, and a cut-short
+     * file never carries a dump's name. The `.part` file is created 0640
+     * before pg_dump writes into it, so the data is never readable by
+     * others, not even while it is being written.
      *
      * @param  array<string, mixed>  $connection
      */
@@ -119,14 +126,20 @@ class DbBackup extends Command
 
             return false;
         }
+        $partFile = dirname($outFile).'/.'.basename($outFile).'.part';
 
         try {
+            if (! touch($partFile) || ! chmod($partFile, 0640)) {
+                $log->error("DbBackup: could not create {$partFile}");
+
+                return false;
+            }
             $cmd = [
                 'pg_dump',
                 '--format=custom',
                 '--no-password',
                 ...PostgresCredentials::connectionArguments($connection),
-                '--file='.$outFile,
+                '--file='.$partFile,
             ];
 
             $log->debug('DbBackup: running pg_dump for database '.$connection['database']);
@@ -141,14 +154,14 @@ class DbBackup extends Command
                     $result->exitCode(),
                     trim($result->errorOutput() ?: $result->output())
                 ));
-                @unlink($outFile);
 
                 return false;
             }
+            if (! rename($partFile, $outFile)) {
+                $log->error("DbBackup: could not move the finished dump to {$outFile}");
 
-            // Tighten the dump's permissions — contains potentially
-            // sensitive data, no world read.
-            @chmod($outFile, 0640);
+                return false;
+            }
 
             $bytes = (int) (@filesize($outFile) ?: 0);
             $log->info('DbBackup: wrote '.$this->formatService->formatBytes($bytes).' to '.basename($outFile));
@@ -156,6 +169,7 @@ class DbBackup extends Command
             return true;
         } finally {
             @unlink($passFile);
+            @unlink($partFile);
         }
     }
 

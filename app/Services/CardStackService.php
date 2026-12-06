@@ -139,7 +139,9 @@ class CardStackService
      * Update a card stack's editable attributes.
      *
      * Ownership is checked at the controller boundary by
-     * {@see UpdateCardStackRequest::authorize}.
+     * {@see UpdateCardStackRequest::authorize}. A request without
+     * `container_id` leaves the stack where it is — the request's claimed-
+     * stack lock checks the field only when it is sent.
      *
      * @param  array{amount: int, language: string, condition?: string|null, finish: string, container_id?: string|null, proxy?: bool}  $data
      */
@@ -150,7 +152,7 @@ class CardStackService
             'language' => $data['language'],
             'condition' => $data['condition'] ?? null,
             'finish' => Finish::fromLabel($data['finish']),
-            'container_id' => $data['container_id'] ?? null,
+            'container_id' => array_key_exists('container_id', $data) ? ($data['container_id'] ?: null) : $cardStack->container_id,
             'proxy' => (bool) ($data['proxy'] ?? false),
         ]);
     }

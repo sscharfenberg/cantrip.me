@@ -28,7 +28,7 @@ function toggle(): void {
     <div class="popover">
         <button
             :popovertarget="props.reference"
-            :aria-label="ariaLabel || `Menu öffnen`"
+            :aria-label="ariaLabel || $t('components.popover.open')"
             class="popover-button"
             :class="classString"
             @click.stop.prevent="toggle"

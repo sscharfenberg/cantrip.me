@@ -41,8 +41,8 @@ const badgeType = computed<"info" | "success" | "warning">(() => {
 const iconName = computed<string>(() => (props.state === "built" ? "finished" : props.state));
 /**
  * Tooltip: the plain "Deck is X" line, plus — when `explain` is set —
- * what the per-card badges of that state mean. HTML tooltip; FloatingVue
- * is configured with `html: true` in main.ts.
+ * what the per-card badges of that state mean. HTML tooltip (opted in
+ * with `html: true`).
  */
 const tooltip = computed<string>(() => {
     const lines = [`${t("pages.deck.state_is")} ${t(`enums.deck_state.${props.state}`)}`];
@@ -86,7 +86,7 @@ function onSelect(target: string): void {
         <button
             type="button"
             :popovertarget="popoverId"
-            v-tooltip="tooltip"
+            v-tooltip="{ content: tooltip, html: true }"
             class="badge deck-state deck-state-picker__trigger"
             :class="badgeType"
             :disabled="processing"
@@ -118,7 +118,7 @@ function onSelect(target: string): void {
             </ul>
         </dialog>
     </div>
-    <badge v-else v-tooltip="tooltip" class="deck-state" :type="badgeType">
+    <badge v-else v-tooltip="{ content: tooltip, html: true }" class="deck-state" :type="badgeType">
         <icon :name="iconName" :size="1" />
         <span>{{ t(`enums.deck_state.${state}`) }}</span>
     </badge>

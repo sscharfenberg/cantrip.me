@@ -166,7 +166,12 @@
     "toast": {
         "close": "Close notification",
         "region": "Notifications",
-        "maintenance": "The site is currently under maintenance. Please try again in a moment."
+        "maintenance": "The site is currently under maintenance. Please try again in a moment.",
+        "request": {
+            "session_expired": "Your session has expired. Please reload the page and try again.",
+            "too_many_attempts": "Too many attempts. Please wait a minute and try again.",
+            "failed": "The request failed. Please try again in a moment."
+        }
     },
     "pages": {
         "welcome": {
@@ -362,6 +367,7 @@
                 "headline": "Update Profile",
                 "link": "Profile",
                 "intro": "You can change your E-Mail address and/or your username. If you update either, you will be logged out and need to login with the new data. If you update the E-Mail address, you will need to verify it by clicking on the link that we send you.",
+                "email_needs_password": "Changing your e-mail address takes your current password.",
                 "type": {
                     "email": "Change E-Mail address",
                     "name": "Change username"
@@ -707,7 +713,8 @@
                 "question": "Are you sure you want to delete all cards from this container? This action can not be undone.",
                 "aff": "Yes, delete",
                 "neg": "No, cancel"
-            }
+            },
+            "actions_for": "Actions for {name}"
         },
         "new_container": {
             "title": "Create new container",
@@ -1411,7 +1418,8 @@
                 "submit": "Search",
                 "no_results": "No cards match your search.",
                 "added": "{name} added to {zone}.",
-                "companion_warning": "Adding this card would break your companion's deckbuilding restriction."
+                "companion_warning": "Adding this card would break your companion's deckbuilding restriction.",
+                "add_card": "Add {name}"
             },
             "quick_add": {
                 "label": "Quick add",
@@ -1495,7 +1503,8 @@
                     "language_all": "{language}",
                     "language_some": "{count} of {total} in {language}"
                 }
-            }
+            },
+            "actions_for": "Actions for {name}"
         },
         "create_deck": {
             "title": "Create deck",
@@ -1624,7 +1633,8 @@
             "signature_spell": "Signature Spell",
             "claimed": "Claimed",
             "claimed_by_deck": "Claimed by deck"
-        }
+        },
+        "valid": "This field is valid."
     },
     "state": {
         "disabled": "Disabled",
@@ -1700,7 +1710,8 @@
             "no_results": "No results found.",
             "mass_actions": {
                 "move": "Move",
-                "delete": "Delete"
+                "delete": "Delete",
+                "label": "Actions for the selected cards"
             }
         },
         "card_stack_filters": {
@@ -1744,7 +1755,8 @@
         },
         "password": {
             "show": "Show",
-            "hide": "Hide"
+            "hide": "Hide",
+            "strength": "Password strength"
         },
         "file_upload": {
             "choose": "Choose file",
@@ -1757,7 +1769,8 @@
         "card_face_image": {
             "owned_title": "In your collection:",
             "owned_finish": "{count}× {finish}",
-            "owned_proxy": "{count}× Proxy"
+            "owned_proxy": "{count}× Proxy",
+            "flip": "Show the other face"
         },
         "card_preview": {
             "title": "Card Details",
@@ -1856,6 +1869,9 @@
         },
         "rulings": {
             "title": "Rulings"
+        },
+        "popover": {
+            "open": "Open menu"
         }
     }
 }

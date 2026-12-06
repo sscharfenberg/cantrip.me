@@ -9,10 +9,9 @@ use App\Models\Container;
 use App\Services\CardStackService;
 use App\Services\ContainerService;
 use App\Services\CsvImportService;
+use App\Services\TempUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -61,7 +60,7 @@ class ImportController extends Controller
     {
         $request->validate([
             'source' => ['required', Rule::enum(ImportSource::class)],
-            'container' => ['nullable', Rule::exists(Container::class, 'id')],
+            'container' => ['nullable', 'uuid', Rule::exists(Container::class, 'id')],
             'filename' => ['required', 'string', 'regex:/^[a-f0-9\-]{36}\.csv$/'],
         ]);
 
@@ -69,18 +68,12 @@ class ImportController extends Controller
             CardStackService::resolveOwnedContainer($request->user(), $request->container);
         }
 
-        if (! Storage::disk('tmp')->exists($request->filename)) {
-            throw ValidationException::withMessages([
-                'filename' => [__('validation.custom.file.not_found')],
-            ]);
-        }
-
-        $results = CsvImportService::import(
+        $results = TempUploads::import($request, $request->filename, fn (string $claimed): array => CsvImportService::import(
             $request->user(),
-            $request->filename,
+            $claimed,
             ImportSource::from($request->source),
             $request->container ?: null,
-        );
+        ));
 
         $containers = Container::query()
             ->where('user_id', $request->user()->id)
@@ -102,8 +95,9 @@ class ImportController extends Controller
      *
      * Validates file size against config('cantrip.csv_upload.max_bytes'), checks for
      * binary content (null bytes), and verifies the file is parseable as CSV with
-     * a consistent column count. Stores the file on the `tmp` disk and returns the
-     * generated filename so the client can reference it on form submit.
+     * a consistent column count. Stores the file on the `tmp` disk for this session
+     * ({@see TempUploads}) and returns the generated filename so the client can
+     * reference it on form submit.
      */
     public function upload(Request $request): JsonResponse
     {
@@ -147,10 +141,7 @@ class ImportController extends Controller
         }
 
         // Store the (possibly re-encoded) content on the tmp disk.
-        $filename = Str::uuid().'.csv';
-        Storage::disk('tmp')->put($filename, $content);
-
-        return response()->json(['filename' => $filename]);
+        return response()->json(['filename' => TempUploads::store($request, $content)]);
     }
 
     /**

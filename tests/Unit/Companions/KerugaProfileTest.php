@@ -34,4 +34,20 @@ class KerugaProfileTest extends TestCase
 
         $this->assertSame(['card_ids' => [$offending->id]], (new KerugaProfile)->validate($deck));
     }
+
+    #[Test]
+    public function a_spell_land_mdfc_is_judged_as_its_spell(): void
+    {
+        $mdfc = $this->makeOracleCard(
+            'Spikefield Hazard // Spikefield Cave', 1.0, 'Instant // Land',
+            faces: [
+                ['type_line' => 'Instant', 'mana_cost' => '{R}'],
+                ['type_line' => 'Land'],
+            ],
+            layout: 'modal_dfc',
+        );
+        $row = $this->makeDeckCard($mdfc);
+
+        $this->assertSame(['card_ids' => [$row->id]], (new KerugaProfile)->validate($this->makeDeck([$row])));
+    }
 }

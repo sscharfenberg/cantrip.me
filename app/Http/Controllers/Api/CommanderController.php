@@ -58,7 +58,7 @@ class CommanderController extends Controller
             || $filters['doctors_companion']
             || $filters['partner_type'];
 
-        $parsed = CardSearchParser::parse(trim($request->query('q', '')));
+        $parsed = CardSearchParser::parseQuery($request->query('q'));
 
         // Allow empty query when a small-pool companion filter narrows the results.
         if (! $parsed && ! $hasCompanionFilter) {
@@ -102,18 +102,25 @@ class CommanderController extends Controller
             return response()->json([]);
         }
 
-        $parsed = CardSearchParser::parse(trim($request->query('q', '')));
+        $parsed = CardSearchParser::parseQuery($request->query('q'));
 
         if (! $parsed) {
             return response()->json([]);
         }
+
+        // The oathbreaker's colour identity. Sent empty for a colourless one,
+        // which the empty-string middleware turns into null — still a filter
+        // (colourless spells only), unlike a request without `ci` at all.
+        $colorIdentity = $request->has('ci')
+            ? preg_replace('/[^WUBRG]/', '', strtoupper(is_string($request->query('ci')) ? $request->query('ci') : ''))
+            : null;
 
         return response()->json(
             CommandZoneService::searchOathbreaker(
                 $format,
                 $parsed,
                 $type,
-                $request->query('ci'),
+                $colorIdentity,
                 $request->boolean('rule0'),
                 $request->query('exclude'),
             )

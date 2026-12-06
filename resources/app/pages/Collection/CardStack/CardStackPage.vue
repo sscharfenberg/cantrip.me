@@ -226,9 +226,8 @@ function clearSetFilter(): void {
 /**
  * Global Enter-to-submit shortcut.
  *
- * The page has no textareas (where Enter means newline) and no other
- * legitimate Enter semantics — so a plain Enter anywhere on the page
- * fires a submit. Preference order:
+ * A plain Enter in the form's fields, or with nothing focused, fires a
+ * submit. Preference order:
  *   1. `add_more` (add mode — keeps the user on the form for rapid entry)
  *   2. `back` (add mode "Save" button, or the edit-mode submit which
  *      carries the same `redirect=back` marker for selector parity)
@@ -239,11 +238,17 @@ function clearSetFilter(): void {
  *   - a child handler already called event.preventDefault() (e.g. an
  *     autocomplete that uses Enter to commit a selection — we shouldn't
  *     submit on top of that)
+ *   - focus is on something Enter already means something for — a button
+ *     or link (Enter activates it), a select, a listbox option or menu
+ *     item, a textarea — or inside a dialog, whose form is not this one
  */
+const OWN_ENTER =
+    'button, a[href], select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="option"], [role="menuitem"], [role="switch"], [role="tab"], dialog, [role="dialog"]';
 function onGlobalEnter(event: KeyboardEvent): void {
     if (event.key !== "Enter") return;
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (event.defaultPrevented) return;
+    if (event.target instanceof Element && event.target.closest(OWN_ENTER)) return;
     const target =
         document.querySelector<HTMLButtonElement>('button[name="redirect"][value="add_more"]:not([disabled])') ??
         document.querySelector<HTMLButtonElement>('button[name="redirect"][value="back"]:not([disabled])');

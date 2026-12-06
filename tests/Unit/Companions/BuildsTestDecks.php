@@ -21,7 +21,8 @@ trait BuildsTestDecks
 {
     /**
      * Build an OracleCard with a single face. Pass `faces` for multi-faced
-     * cards as `[['type_line' => ..., 'mana_cost' => ..., 'oracle_text' => ...], ...]`.
+     * cards as `[['type_line' => ..., 'mana_cost' => ..., 'oracle_text' => ...], ...]`
+     * and their Scryfall `layout` (`split`, `modal_dfc`, …).
      *
      * @param  array<int, array{type_line?: string, mana_cost?: string, oracle_text?: string}>|null  $faces
      */
@@ -32,11 +33,13 @@ trait BuildsTestDecks
         string $manaCost = '',
         string $oracleText = '',
         ?array $faces = null,
+        string $layout = 'normal',
     ): OracleCard {
         $card = new OracleCard;
         $card->id = (string) Str::uuid();
         $card->name = $name;
         $card->cmc = $cmc;
+        $card->layout = $layout;
 
         if ($faces === null) {
             $faces = [[

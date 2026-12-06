@@ -96,14 +96,25 @@ export function useCardSearch<T>(endpoint: string, setCode?: Ref<string>) {
     }
 
     /**
+     * Empty the results and abort the request still in flight, so the answer
+     * to a query the user has since cleared never lands.
+     */
+    function clearResults(): void {
+        abortController?.abort();
+        abortController = null;
+        processing.value = false;
+        results.value = [];
+        totalResults.value = 0;
+    }
+
+    /**
      * Fetch matching cards from the API and populate results.
      * Clears results if the effective query is empty.
      */
     async function searchCards(rawQuery: string) {
         const query = buildQuery(rawQuery);
         if (!query) {
-            results.value = [];
-            totalResults.value = 0;
+            clearResults();
             return;
         }
         lastFiredQuery.value = rawQuery.trim();
@@ -146,9 +157,7 @@ export function useCardSearch<T>(endpoint: string, setCode?: Ref<string>) {
         if (debounceTimer) clearTimeout(debounceTimer);
         const query = buildQuery(searchQuery.value);
         if (!query) {
-            processing.value = false;
-            results.value = [];
-            totalResults.value = 0;
+            clearResults();
             return;
         }
         processing.value = true;

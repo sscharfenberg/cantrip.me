@@ -35,29 +35,47 @@ class UpdateDeckCardCategoryRequest extends FormRequest
      * hides the "Move to Group" action for them, so reaching this path
      * with a non-null `category_id` while the resulting zone is `side`
      * means the request was tampered with. Plain 422 is enough; no
-     * end-user-facing message is needed.
+     * end-user-facing message is needed. The same goes for a category of
+     * another deck, and for a zone outside main/side/maybe or a card of the
+     * command zone or the companion slot: those move through their own
+     * endpoints, which keep `role` and zone together.
      *
      * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
+        $deck = $this->route('deck');
+        $deckCard = $this->route('deckCard');
+
         return [
             'category_id' => [
                 'nullable',
                 'uuid',
-                'exists:deck_categories,id',
-                function (string $attribute, mixed $value, Closure $fail): void {
+                Rule::exists('deck_categories', 'id')->where('deck_id', $deck instanceof Deck ? $deck->id : null),
+                function (string $attribute, mixed $value, Closure $fail) use ($deckCard): void {
                     if ($value === null) {
                         return;
                     }
-                    $deckCard = $this->route('deckCard');
+                    if ($deckCard instanceof DeckCard && $deckCard->role !== null) {
+                        $fail('Command-zone and companion cards cannot join a custom group.');
+
+                        return;
+                    }
                     $effectiveZone = $this->input('zone', $deckCard?->zone->value);
                     if ($effectiveZone === DeckZone::Side->value) {
                         $fail('Sideboard cards cannot be assigned to a custom group.');
                     }
                 },
             ],
-            'zone' => ['sometimes', Rule::enum(DeckZone::class)],
+            'zone' => [
+                'sometimes',
+                Rule::in([DeckZone::Main->value, DeckZone::Side->value, DeckZone::Maybe->value]),
+                function (string $attribute, mixed $value, Closure $fail) use ($deckCard): void {
+                    if ($deckCard instanceof DeckCard && $deckCard->role !== null) {
+                        $fail('Command-zone and companion cards move through their own endpoints.');
+                    }
+                },
+            ],
         ];
     }
 }

@@ -193,6 +193,20 @@ class DeckWorthServiceTest extends TestCase
     }
 
     #[Test]
+    public function a_visitor_and_an_owner_with_the_master_switch_off_see_the_plans_worth(): void
+    {
+        $owner = User::factory()->create(['currency' => 'eur', 'collection_integration_enabled' => true]);
+        [$deck, $card] = $this->deckWith($owner, 1);
+        $card->cardStacks()->attach($this->stackFor($owner, $card, 1, Finish::Foil)->id);
+        $visitor = User::factory()->create(['currency' => 'eur']);
+
+        $this->assertSame(1.0, DeckWorthService::totalForDeck($visitor, $deck));
+        $this->assertSame(1.0, DeckWorthService::totalForDeck(null, $deck));
+        $owner->update(['collection_integration_enabled' => false]);
+        $this->assertSame(1.0, DeckWorthService::totalForDeck($owner, $deck));
+    }
+
+    #[Test]
     public function a_partly_claimed_card_prices_each_copy_by_its_owner(): void
     {
         $user = User::factory()->create(['currency' => 'eur']);

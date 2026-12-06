@@ -115,7 +115,18 @@ class ScryfallImageServiceTest extends TestCase
             'png' => [self::BASE.'/png/front/a/b/x.png', 'png'],
             'upper case' => [self::BASE.'/png/front/a/b/x.PNG', 'png'],
             'none' => [self::BASE.'/display/front/a/b/x', 'jpg'],
+            'jpeg spelled out' => [self::BASE.'/large/front/a/b/x.jpeg?1', 'jpg'],
+            'not an image extension' => [self::BASE.'/large/front/a/b/x.html?1', 'jpg'],
+            'svg' => [self::BASE.'/large/front/a/b/x.svg?1', 'jpg'],
         ];
+    }
+
+    #[Test]
+    public function only_a_numeric_query_is_a_timestamp(): void
+    {
+        $this->assertSame('1789644446', $this->service->parseTimestamp(self::BASE.'/large/front/a/b/x.jpg?1789644446'));
+        $this->assertNull($this->service->parseTimestamp(self::BASE.'/large/front/a/b/x.jpg'));
+        $this->assertNull($this->service->parseTimestamp(self::BASE.'/large/front/a/b/x.jpg?1/../../x'));
     }
 
     #[Test]

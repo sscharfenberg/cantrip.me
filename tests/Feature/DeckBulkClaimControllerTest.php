@@ -354,6 +354,29 @@ class DeckBulkClaimControllerTest extends TestCase
     }
 
     #[Test]
+    public function bulk_claim_page_excludes_stacks_in_another_decks_container_of_any_type(): void
+    {
+        $user = User::factory()->create();
+        $thisDeck = $this->makeDeck($user);
+        $otherDeck = $this->makeDeck($user);
+        $binder = Container::create([
+            'user_id' => $user->id,
+            'name' => 'Binder used as a deckbox',
+            'type' => 'binder',
+            'sort_order' => 1,
+        ]);
+        $otherDeck->update(['container_id' => $binder->id]);
+        $oracle = $this->makeOracleCard();
+        $default = $this->makeDefaultCard($oracle);
+        $this->makeDeckCard($thisDeck, $oracle, $default);
+        $this->makeCardStack($user, $default, $binder);
+
+        $this->actingAs($user)->get("/decks/{$thisDeck->id}/bulk-claim")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('cards.0.section', 'missing'));
+    }
+
+    #[Test]
     public function set_state_endpoint_flips_state_for_owner(): void
     {
         $user = User::factory()->create();

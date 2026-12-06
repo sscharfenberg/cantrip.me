@@ -179,7 +179,9 @@ class CardStackClaimService
      * another deck keeps that claim.
      *
      * In the same transaction the freed stacks can move (`$moveTo`: a
-     * container id, null for unsorted, false to stay where they are), and
+     * container id, null for unsorted, false to stay where they are) — those
+     * no other deck still claims, since a claimed stack stays where its
+     * deck has it — and
      * the card can leave the deck (`$removeFromDeck`), the deck's colours
      * and hero image refreshed as deleting a card on the deck page does.
      *
@@ -191,7 +193,10 @@ class CardStackClaimService
             $stackIds = $deckCard->cardStacks()->pluck('card_stacks.id')->all();
             $deckCard->cardStacks()->detach();
             if ($moveTo !== false && $stackIds !== []) {
-                CardStack::query()->whereIn('id', $stackIds)->update(['container_id' => $moveTo]);
+                CardStack::query()
+                    ->whereIn('id', $stackIds)
+                    ->whereDoesntHave('deckCards')
+                    ->update(['container_id' => $moveTo]);
             }
             if ($removeFromDeck) {
                 $deck = $deckCard->deck;
@@ -238,9 +243,10 @@ class CardStackClaimService
      * Before copies leave a deck: the claimed copies they free
      * ({@see copiesToRelease}) may lie in the deck's deckbox, and then have
      * to go somewhere else. Until the request names the place (`$moveTo` is
-     * not false), this says how many copies go, of which cards and from
-     * which container, so the page can ask; null means go ahead. Freed
-     * copies lying elsewhere stay where they are without asking.
+     * not false), this says how many of the deckbox's copies go, of which
+     * cards and from which container, so the page can ask; null means go
+     * ahead. Freed copies lying elsewhere stay where they are without asking
+     * and are not counted.
      *
      * While the collection master switch is off, claims are invisible, so
      * nothing is asked — the claims are still freed and the copies stay put.
@@ -256,20 +262,19 @@ class CardStackClaimService
 
         $count = 0;
         $names = [];
-        $fromDeckbox = false;
         foreach ($leaving as [$deckCard, $quantity]) {
-            $release = self::copiesToRelease($deckCard, $quantity);
-            if ($release === []) {
+            $fromDeckbox = array_filter(
+                self::copiesToRelease($deckCard, $quantity),
+                fn (array $release): bool => $release['stack']->container_id === $deck->container_id,
+            );
+            if ($fromDeckbox === []) {
                 continue;
             }
-            $count += array_sum(array_column($release, 'amount'));
+            $count += array_sum(array_column($fromDeckbox, 'amount'));
             $names[] = $deckCard->oracleCard?->name;
-            foreach ($release as ['stack' => $stack]) {
-                $fromDeckbox = $fromDeckbox || $stack->container_id === $deck->container_id;
-            }
         }
 
-        return $fromDeckbox
+        return $count > 0
             ? ['count' => $count, 'container_id' => $deck->container_id, 'name' => implode(' & ', array_filter($names))]
             : null;
     }
@@ -282,16 +287,19 @@ class CardStackClaimService
      * keep only the claims other deck cards had on the stack, so no other
      * deck loses a card.
      *
-     * Freed stacks no deck claims any more can move (`$moveTo`: a container
-     * id, null for unsorted, false to stay where they are), and then fold
-     * into an unclaimed twin where they land, so a forest put back in the
-     * land binder counts there as one more, not as a stack of its own.
+     * Freed stacks no deck claims any more that lie in the deck's deckbox can
+     * move (`$moveTo`: a container id, null for unsorted, false to stay where
+     * they are) — the answer to {@see freedCopiesNeedingAPlace}, which asks
+     * about those only; freed copies elsewhere stay put. Every freed stack
+     * then folds into an unclaimed twin where it lies, so a forest put back
+     * in the land binder counts there as one more, not as a stack of its own.
      *
      * @return int The number of copies freed.
      */
     public static function releaseClaimedCopies(DeckCard $deckCard, int $quantity, string|false|null $moveTo): int
     {
         return DB::transaction(function () use ($deckCard, $quantity, $moveTo): int {
+            $deckboxId = $moveTo === false ? null : Deck::query()->whereKey($deckCard->deck_id)->value('container_id');
             $freedCopies = 0;
             foreach (self::copiesToRelease($deckCard, $quantity) as ['stack' => $stack, 'amount' => $amount]) {
                 $freed = $stack;
@@ -308,7 +316,7 @@ class CardStackClaimService
                 if ($freed->isClaimed()) {
                     continue;
                 }
-                if ($moveTo !== false) {
+                if ($moveTo !== false && $deckboxId !== null && $freed->container_id === $deckboxId) {
                     $freed->update(['container_id' => $moveTo]);
                 }
                 DeckCardCopiesService::foldIntoTwinStack($freed);

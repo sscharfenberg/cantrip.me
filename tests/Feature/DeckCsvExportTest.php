@@ -195,6 +195,25 @@ class DeckCsvExportTest extends TestCase
     }
 
     #[Test]
+    public function a_category_that_reads_as_a_formula_is_written_as_text(): void
+    {
+        $owner = $this->makeUser();
+        $deck = $this->makeDeck($owner, ContainerVisibility::Public);
+        $cat = DeckCategory::create([
+            'deck_id' => $deck->id,
+            'name' => '=HYPERLINK("https://evil.example","prices")',
+        ]);
+
+        $oracle = $this->makeOracleCard('Cultivate');
+        $printing = $this->makeDefaultCard($oracle, 'm21', '177');
+        $deckCard = $this->makeDeckCard($deck, $oracle, $printing, 1);
+        $deckCard->update(['category_id' => $cat->id]);
+
+        $rows = $this->exportRows($owner, $deck);
+        $this->assertSame('\'=HYPERLINK("https://evil.example","prices")', $rows[1][8]);
+    }
+
+    #[Test]
     public function private_deck_returns_404_for_non_owner(): void
     {
         $owner = $this->makeUser();

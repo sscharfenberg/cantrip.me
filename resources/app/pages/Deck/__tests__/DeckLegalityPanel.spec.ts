@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
+import { makeCommander, makeCompanion } from "@/test/factories/deckCard.ts";
 import { setTestMessages } from "@/test/i18n.ts";
 import type { DeckViolation } from "Types/deckPage.ts";
 import DeckLegalityPanel from "../DeckLegalityPanel.vue";
@@ -69,5 +70,31 @@ describe("DeckLegalityPanel — oversized zones", () => {
         ]).findAll(".legality-panel__hint");
 
         expect(hints.map(h => h.text())).toEqual(["Streiche 10 Karten.", "Streiche 3 Sideboard-Karten."]);
+    });
+});
+
+describe("DeckLegalityPanel — card names", () => {
+    /** A new commander can leave the companion outside the identity; the panel has to name it. */
+    it("names a companion that breaks the colour identity", () => {
+        const companion = makeCompanion({ deck_card_id: "companion-row", name: "Lurrus of the Dream-Den" });
+        const wrapper = mount(DeckLegalityPanel, {
+            props: { violations: [{ type: "color_identity", card_ids: ["companion-row"] }], cards: [], companion }
+        });
+
+        expect(wrapper.find(".legality-panel__names").text()).toBe("Lurrus of the Dream-Den");
+    });
+});
+
+describe("DeckLegalityPanel — commander names", () => {
+    it("names a commander that breaks the companion's condition", () => {
+        const wrapper = mount(DeckLegalityPanel, {
+            props: {
+                violations: [{ type: "color_identity", card_ids: ["commander-row"] }],
+                cards: [],
+                commanders: [makeCommander({ deck_card_id: "commander-row", name: "Isshin, Two Heavens as One" })]
+            }
+        });
+
+        expect(wrapper.find(".legality-panel__names").text()).toBe("Isshin, Two Heavens as One");
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Formats;
 
 use App\Enums\CardFormat;
+use App\Enums\CardLegality;
 use App\Formats\Capabilities\AddCopyFailure;
 use App\Formats\Capabilities\AddCopyResult;
 use App\Formats\Capabilities\CompanionPlacement;
@@ -127,6 +128,41 @@ abstract class FormatProfile
     }
 
     /**
+     * What Scryfall's `restricted` legality means in this format. Vintage's
+     * meaning is the default: one copy at most. Duel Commander uses it for
+     * cards banned as commander but legal in the 99.
+     */
+    public function restrictedMeansBannedAsCommander(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The limit a card sets for itself here, replacing {@see maxCopies()}:
+     * its own "up to seven cards named Seven Dwarves", or one copy of a card
+     * restricted in this format — unless restricted means banned as commander
+     * here. Null when the format's limit applies. {@see canAddCopy()} enforces
+     * the same limits; this is what the deck page's −/+ and Quick Add read.
+     *
+     * @param  CardLegality|null  $legality  the card's legality in this format
+     */
+    public function ownCopyLimit(OracleCard $card, ?CardLegality $legality): ?int
+    {
+        return $card->namedCopyLimit()
+            ?? ($legality === CardLegality::Restricted && ! $this->restrictedMeansBannedAsCommander() ? 1 : null);
+    }
+
+    /**
+     * Whether a legendary planeswalker may be the commander, besides the
+     * legendary creatures and "can be your commander" cards every commander
+     * format accepts.
+     */
+    public function planeswalkersCanCommand(): bool
+    {
+        return false;
+    }
+
+    /**
      * Pool overlay hook. Return false for cards that are legal per the pivot but
      * should still be excluded (house bans, Canadian Highlander points, etc.).
      *
@@ -148,8 +184,13 @@ abstract class FormatProfile
      * down from there, so {@see maxDeckSize()} never refuses an add — an
      * oversized deck is reported by DeckValidator's `deck_size_max` violation
      * instead, which the legality panel turns into a "cut N cards" hint.
+     *
+     * `$legality` is the card's legality in this format, when the caller has
+     * it: a restricted card (Vintage) is limited to one copy. A card naming
+     * its own limit ("up to seven cards named …") is held to that instead of
+     * the format's, singleton included.
      */
-    public function canAddCopy(OracleCard $card, int $currentCopies): AddCopyResult
+    public function canAddCopy(OracleCard $card, int $currentCopies, ?CardLegality $legality = null): AddCopyResult
     {
         if (! $this->isInPool($card)) {
             return AddCopyResult::denied(AddCopyFailure::NotInPool);
@@ -163,8 +204,19 @@ abstract class FormatProfile
             return AddCopyResult::allowed();
         }
 
+        $namedLimit = $card->namedCopyLimit();
+        if ($namedLimit !== null) {
+            return $currentCopies >= $namedLimit
+                ? AddCopyResult::denied(AddCopyFailure::ExceedsMaxCopies)
+                : AddCopyResult::allowed();
+        }
+
         if ($this->maxCopies() === 1 && $currentCopies >= 1) {
             return AddCopyResult::denied(AddCopyFailure::ViolatesSingleton);
+        }
+
+        if ($legality === CardLegality::Restricted && ! $this->restrictedMeansBannedAsCommander() && $currentCopies >= 1) {
+            return AddCopyResult::denied(AddCopyFailure::ExceedsMaxCopies);
         }
 
         if ($currentCopies >= $this->maxCopies()) {

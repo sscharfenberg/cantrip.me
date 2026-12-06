@@ -54,6 +54,17 @@ class GyrudaProfileTest extends TestCase
     }
 
     #[Test]
+    public function flags_the_commander_too(): void
+    {
+        // The commander is part of the starting deck the condition speaks of.
+        $commander = $this->makeDeckCard($this->makeOracleCard('Krenko, Mob Boss', 4.0, 'Legendary Creature — Goblin'), zone: DeckZone::Command);
+        $oddCommander = $this->makeDeckCard($this->makeOracleCard('Isshin, Two Heavens as One', 3.0, 'Legendary Creature — Human Samurai'), zone: DeckZone::Command);
+
+        $this->assertNull((new GyrudaProfile)->validate($this->makeDeck([$commander])));
+        $this->assertSame(['card_ids' => [$oddCommander->id]], (new GyrudaProfile)->validate($this->makeDeck([$oddCommander])));
+    }
+
+    #[Test]
     public function fails_adding_nonland_with_odd_cmc(): void
     {
         $profile = new GyrudaProfile;

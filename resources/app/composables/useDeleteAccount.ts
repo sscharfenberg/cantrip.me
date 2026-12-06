@@ -1,6 +1,7 @@
 import { router, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import type { Ref } from "vue";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 
 export type UseDeleteAccountReturn = {
     processing: Ref<boolean>;
@@ -30,8 +31,9 @@ export const useDeleteAccount = (): UseDeleteAccountReturn => {
     /**
      * Submit the delete-account request and handle the three outcomes:
      * 422 (wrong password) → surface the inline error, keep modal open,
-     * success → follow the redirect via Inertia, everything else → reset
-     * processing so the user can retry.
+     * success → follow the redirect via Inertia, everything else (an expired
+     * session, a server error, no answer at all) → a toast naming it, and
+     * processing reset so the user can retry.
      *
      * @param password - Current user password used as the confirmation.
      */
@@ -61,11 +63,14 @@ export const useDeleteAccount = (): UseDeleteAccountReturn => {
             }
 
             if (!response.ok) {
+                toastRequestFailure(response.status);
                 return;
             }
 
             const data = (await response.json().catch(() => ({}))) as { redirect?: string };
             router.visit(data.redirect ?? "/");
+        } catch {
+            toastRequestFailure(0);
         } finally {
             processing.value = false;
         }

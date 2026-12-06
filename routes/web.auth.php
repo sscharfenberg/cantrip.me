@@ -42,7 +42,7 @@ Route::middleware(['guest:'.config('fortify.guard')])->group(function () {
         Route::get('reset-password', [NewPasswordController::class, 'show'])
             ->name('password.reset');
         Route::post('reset-password', [NewPasswordController::class, 'store'])
-            ->middleware([HandleControllerPrecognitiveRequest::class])
+            ->middleware(['throttle:30,1', HandleControllerPrecognitiveRequest::class])
             ->name('password.reset.store');
     }
 
@@ -66,6 +66,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])
         ->middleware(['throttle:6,1'])
         ->name('password.confirm');
+
+    // Signed in with an unverified address: the `verified` middleware redirects here
+    if (Features::enabled(Features::emailVerification())) {
+        Route::get('/email/verify', [ResendVerificationController::class, 'notice'])
+            ->name('verification.notice');
+    }
 
     // Account deletion
     Route::delete('/user/delete', [DeleteAccountController::class, 'destroy'])
@@ -95,7 +101,7 @@ Route::middleware([HandleControllerPrecognitiveRequest::class])->group(function 
     // Registration
     if (Features::enabled(Features::registration())) {
         Route::post('/register', [RegisteredUserController::class, 'store'])
-            ->middleware(['guest:web'])
+            ->middleware(['guest:web', 'throttle:30,1'])
             ->name('register.store');
     }
 

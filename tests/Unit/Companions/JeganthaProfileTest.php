@@ -48,14 +48,42 @@ class JeganthaProfileTest extends TestCase
     }
 
     #[Test]
-    public function phyrexian_pip_counts_as_its_colored_component(): void
+    public function different_symbols_never_collide(): void
     {
-        // {W/P}{W} → W appears twice.
-        $gideon = $this->makeOracleCard('Gideon, Ally of Zendikar', 4.0, 'Legendary Planeswalker — Gideon', '{W/P}{W}');
-        $offending = $this->makeDeckCard($gideon);
-        $deck = $this->makeDeck([$offending]);
+        // The ruling compares exact symbols: {W/P} is not {W}, {R/G} is not {R}.
+        $deck = $this->makeDeck([
+            $this->makeDeckCard($this->makeOracleCard('Phyrexian White', 2.0, 'Creature — Human', '{W/P}{W}')),
+            $this->makeDeckCard($this->makeOracleCard('Hybrid Red', 2.0, 'Creature — Goblin', '{R}{R/G}')),
+        ]);
 
-        $this->assertSame(['card_ids' => [$offending->id]], (new JeganthaProfile)->validate($deck));
+        $this->assertNull((new JeganthaProfile)->validate($deck));
+    }
+
+    #[Test]
+    public function repeated_variable_and_generic_symbols_count_too(): void
+    {
+        // The ruling's own example: {X}{X}{R}.
+        $bonfire = $this->makeDeckCard($this->makeOracleCard('Bonfire of the Damned', 1.0, 'Sorcery', '{X}{X}{R}'));
+        $walker = $this->makeDeckCard($this->makeOracleCard('Hangarback Walker', 0.0, 'Artifact Creature — Construct', '{X}{X}'));
+        $eldrazi = $this->makeDeckCard($this->makeOracleCard('Colorless Pips', 4.0, 'Creature — Eldrazi', '{2}{C}{C}'));
+        $deck = $this->makeDeck([$bonfire, $walker, $eldrazi]);
+
+        $this->assertSame(['card_ids' => [$bonfire->id, $walker->id, $eldrazi->id]], (new JeganthaProfile)->validate($deck));
+    }
+
+    #[Test]
+    public function a_double_faced_card_is_judged_by_its_front_face(): void
+    {
+        $mdfc = $this->makeOracleCard(
+            'Front // Back', 2.0, 'Creature // Creature',
+            faces: [
+                ['type_line' => 'Creature — Human', 'mana_cost' => '{1}{R}'],
+                ['type_line' => 'Creature — Horror', 'mana_cost' => '{R}{R}'],
+            ],
+            layout: 'modal_dfc',
+        );
+
+        $this->assertNull((new JeganthaProfile)->validate($this->makeDeck([$this->makeDeckCard($mdfc)])));
     }
 
     #[Test]
@@ -70,6 +98,7 @@ class JeganthaProfileTest extends TestCase
                 ['type_line' => 'Instant', 'mana_cost' => '{1}{R}'],
                 ['type_line' => 'Instant', 'mana_cost' => '{1}{U}'],
             ],
+            layout: 'split',
         );
         $deck = $this->makeDeck([$this->makeDeckCard($fireIce)]);
 
@@ -82,9 +111,10 @@ class JeganthaProfileTest extends TestCase
         $bad = $this->makeOracleCard(
             'Bad // Split', 4.0, 'Instant // Instant',
             faces: [
-                ['type_line' => 'Instant', 'mana_cost' => '{R}{R}'],
                 ['type_line' => 'Instant', 'mana_cost' => '{1}{U}'],
+                ['type_line' => 'Instant', 'mana_cost' => '{R}{R}'],
             ],
+            layout: 'split',
         );
         $offending = $this->makeDeckCard($bad);
         $deck = $this->makeDeck([$offending]);

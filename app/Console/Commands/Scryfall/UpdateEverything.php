@@ -13,6 +13,7 @@ use App\Services\Scryfall\Shadow\ShadowTableRegistry;
 use App\Services\Scryfall\Shadow\ShadowTableService;
 use App\Services\Scryfall\Shadow\ShadowValidationService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -20,6 +21,19 @@ use Throwable;
 
 class UpdateEverything extends Command
 {
+    /** Cache lock every run holds, scheduled or started by hand. */
+    private const LOCK = 'scryfall:update';
+
+    /** How long a run's lock outlives a run that never released it. */
+    private const LOCK_SECONDS = 6 * 3600;
+
+    /**
+     * Exit code of a run that did not start because another one holds the
+     * lock. It has alerted already, so the schedule's failure hook leaves
+     * it alone (routes/console.php).
+     */
+    public const ALREADY_RUNNING = 3;
+
     /**
      * The name and signature of the console command.
      *
@@ -306,7 +320,89 @@ class UpdateEverything extends Command
      *
      * @throws Throwable
      */
-    public function handle(): void
+    /**
+     * Delete what the swap superseded: older versions of card images and
+     * art crops whose card now points at a newer one, superseded set icons,
+     * and `.part` leftovers on the SVG disks. They were only kept so the
+     * old live rows had something to show until the swap.
+     *
+     * Production only for the card images and symbols: those folders are
+     * shared with staging, whose dataset is refreshed at other times, so a
+     * version staging's swap superseded may be the one production's rows
+     * still point at. Staging keeps cleaning its own set-icon folder.
+     *
+     * @param  array<string, array<string, mixed>>  $imageOrphans  {@see ImageOrphanScanner::scan()}
+     * @return int Files deleted.
+     */
+    protected function deleteSupersededFiles(array $imageOrphans): int
+    {
+        $deleted = $this->sets->deleteSupersededIcons() + $this->sets->deletePartialDownloads('set');
+        if (! app()->isProduction()) {
+            $this->info('superseded card images kept: production shares the image folders and may still point at them.');
+
+            return $deleted;
+        }
+
+        return $deleted
+            + $this->imageDownloads->deleteSuperseded($imageOrphans)
+            + $this->sets->deletePartialDownloads('symbol');
+    }
+
+    /**
+     * Run the update unless another one is running.
+     *
+     * The schedule's `withoutOverlapping()` only keeps scheduled runs apart;
+     * a run started by hand would build the same shadow tables and swap
+     * them under the other run. Both hold this lock instead. A killed run
+     * cannot release it, so it expires after {@see LOCK_SECONDS} — clear it
+     * sooner with `Cache::lock('scryfall:update')->forceRelease()`.
+     *
+     * The run that stops alerts as a warning: marking it as the run's own
+     * alert would let the other run — the scheduled one, when this one was
+     * started by hand — die later without the schedule alerting about it.
+     */
+    public function handle(): int
+    {
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            $message = 'did not start: another scryfall:update is still running (its lock expires at the latest '
+                .(self::LOCK_SECONDS / 3600).' hours after it started).';
+            $this->error("scryfall:update $message");
+            Log::channel('scryfall')->warning("scryfall:update $message");
+            $this->alert->warn('scryfall:update', $message);
+
+            return self::ALREADY_RUNNING;
+        }
+
+        try {
+            $this->update();
+        } finally {
+            $this->restoreDurableCommits();
+            $lock->release();
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Make this session's commits wait for the disk again after a run that
+     * failed while they did not ({@see ShadowTableService::waitForDiskOnCommit()}),
+     * so the writes that follow — the lock's release, the alert's marker —
+     * are durable. Never throws: it must not mask the run's own error.
+     */
+    private function restoreDurableCommits(): void
+    {
+        try {
+            $this->shadow->waitForDiskOnCommit(true);
+        } catch (Throwable) {
+            // No connection, or not Postgres: nothing to restore.
+        }
+    }
+
+    /**
+     * The update itself: build the shadow tables, validate, swap, tidy up.
+     */
+    private function update(): void
     {
         $start = now();
         $waitTime = 0;
@@ -404,11 +500,8 @@ class UpdateEverything extends Command
             .count(ShadowTableRegistry::TABLES).' __retired tables dropped, '
             ."$capturedFks FK constraints dropped around it and re-added.");
 
-        // 9. Scan the image disks against the now-live default_cards.
-        //    Superseded versions (an older image of a card that now points
-        //    at a newer one) and superseded set icons are deleted — they
-        //    were only kept so the old live rows had something to show
-        //    until the swap — and so are .part leftovers on the SVG disks.
+        // 9. Scan the image disks against the now-live default_cards and
+        //    delete what the swap superseded ({@see deleteSupersededFiles()}).
         //    Orphans are reported only: surface a hint with the prune
         //    command if any are found, never delete them from the auto
         //    flow. Housekeeping: the new data is already live, so a
@@ -420,10 +513,7 @@ class UpdateEverything extends Command
         ];
         try {
             $imageOrphans = $this->imageOrphanScanner->scan();
-            ScryfallRunStats::$supersededFilesDeleted = $this->imageDownloads->deleteSuperseded($imageOrphans)
-                + $this->sets->deleteSupersededIcons()
-                + $this->sets->deletePartialDownloads('set')
-                + $this->sets->deletePartialDownloads('symbol');
+            ScryfallRunStats::$supersededFilesDeleted = $this->deleteSupersededFiles($imageOrphans);
         } catch (Throwable $e) {
             Log::channel('scryfall')->error("post-swap cleanup failed: {$e->getMessage()}", ['exception' => $e::class]);
             $this->error("post-swap cleanup failed: {$e->getMessage()}");

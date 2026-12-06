@@ -269,8 +269,8 @@ When `selectable` is enabled:
 
 - Each row gets a checkbox
 - The header checkbox has three states: unchecked (none), checked (all on page), indeterminate (some)
-- Selection **persists across page changes** (IDs stored in component state)
-- Selection **clears on sort, search, or filter changes**
+- Selection **persists across page changes** (IDs stored in component state) and across a reload that brings back the same rows
+- Selection **clears on sort, search, filter or page size changes**, and when a reload of the same page brings back other rows or another total (after a mass move or delete)
 - Selected IDs are exposed via the `#toolbar-actions` slot and via provide/inject (`DATA_TABLE_KEY`)
 
 ## Accessibility

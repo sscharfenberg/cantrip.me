@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\DeckZone;
 use App\Models\Deck;
+use App\Models\DeckCard;
 use App\Models\OracleCard;
 
 /**
@@ -23,6 +25,9 @@ use App\Models\OracleCard;
  *   - 4 or more distinct game changers          → minimum 4 (reason: game_changers)
  *   - 1 to 3 distinct game changers             → minimum 3 (reason: game_changers)
  *   - none of the above                         → no suggestion (null)
+ *
+ * Only the cards the deck plays count: the main deck, the command zone and
+ * the companion. Sideboard and maybeboard cards are not in the deck.
  */
 class BracketSuggestionService
 {
@@ -31,10 +36,8 @@ class BracketSuggestionService
      */
     public static function suggest(Deck $deck): ?array
     {
-        // Post-consolidation, every card in the deck (mainboard, sideboard,
-        // command zone, companion) lives in `deck_cards`, so a single
-        // pluck covers what used to span three sources.
         $oracleIds = $deck->deckCards
+            ->filter(fn (DeckCard $deckCard): bool => in_array($deckCard->zone, [DeckZone::Main, DeckZone::Command, DeckZone::Companion], true))
             ->pluck('oracle_card_id')
             ->filter()
             ->unique()

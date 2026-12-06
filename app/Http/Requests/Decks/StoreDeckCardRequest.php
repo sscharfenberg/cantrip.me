@@ -20,13 +20,16 @@ class StoreDeckCardRequest extends FormRequest
     }
 
     /**
+     * The command zone and the companion slot are filled through their own
+     * endpoints, which set the row's `role` with its zone.
+     *
      * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
         return [
             'default_card_id' => ['required', 'uuid', 'exists:default_cards,id'],
-            'zone' => ['required', Rule::enum(DeckZone::class)],
+            'zone' => ['required', Rule::in([DeckZone::Main->value, DeckZone::Side->value, DeckZone::Maybe->value])],
         ];
     }
 }

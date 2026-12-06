@@ -16,10 +16,6 @@ use PHPUnit\Framework\TestCase;
  * {@see Deck::colorIdentity()} is the single source both the legality check
  * and the card-search filter read, so that search cannot offer a card the
  * validator will then flag.
- *
- * Before it existed the two disagreed: `DeckValidator` derived the identity
- * from the command zone while `DeckCardSearchService` read `decks.colors`, and
- * that column folds in the COMPANION's colours as well.
  */
 class DeckColorIdentityTest extends TestCase
 {

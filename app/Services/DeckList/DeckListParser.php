@@ -252,20 +252,30 @@ final class DeckListParser
      *
      * cantrip.me's print view opens with the deck name, description and
      * metadata, each block closed by a `====` divider, before the first card.
-     * Everything up to the last such divider above the first quantity line is
-     * a title block. Lists without `====` dividers have no title block.
+     * Everything up to the last such divider above the first card line is a
+     * title block. A line that only looks like a card — a deck named
+     * "4 Horsemen" — is title text when it sits inside a block: it opens the
+     * paste or follows a non-blank line, and its block runs on to a `====`
+     * divider without a blank line or a `----` divider in between (card
+     * sections end in a blank line). Lists without `====` dividers have no
+     * title block.
      *
      * @param  list<string>  $lines
      */
     private static function preambleEnd(array $lines): int
     {
         $end = -1;
+        $previous = null;
         foreach ($lines as $index => $line) {
-            if (self::hasQuantity($line)) {
+            if (self::hasQuantity($line)
+                && ! ($previous !== '' && self::closedByMajorDivider($lines, $index))) {
                 break;
             }
             if (preg_match('/^={3,}$/', $line) === 1) {
                 $end = $index;
+            }
+            if ($line !== '' || $previous !== null) {
+                $previous = $line;
             }
         }
 
@@ -273,16 +283,42 @@ final class DeckListParser
     }
 
     /**
+     * Whether the block holding line `$index` ends in a `====` divider —
+     * reached before any blank line or `----` divider.
+     *
+     * @param  list<string>  $lines
+     */
+    private static function closedByMajorDivider(array $lines, int $index): bool
+    {
+        for ($next = $index + 1, $count = count($lines); $next < $count; $next++) {
+            if (preg_match('/^={3,}$/', $lines[$next]) === 1) {
+                return true;
+            }
+            if ($lines[$next] === '' || preg_match('/^-{3,}$/', $lines[$next]) === 1) {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Classify a line as a header, if it is one.
      *
      * Returns `comment` for a `//` line that carries no other header mark —
-     * `// Creatures` is a header, `// built for FNM` is a remark.
+     * `// Creatures` is a header, `// built for FNM` is a remark. A line that
+     * starts like a card is a header only in the print view's own shape — a
+     * card count in brackets and a divider below, as a category named
+     * "2 Drops" prints: `2 Drops (8)` over `----`.
      *
      * @return array{label: string, comment: bool}|null
      */
     private static function header(string $line, string $nextLine): ?array
     {
-        if (self::hasQuantity($line) || preg_match('/^SB:/i', $line) === 1) {
+        if (preg_match('/^SB:/i', $line) === 1) {
+            return null;
+        }
+        if (self::hasQuantity($line) && ! (preg_match('/\s\(\d+\)$/', $line) === 1 && self::isDivider($nextLine))) {
             return null;
         }
 

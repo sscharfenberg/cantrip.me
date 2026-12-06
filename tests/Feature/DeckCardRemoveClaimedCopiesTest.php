@@ -155,6 +155,24 @@ class DeckCardRemoveClaimedCopiesTest extends TestCase
     }
 
     #[Test]
+    public function only_the_copies_freed_from_the_deckbox_are_counted_and_moved(): void
+    {
+        [$user, $deck, $deckCard, $boxed, $deckbox] = $this->claimedCard(quantity: 4, claimed: 2, inDeckbox: true);
+        $binder = $this->container($user, 'Binder');
+        $binderStack = $this->stack($user, $deckCard, $binder, 2, ['language' => 'de']);
+        $deckCard->cardStacks()->attach($binderStack->id, ['created_at' => now()->addMinute()]);
+
+        $this->actingAs($user)->deleteJson($this->cardUrl($deck, $deckCard))
+            ->assertStatus(409)
+            ->assertJson(['count' => 2, 'container_id' => $deckbox->id]);
+
+        $this->actingAs($user)->deleteJson($this->cardUrl($deck, $deckCard), ['move_to' => 'unsorted'])->assertNoContent();
+
+        $this->assertNull($boxed->fresh()->container_id);
+        $this->assertSame($binder->id, $binderStack->fresh()->container_id);
+    }
+
+    #[Test]
     public function with_the_master_switch_off_nothing_is_asked_and_the_copies_stay(): void
     {
         [$user, $deck, $deckCard, $stack, $deckbox] = $this->claimedCard(quantity: 3, claimed: 3, inDeckbox: true);

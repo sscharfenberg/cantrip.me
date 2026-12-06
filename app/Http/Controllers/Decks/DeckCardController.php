@@ -78,46 +78,50 @@ class DeckCardController extends Controller
      * ({@see CardStackClaimService::releaseClaimedCopies}), after asking
      * where freed copies in the deck's deckbox should go — see
      * {@see askWhereFreedCopiesGo()}.
+     *
+     * The row is re-read under a lock, so two deltas arriving together (a
+     * burst of clicks, a second tab) add up instead of the later one
+     * writing a quantity computed from what the earlier one replaced.
      */
     public function updateQuantity(UpdateDeckCardQuantityRequest $request, Deck $deck, DeckCard $deckCard): JsonResponse
     {
         $delta = $request->validated()['delta'];
-        $newQuantity = $deckCard->quantity + $delta;
         $moveTo = $request->moveTarget();
 
-        if ($delta < 0) {
-            $question = $this->askWhereFreedCopiesGo($deck, $deckCard, $newQuantity, $moveTo);
-            if ($question !== null) {
-                return $question;
-            }
-        }
+        return DB::transaction(function () use ($deck, $deckCard, $delta, $moveTo): JsonResponse {
+            $deckCard = DeckCard::query()->lockForUpdate()->findOrFail($deckCard->id);
+            $newQuantity = $deckCard->quantity + $delta;
 
-        if ($newQuantity <= 0) {
-            DB::transaction(function () use ($deckCard, $moveTo): void {
+            if ($delta < 0) {
+                $question = $this->askWhereFreedCopiesGo($deck, $deckCard, $newQuantity, $moveTo);
+                if ($question !== null) {
+                    return $question;
+                }
+            }
+
+            if ($newQuantity <= 0) {
                 CardStackClaimService::releaseClaimedCopies($deckCard, 0, $moveTo);
                 $deckCard->delete();
-            });
-            DeckCardService::recalculateColors($deck);
-            $deck->syncHeroImage();
+                DeckCardService::recalculateColors($deck);
+                $deck->syncHeroImage();
 
-            return response()->json(['deleted' => true]);
-        }
-
-        if ($delta > 0) {
-            $refusal = $this->refuseAddingCopies($deck, $deckCard->oracleCard, $delta);
-            if ($refusal !== null) {
-                return $refusal;
+                return response()->json(['deleted' => true]);
             }
-        }
 
-        DB::transaction(function () use ($deckCard, $delta, $newQuantity, $moveTo): void {
+            if ($delta > 0) {
+                $refusal = $this->refuseAddingCopies($deck, $deckCard->oracleCard, $delta);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+            }
+
             if ($delta < 0) {
                 CardStackClaimService::releaseClaimedCopies($deckCard, $newQuantity, $moveTo);
             }
             $deckCard->update(['quantity' => $newQuantity]);
-        });
 
-        return response()->json(['quantity' => $newQuantity]);
+            return response()->json(['quantity' => $newQuantity]);
+        });
     }
 
     /**
@@ -159,7 +163,9 @@ class DeckCardController extends Controller
     {
         $copiesAfter = (int) $deck->deckCards()->where('oracle_card_id', $oracleCard->id)->sum('quantity') + $delta;
 
-        $result = $deck->format->rules()->canAddCopy($oracleCard, $copiesAfter - 1);
+        $legality = $oracleCard->legalities()->where('format', $deck->format->value)->first()?->legality;
+
+        $result = $deck->format->rules()->canAddCopy($oracleCard, $copiesAfter - 1, $legality);
 
         return $result->allowed ? null : response()->json(['reason' => $result->reason?->value], 422);
     }
@@ -610,7 +616,14 @@ class DeckCardController extends Controller
                     : $stack->condition,
             );
         } else {
-            DeckCardCopiesService::replan($deckCard, (int) $validated['count'], $finish, $language, $proxy);
+            DeckCardCopiesService::replan(
+                $deckCard,
+                (int) $validated['count'],
+                $finish,
+                $language,
+                $proxy,
+                claimsHidden: ! $request->user()->collection_integration_enabled,
+            );
         }
 
         return response()->json(status: 204);

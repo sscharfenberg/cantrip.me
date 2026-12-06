@@ -222,4 +222,32 @@ class CollectionClaimsPayloadTest extends TestCase
         $response->assertJsonPath('claims.0.deck_id', $deck->id);
         $response->assertJsonPath('claims.0.deck_name', 'Burn Deck');
     }
+
+    #[Test]
+    public function preview_endpoint_strips_claims_for_a_visitor_of_a_public_container(): void
+    {
+        $owner = User::factory()->create();
+        $container = Container::create([
+            'user_id' => $owner->id,
+            'name' => 'Public Box',
+            'type' => 'binder',
+            'sort_order' => 1,
+            'visibility' => 'public',
+        ]);
+        $deck = $this->makeDeck($owner);
+        $oracle = $this->makeOracleCard();
+        $default = $this->makeDefaultCard($oracle);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $default);
+        $stack = $this->makeCardStack($owner, $default, $container);
+        $deckCard->cardStacks()->attach($stack->id);
+
+        $this->get("/collection/cardstack/{$stack->id}/preview")
+            ->assertOk()
+            ->assertJsonPath('claims', []);
+
+        $this->actingAs(User::factory()->create())
+            ->get("/collection/cardstack/{$stack->id}/preview")
+            ->assertOk()
+            ->assertJsonPath('claims', []);
+    }
 }

@@ -37,6 +37,7 @@ const onCheckboxChange = (event: Event) => {
         <input
             :id="refId"
             type="checkbox"
+            role="switch"
             :name="refId"
             :disabled="disabled"
             @change="onCheckboxChange"
@@ -53,11 +54,20 @@ const onCheckboxChange = (event: Event) => {
 @use "Abstracts/sizes" as s;
 @use "Abstracts/timings" as ti;
 
+// Hidden by opacity, not visibility: a `visibility: hidden` input can be
+// neither focused nor read by a screen reader. The label shows its focus.
 input {
-    visibility: hidden;
+    position: absolute;
+
+    opacity: 0;
 
     width: 0;
     height: 0;
+
+    &:focus-visible + label {
+        outline: 2px solid map.get(c.$components, "switch", "background-checked");
+        outline-offset: 2px;
+    }
 
     &:checked + label {
         background: map.get(c.$components, "switch", "background-checked");

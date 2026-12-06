@@ -82,8 +82,16 @@ export function clearAllDeckSortOverrides(): void {
     } catch {
         // Nothing to do — if storage is unreachable there's nothing to clear.
     }
-    // Drop any cached refs so the next `useDeckSort(deckId)` call re-reads
-    // from (the now-empty) localStorage and falls through to the user default.
+    forgetCachedDeckSorts();
+}
+
+/**
+ * Drop the cached refs, so the next `useDeckSort(deckId)` call re-reads the
+ * per-deck override and, without one, the user default. Called when that
+ * default changes: a deck already visited in this session would otherwise
+ * keep the default it was first shown with until the next full page load.
+ */
+export function forgetCachedDeckSorts(): void {
     instances.clear();
 }
 

@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
+import { toastRequestFailure } from "@/utils/requestFailure.ts";
 import { useDeleteAccount } from "../useDeleteAccount.ts";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
+vi.mock("@/utils/requestFailure.ts", () => ({ toastRequestFailure: vi.fn() }));
 
 let http: FetchMock;
 
@@ -153,13 +155,24 @@ describe("useDeleteAccount — processing flag", () => {
         expect(account.processing.value).toBe(false);
     });
 
-    it("is lowered even when the request itself throws", async () => {
-        // The `finally` block is what stops the modal's button staying disabled
-        // after a dropped connection.
+    it("is lowered, and says so, when no answer arrives", async () => {
         http.reject("/user/delete");
         const account = useDeleteAccount();
 
-        await expect(account.deleteAccount("hunter2")).rejects.toThrow();
+        await account.deleteAccount("hunter2");
+
         expect(account.processing.value).toBe(false);
+        expect(toastRequestFailure).toHaveBeenCalledWith(0);
+    });
+
+    it("says why when the server refuses without a password error", async () => {
+        http.status("/user/delete", 419);
+        const account = useDeleteAccount();
+
+        await account.deleteAccount("hunter2");
+
+        expect(account.passwordError.value).toBe("");
+        expect(routerMock.visit).not.toHaveBeenCalled();
+        expect(toastRequestFailure).toHaveBeenCalledWith(419);
     });
 });

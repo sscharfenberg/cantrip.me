@@ -25,7 +25,7 @@ class DefaultCardsController extends Controller
      */
     public function artCropSearch(Request $request): JsonResponse
     {
-        $parsed = CardSearchParser::parse(trim($request->query('q', '')));
+        $parsed = CardSearchParser::parseQuery($request->query('q'));
         if (! $parsed) {
             return response()->json(['total' => 0, 'results' => []]);
         }
@@ -74,7 +74,7 @@ class DefaultCardsController extends Controller
      */
     public function searchCardImage(Request $request): JsonResponse
     {
-        $parsed = CardSearchParser::parse(trim($request->query('q', '')));
+        $parsed = CardSearchParser::parseQuery($request->query('q'));
         if (! $parsed) {
             return response()->json(['total' => 0, 'results' => []]);
         }

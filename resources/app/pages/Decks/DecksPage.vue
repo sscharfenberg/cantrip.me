@@ -4,6 +4,7 @@ import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import DeckFormatFolder from "@/pages/Decks/DeckFormatFolder.vue";
 import DecksPageStats from "@/pages/Decks/DecksPageStats.vue";
+import { replaceUrlHash } from "@/utils/urlHash.ts";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
@@ -86,10 +87,8 @@ const initialHash = window.location.hash.replace("#", "");
 const initialOpenFormat = initialHash || busiestFormat.value || "";
 // Reflect the auto-opened folder in the URL so the address bar matches the
 // visible state (and a copy/paste of the URL re-opens the same folder).
-// Use `replaceState` rather than assigning `location.hash` so a fresh page
-// load doesn't push an extra history entry the user didn't ask for.
 if (!initialHash && initialOpenFormat) {
-    history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${initialOpenFormat}`);
+    replaceUrlHash(initialOpenFormat);
 }
 /** Which format folder is currently open (null = all closed). */
 const openFormat = ref<string | null>(initialOpenFormat || null);
@@ -105,10 +104,10 @@ function onFolderToggle(format: string, isOpen: boolean): void {
             prev?.close();
         }
         openFormat.value = format;
-        history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${format}`);
+        replaceUrlHash(format);
     } else {
         openFormat.value = null;
-        history.replaceState(null, "", window.location.pathname + window.location.search);
+        replaceUrlHash(null);
     }
 }
 </script>

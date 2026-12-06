@@ -91,13 +91,28 @@ function togglePageSelection(ids: string[]) {
         selectedIds.value.push(...missing);
     }
 }
-/** Clear selection on sort/filter/search change, preserve on page change. */
+/** What the rows were asked for, apart from the page: equal strings, the same query. */
+const queryOf = (response: TableResponse<T>): string =>
+    JSON.stringify([response.sort, response.search, response.filters, response.pageSize]);
+/** Which rows there are: equal strings, nothing came or went. */
+const rowsOf = (response: TableResponse<T>): string =>
+    JSON.stringify([response.total, response.rows.map(row => row.id)]);
+/**
+ * Keep the selection across a change of page, so rows can be picked on
+ * several pages, and across a reload that leaves the rows as they were — a
+ * changed amount. Clear it when a changed sort, search, filter or page size
+ * asks for another set of rows, and when a reload of the same page comes
+ * back with rows gone or added: a mass move or delete may have taken the
+ * selected rows away.
+ */
 watch(
-    () => [props.response.sort, props.response.search, props.response.filters],
-    () => {
-        selectedIds.value = [];
-    },
-    { deep: true }
+    () => props.response,
+    (next, previous) => {
+        const rowsChanged = next.page === previous.page && rowsOf(next) !== rowsOf(previous);
+        if (rowsChanged || queryOf(next) !== queryOf(previous)) {
+            selectedIds.value = [];
+        }
+    }
 );
 provide(DATA_TABLE_KEY, {
     selectedIds,
@@ -114,10 +129,10 @@ const rowIds = computed(() => props.response.rows.map(row => row.id));
 // ---------------------------------------------------------------------------
 /** True while an Inertia navigation is in flight, used to show the loading overlay. */
 const isLoading = ref(false);
-router.on("start", () => {
+const stopListeningForStart = router.on("start", () => {
     isLoading.value = true;
 });
-router.on("finish", () => {
+const stopListeningForFinish = router.on("finish", () => {
     isLoading.value = false;
 });
 // ---------------------------------------------------------------------------
@@ -255,6 +270,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     observer?.disconnect();
+    stopListeningForStart();
+    stopListeningForFinish();
 });
 </script>
 
