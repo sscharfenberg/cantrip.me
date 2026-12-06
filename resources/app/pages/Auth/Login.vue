@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, usePage } from "@inertiajs/vue3";
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import FormLegend from "Components/Form/FormLegend.vue";
 import OTPInput from "Components/Form/OTPInput/OTPInput.vue";
@@ -31,8 +31,18 @@ onMounted(() => {
 const page = usePage();
 const features = computed(() => page.props.features);
 const showPassword = ref(false);
-const { errors, name, password, remember, requiresTwoFactor, recoveryCode, showRecoveryCode, processing, submit } =
-    useLogin();
+const {
+    errors,
+    name,
+    password,
+    remember,
+    requiresTwoFactor,
+    recoveryCode,
+    showRecoveryCode,
+    processing,
+    submit,
+    backToCredentials
+} = useLogin();
 const legendItems = computed(() => {
     const items = [{ slot: "required", icon: "info" }];
     if (requiresTwoFactor.value) items.push({ slot: "twoFactor", icon: "security" });
@@ -42,6 +52,12 @@ const codeTypes = [
     { value: "2fa", label: "pages.login.2fa.toggle.2fa", checked: !showRecoveryCode.value },
     { value: "recovery", label: "pages.login.2fa.toggle.recovery", checked: showRecoveryCode.value }
 ];
+/** Back to the password step, focus on the password — the name is still filled in. */
+const goBack = async (): Promise<void> => {
+    backToCredentials();
+    await nextTick();
+    document.getElementById("password")?.focus();
+};
 /** Flip between 2FA TOTP code and recovery code input based on the toggle. */
 const onCodeTypeChange = (event: Event) => {
     const value = (event.target as HTMLInputElement | null)?.value;
@@ -113,7 +129,7 @@ const onCodeTypeChange = (event: Event) => {
                     :label="$t('form.fields.remember')"
                     ref-id="remember"
                     value="true"
-                    :checked-initially="true"
+                    :checked-initially="remember"
                     @change="remember = $event"
                 />
             </template>
@@ -156,6 +172,12 @@ const onCodeTypeChange = (event: Event) => {
                 <icon name="key" />
                 {{ requiresTwoFactor ? $t("pages.login.2fa.verify") : $t("pages.login.submit") }}
                 <loading-spinner v-if="processing" :size="2" />
+            </button>
+        </form-group>
+        <form-group v-if="requiresTwoFactor">
+            <button type="button" class="btn-default" :disabled="processing" @click="goBack">
+                <icon name="login" />
+                {{ $t("pages.login.2fa.back") }}
             </button>
         </form-group>
         <form-group>

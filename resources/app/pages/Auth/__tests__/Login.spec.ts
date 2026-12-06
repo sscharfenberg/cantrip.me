@@ -22,7 +22,7 @@ beforeEach(() => {
     drainToasts();
 });
 
-const render = (props: Record<string, unknown> = {}) => mount(Login, { props });
+const render = (props: Record<string, unknown> = {}, attachTo?: HTMLElement) => mount(Login, { props, attachTo });
 
 /** Drain the module-level toast singleton, which outlives one test. */
 const drainToasts = (): void => {
@@ -255,6 +255,49 @@ describe("Login — the two-factor challenge", () => {
 
         expect(wrapper.text()).toContain("The provided code was invalid.");
         expect(wrapper.find("#code").exists()).toBe(true);
+    });
+
+    it("offers a way back to the credentials step", async () => {
+        const wrapper = await challenge();
+        const back = wrapper.findAll("button").find(button => button.text().includes("pages.login.2fa.back"));
+
+        await back!.trigger("click");
+
+        expect(wrapper.find("#code").exists()).toBe(false);
+        expect(wrapper.find("#password").exists()).toBe(true);
+        expect((wrapper.find("#name").element as HTMLInputElement).value).toBe("planeswalker");
+    });
+
+    it("shows the remember switch as it will be sent after going back", async () => {
+        http.json("/login", { two_factor: true });
+        const wrapper = render();
+        await wrapper.find("#remember").setValue(false);
+        await signIn(wrapper);
+        const back = wrapper.findAll("button").find(button => button.text().includes("pages.login.2fa.back"));
+
+        await back!.trigger("click");
+        await flushPromises();
+
+        expect((wrapper.find("#remember").element as HTMLInputElement).checked).toBe(false);
+        await wrapper.find("#password").setValue("correct horse battery staple");
+        await submit(wrapper);
+        expect(http.lastCall("/login")?.body).toMatchObject({ remember: false });
+    });
+
+    it("puts the focus on the password after going back", async () => {
+        http.json("/login", { two_factor: true });
+        const wrapper = render({}, document.body);
+        await signIn(wrapper);
+        const back = wrapper.findAll("button").find(button => button.text().includes("pages.login.2fa.back"));
+
+        await back!.trigger("click");
+        await flushPromises();
+
+        expect(document.activeElement?.id).toBe("password");
+    });
+
+    it("shows no way back on the credentials step", () => {
+        expect(render().text()).not.toContain("pages.login.2fa.back");
     });
 });
 

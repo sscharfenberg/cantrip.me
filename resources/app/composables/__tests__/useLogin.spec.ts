@@ -174,7 +174,11 @@ describe("useLogin — validation errors", () => {
     });
 
     it("shows Fortify's login throttle inline, like a validation error", async () => {
-        http.json("/login", { message: "Too many login attempts.", errors: { name: ["Too many login attempts."] } }, 429);
+        http.json(
+            "/login",
+            { message: "Too many login attempts.", errors: { name: ["Too many login attempts."] } },
+            429
+        );
         const login = withCredentials();
 
         await login.submit();
@@ -304,5 +308,31 @@ describe("useLogin — two-factor challenge", () => {
         expect(login.errors.value).toEqual({});
         expect(login.processing.value).toBe(false);
         expect(toastRequestFailure).toHaveBeenCalledWith(429);
+    });
+
+    it("goes back to the password step, keeping the name and dropping the code", async () => {
+        const login = await challenged();
+        login.showRecoveryCode.value = true;
+        login.recoveryCode.value = "abcdef-123456";
+        login.errors.value = { recovery_code: "Invalid." };
+
+        login.backToCredentials();
+
+        expect(login.requiresTwoFactor.value).toBe(false);
+        expect(login.name.value).toBe("planeswalker");
+        expect(login.recoveryCode.value).toBe("");
+        expect(login.showRecoveryCode.value).toBe(false);
+        expect(login.errors.value).toEqual({});
+    });
+
+    it("posts the credentials again after going back", async () => {
+        const login = await challenged();
+        login.backToCredentials();
+        login.password.value = "another password";
+
+        await login.submit();
+
+        expect(http.callsTo("/login")).toHaveLength(2);
+        expect(http.callsTo("/two-factor-challenge")).toHaveLength(0);
     });
 });

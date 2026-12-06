@@ -5,6 +5,7 @@ namespace App\Http\Requests\Decks;
 use App\Models\Deck;
 use App\Models\OracleCard;
 use App\Rules\CommandZonePick;
+use App\Rules\DifferentCard;
 use App\Traits\MovesFreedStacks;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,7 @@ class ChangeDeckCommandZoneRequest extends FormRequest
                 'nullable',
                 'string',
                 'uuid',
-                'different:commander_id',
+                new DifferentCard('commander_id'),
                 Rule::exists(OracleCard::class, 'id'),
                 ...DeckCreationRules::pick($deck->format, $profile->requiresCommander(), CommandZonePick::PARTNER),
             ],

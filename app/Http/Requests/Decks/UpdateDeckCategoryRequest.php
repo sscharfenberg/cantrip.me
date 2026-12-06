@@ -32,4 +32,21 @@ class UpdateDeckCategoryRequest extends FormRequest
             'name' => ['required', 'string', 'max:'.DeckCategory::NAME_MAX],
         ];
     }
+
+    /**
+     * The field is called `name`, like the account's username, whose custom
+     * messages would otherwise answer here.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['name.required' => __('validation.required')];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ['name' => __('validation.attributes.group_name')];
+    }
 }

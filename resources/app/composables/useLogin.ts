@@ -15,6 +15,7 @@ export type UseLoginWithTwoFactorReturn = {
     showRecoveryCode: Ref<boolean>;
     processing: Ref<boolean>;
     submit: () => Promise<void>;
+    backToCredentials: () => void;
 };
 
 /**
@@ -155,6 +156,18 @@ export const useLogin = (): UseLoginWithTwoFactorReturn => {
         await submitLogin();
     };
 
+    /**
+     * Leave the challenge for the password step — another account, or a
+     * mistyped name. The name stays filled in; the code and its mode are
+     * dropped, and signing in again starts a new challenge.
+     */
+    const backToCredentials = (): void => {
+        requiresTwoFactor.value = false;
+        recoveryCode.value = "";
+        showRecoveryCode.value = false;
+        errors.value = {};
+    };
+
     return {
         errors,
         name,
@@ -164,6 +177,7 @@ export const useLogin = (): UseLoginWithTwoFactorReturn => {
         recoveryCode,
         showRecoveryCode,
         processing,
-        submit
+        submit,
+        backToCredentials
     };
 };

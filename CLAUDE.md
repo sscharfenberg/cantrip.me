@@ -162,6 +162,7 @@ Each deck-owner pair resolves to one of three modes that drive UI gating and dat
 - All user-visible strings go in `resources/app/lang/de.json` and `resources/app/lang/en.json`
 - Keys mirror the component hierarchy: `pages.dashboard.two-factor.recovery_codes.show`
 - Use `$t('key')` in templates; `useI18n()` in composables
+- Server-side texts live in `lang/{de,en}/*.php`. `lang/de/validation.php` carries a German default for every rule the framework ships (English comes from the framework itself), so a rule without a custom message never reaches a German user in English; `ValidationTranslationsTest` fails when a Laravel upgrade adds a rule without one. A field the user can get an error on needs a German name under `attributes` (a list entry under its wildcard key, `rows.*.quantity`); a field named like another with custom messages (`name` is the username's) brings its own `messages()`.
 
 **Icons:**
 - SVG icons live in `resources/app/assets/icons/`; processed via `npm run icons`

@@ -41,6 +41,7 @@ use App\Models\OracleCard;
 use App\Models\Set;
 use App\Rulebreakers\RulebreakerRegistry;
 use App\Rules\CommandZonePick;
+use App\Rules\DifferentCard;
 use App\Services\BracketSuggestionService;
 use App\Services\CardStackClaimService;
 use App\Services\CardStackService;
@@ -1229,7 +1230,7 @@ class DecksController extends Controller
                     'nullable',
                     'string',
                     'uuid',
-                    'different:commander_id',
+                    new DifferentCard('commander_id'),
                     Rule::exists(OracleCard::class, 'id'),
                     ...DeckCreationRules::pick($deck->format, $commandZoneChanged && $requiresCommander, CommandZonePick::PARTNER),
                 ],

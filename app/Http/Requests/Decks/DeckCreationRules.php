@@ -7,6 +7,7 @@ use App\Http\Controllers\Decks\DecksController;
 use App\Models\Deck;
 use App\Models\OracleCard;
 use App\Rules\CommandZonePick;
+use App\Rules\DifferentCard;
 use Illuminate\Validation\Rule;
 
 /**
@@ -54,7 +55,7 @@ final class DeckCreationRules
                 'nullable',
                 'string',
                 'uuid',
-                'different:commander_id',
+                new DifferentCard('commander_id'),
                 Rule::exists(OracleCard::class, 'id'),
                 ...self::pick($format, $requiresCommander, CommandZonePick::PARTNER),
             ],
@@ -85,7 +86,7 @@ final class DeckCreationRules
             ...($required ? ['required_with:companion_id'] : []),
             'string',
             'uuid',
-            'different:signature_spell_id',
+            new DifferentCard('signature_spell_id'),
             Rule::exists(OracleCard::class, 'id'),
             ...self::pick($format, $checkPick, CommandZonePick::PARTNER_SIGNATURE_SPELL),
         ];

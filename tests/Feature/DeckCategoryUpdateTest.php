@@ -72,6 +72,18 @@ class DeckCategoryUpdateTest extends TestCase
     }
 
     #[Test]
+    public function an_empty_name_is_reported_as_the_groups_not_the_usernames(): void
+    {
+        $user = User::factory()->create(['locale' => 'de']);
+        $deck = $this->makeDeck($user);
+        $category = $this->makeCategory($deck);
+
+        $this->actingAs($user)
+            ->patchJson("/api/decks/{$deck->id}/categories/{$category->id}", ['name' => ''])
+            ->assertJsonValidationErrors(['name' => 'Gruppenname muss angegeben werden.']);
+    }
+
+    #[Test]
     public function rename_rejects_over_long_name(): void
     {
         $user = User::factory()->create();

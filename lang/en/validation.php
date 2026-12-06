@@ -14,6 +14,12 @@ return [
     */
 
     'custom' => [
+        'companion_id' => [
+            'different' => 'The partner must be a different card.',
+        ],
+        'partner_signature_spell_id' => [
+            'different' => 'The two signature spells must be different cards.',
+        ],
         'name' => [
             'required' => 'Please enter the username.',
             'required_if' => 'Please enter the username.',
@@ -103,7 +109,8 @@ return [
         'commander_id' => 'commander',
         'signature_spell_id' => 'signature spell',
         'partner_signature_spell_id' => 'partner\'s signature spell',
-        'companion_id' => 'companion',
+        'companion_id' => 'partner',
+        'group_name' => 'group name',
         'deck_name' => 'deck name',
         'deck_description' => 'deck description',
     ],

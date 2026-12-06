@@ -327,6 +327,7 @@
                 "recovery_code": "Wiederherstellungscode",
                 "2fa_code": "Einmalkennwort",
                 "verify": "Überprüfen",
+                "back": "Zurück zur Anmeldung",
                 "toggle": {
                     "2fa": "Einmalkennwort verwenden",
                     "recovery": "Wiederherstellungscode verwenden"

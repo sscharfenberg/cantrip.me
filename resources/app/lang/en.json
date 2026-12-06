@@ -327,6 +327,7 @@
                 "recovery_code": "Recovery Code",
                 "2fa_code": "Authentication Code",
                 "verify": "Verify",
+                "back": "Back to login",
                 "toggle": {
                     "2fa": "Use Authentication Code",
                     "recovery": "Use Recovery Code"
