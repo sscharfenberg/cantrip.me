@@ -11,6 +11,10 @@
 }
 
 .image-card-group {
+    &__not-allowed {
+        margin-top: map.get(s.$pages, "deck", "image-view", "group-gap");
+    }
+
     &__list {
         display: grid;
 

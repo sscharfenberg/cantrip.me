@@ -8,12 +8,15 @@
  * picked by `withSignatureSpell`:
  *   - commander-family formats: commander + an optional partner-type card
  *     (partner, background, friends forever, Doctor's companion, …);
- *   - Oathbreaker: planeswalker + signature spell.
+ *   - Oathbreaker: planeswalker + signature spell, and for an Oathbreaker
+ *     with a partner ability an optional partner Oathbreaker with its own
+ *     signature spell.
  *
- * The selection is three `v-model`s; the pickers' own "confirm" overwrites
- * them. Hidden `commander_id` / `companion_id` / `signature_spell_id` inputs
- * carry the selection into an enclosing `<Form>` — the create form submits
- * through them; the import page sends the same ids in its JSON body.
+ * The selection is four `v-model`s; the pickers' own "confirm" overwrites
+ * them. Hidden `commander_id` / `companion_id` / `signature_spell_id` /
+ * `partner_signature_spell_id` inputs carry the selection into an enclosing
+ * `<Form>` — the create form submits through them; the import page sends
+ * the same ids in its JSON body.
  *****************************************************************************/
 import { ref } from "vue";
 import CommanderCommandZonePickerModal from "@/pages/Deck/Create/CommanderCommandZonePickerModal.vue";
@@ -28,7 +31,12 @@ defineProps<{
     /** Oathbreaker variant (planeswalker + signature spell) instead of commander + partner. */
     withSignatureSpell: boolean;
     /** Server-side errors for the command-zone fields, shown under the button. */
-    errors?: { commander_id?: string; companion_id?: string; signature_spell_id?: string };
+    errors?: {
+        commander_id?: string;
+        companion_id?: string;
+        signature_spell_id?: string;
+        partner_signature_spell_id?: string;
+    };
 }>();
 const emit = defineEmits<{
     /** The user confirmed a selection in a picker; carries the new commander / Oathbreaker. */
@@ -36,10 +44,12 @@ const emit = defineEmits<{
 }>();
 /** Commander, or the Oathbreaker planeswalker. */
 const commander = defineModel<CommanderResult | null>("commander", { default: null });
-/** Partner-type card sharing the zone with the commander. Unused for Oathbreaker. */
+/** Partner-type card sharing the zone with the commander — in Oathbreaker, the partner Oathbreaker. */
 const companion = defineModel<CommanderResult | null>("companion", { default: null });
 /** Oathbreaker signature spell. Unused for commander-family formats. */
 const signatureSpell = defineModel<CommanderResult | null>("signatureSpell", { default: null });
+/** The partner Oathbreaker's own signature spell. Unused for commander-family formats. */
+const partnerSignatureSpell = defineModel<CommanderResult | null>("partnerSignatureSpell", { default: null });
 /** Whether the picker modal is open. */
 const pickerOpen = ref(false);
 /** Store the commander and optional partner from the commander picker. */
@@ -48,12 +58,22 @@ const onCommanderConfirmed = (cmd: CommanderResult, comp: CommanderResult | null
     companion.value = comp;
     emit("confirmed", cmd);
 };
-/** Store the planeswalker and signature spell from the Oathbreaker picker. */
-const onOathbreakerConfirmed = (pw: CommanderResult, spell: CommanderResult) => {
+/** Store the planeswalker, its signature spell and the optional partner with its own from the Oathbreaker picker. */
+const onOathbreakerConfirmed = (
+    pw: CommanderResult,
+    spell: CommanderResult,
+    partner: CommanderResult | null,
+    partnerSpell: CommanderResult | null
+) => {
     commander.value = pw;
     signatureSpell.value = spell;
+    companion.value = partner;
+    partnerSignatureSpell.value = partnerSpell;
     emit("confirmed", pw);
 };
+/** The first server error of the Oathbreaker fields. */
+const oathbreakerError = (errors?: Record<string, string | undefined>) =>
+    errors?.commander_id ?? errors?.signature_spell_id ?? errors?.companion_id ?? errors?.partner_signature_spell_id ?? "";
 /** The label key of the partner slot, named after the commander's pairing mechanic. */
 const companionLabelKey = (type: string) =>
     `components.commander_picker.${type === "partner_with" || type === "partner_type" ? "partner" : type}_selected`;
@@ -85,9 +105,27 @@ const companionLabelKey = (type: string) =>
                 <input type="hidden" name="signature_spell_id" :value="signatureSpell.id" />
             </form-group>
             <form-group
-                :error="errors?.commander_id ?? errors?.signature_spell_id ?? ''"
-                :invalid="!!errors?.commander_id || !!errors?.signature_spell_id"
+                v-if="companion"
+                :label="$t('components.oathbreaker_picker.selected_partner')"
+                :validated="true"
             >
+                <div class="commander-picker__commander commander-picker__commander--selected">
+                    <show-commander-overview :card="companion" />
+                </div>
+                <input type="hidden" name="companion_id" :value="companion.id" />
+            </form-group>
+            <form-group
+                v-if="companion && partnerSignatureSpell"
+                :label="$t('components.oathbreaker_picker.selected_partner_spell', { name: companion.name })"
+                :required="true"
+                :validated="true"
+            >
+                <div class="commander-picker__commander commander-picker__commander--selected">
+                    <show-commander-overview :card="partnerSignatureSpell" />
+                </div>
+                <input type="hidden" name="partner_signature_spell_id" :value="partnerSignatureSpell.id" />
+            </form-group>
+            <form-group :error="oathbreakerError(errors)" :invalid="!!oathbreakerError(errors)">
                 <button type="button" class="btn-default" @click="pickerOpen = true">
                     <icon name="register" />
                     {{

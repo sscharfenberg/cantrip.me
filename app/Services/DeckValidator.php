@@ -37,6 +37,10 @@ use App\Rulebreakers\RulebreakerRegistry;
  *  - commander_banned — one or more commanders are on the format's
  *    banned-as-commander overlay (legal in the 99, banned in the command
  *    zone — Duel Commander has its own list for this).
+ *  - partner_does_not_pair — the commander and partner cannot share the
+ *    command zone ({@see CommandZoneService::pairsWithCommander()}); flags
+ *    both rows. Every save holds the pair to what the picker offers, so
+ *    only a deck saved before that has one.
  *
  * Expects these relations to already be loaded on the deck, so the service
  * itself performs no queries — except where the format sets a commander
@@ -44,7 +48,9 @@ use App\Rulebreakers\RulebreakerRegistry;
  * ({@see OracleCard::wasPrintedAt()}).
  *
  *  - deckCards.oracleCard.legalities (scoped to the deck's format)
- *  - deckCards.oracleCard.faces (for hasUnlimitedCopiesRule)
+ *  - deckCards.oracleCard.faces (for hasUnlimitedCopiesRule, and with
+ *    `power`/`toughness`/`loyalty` for the pairing check — a partner
+ *    Oathbreaker is a planeswalker)
  *  - commanders.oracleCard (to resolve a Rulebreaker commander — see
  *    {@see RulebreakerRegistry} — and for the identity fallback in
  *    {@see Deck::colorIdentity()} when `decks.colors` is empty)
@@ -83,6 +89,11 @@ final class DeckValidator
         $bannedCommander = self::bannedCommanderViolation($deck, $profile);
         if ($bannedCommander !== null) {
             $violations[] = $bannedCommander;
+        }
+
+        $unpaired = self::unpairedPartnerViolation($deck);
+        if ($unpaired !== null) {
+            $violations[] = $unpaired;
         }
 
         $mainSize = self::zoneSize($deck, DeckZone::Main);
@@ -246,9 +257,9 @@ final class DeckValidator
         foreach ($deck->deckCards as $deckCard) {
             // The commander and partner ARE the source of the deck's color
             // identity; checking them against themselves is trivially
-            // pass-through. The signature spell and the companion are
+            // pass-through. The signature spells and the companion are
             // checked like any other card: they have to fit inside it.
-            if ($deckCard->zone === DeckZone::Command && $deckCard->role !== DeckCardRole::SignatureSpell) {
+            if ($deckCard->zone === DeckZone::Command && ! $deckCard->role?->isSignatureSpell()) {
                 continue;
             }
             $oracle = $deckCard->oracleCard;
@@ -259,13 +270,31 @@ final class DeckValidator
             if ($oracle === null) {
                 continue;
             }
-            $identity = $rulebreaker?->allowedIdentityFor($oracle, $deck, $commanderIdentity) ?? $commanderIdentity;
+            $baseIdentity = self::signatureSpellIdentity($deck, $deckCard) ?? $commanderIdentity;
+            $identity = $rulebreaker?->allowedIdentityFor($oracle, $deck, $baseIdentity) ?? $baseIdentity;
             if (! self::respectsColorIdentity($oracle->color_identity, $identity)) {
                 $ids[$deckCard->id] = $deckCard->id;
             }
         }
 
         return $ids;
+    }
+
+    /**
+     * The colour identity a signature spell is judged against: its own
+     * Oathbreaker's — the partner Oathbreaker's for the partner's spell, not
+     * the pair's. Null for every other card, and for a spell whose
+     * Oathbreaker row is missing, which the deck's identity judges.
+     */
+    private static function signatureSpellIdentity(Deck $deck, DeckCard $deckCard): ?string
+    {
+        $oathbreakerRole = $deckCard->zone === DeckZone::Command ? $deckCard->role?->oathbreakerRole() : null;
+        if ($oathbreakerRole === null) {
+            return null;
+        }
+        $oathbreaker = $deck->deckCards->firstWhere('role', $oathbreakerRole)?->oracleCard;
+
+        return $oathbreaker === null ? null : (string) $oathbreaker->color_identity;
     }
 
     /**
@@ -303,6 +332,24 @@ final class DeckValidator
         }
 
         return $ids;
+    }
+
+    /**
+     * Both command-zone rows when the partner cannot share the command zone
+     * with the commander.
+     *
+     * @return array{type: 'partner_does_not_pair', card_ids: array<int, string>}|null
+     */
+    private static function unpairedPartnerViolation(Deck $deck): ?array
+    {
+        $commander = $deck->deckCards->firstWhere('role', DeckCardRole::Commander);
+        $partner = $deck->deckCards->firstWhere('role', DeckCardRole::Partner);
+        if ($commander?->oracleCard === null || $partner?->oracleCard === null
+            || CommandZoneService::pairsWithCommander($commander->oracleCard, $partner->oracleCard, $deck->format, judgeBans: false)) {
+            return null;
+        }
+
+        return ['type' => 'partner_does_not_pair', 'card_ids' => [$commander->id, $partner->id]];
     }
 
     /**

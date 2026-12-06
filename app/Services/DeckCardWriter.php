@@ -10,6 +10,8 @@ use App\Models\CardStack;
 use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\DeckCategory;
+use App\Models\OracleCard;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -33,8 +35,8 @@ final class DeckCardWriter
     /**
      * Write the rows in one transaction.
      *
-     * `role` is `card`, `commander`, `partner`, `signature_spell` or
-     * `companion`. `card_stack_ids` are the stacks a row asks to claim, in
+     * `role` is `card`, `commander`, `partner`, `signature_spell`,
+     * `partner_signature_spell` or `companion`. `card_stack_ids` are the stacks a row asks to claim, in
      * the order it names them; which of them it gets is {@see claim}'s
      * call, for command-zone and companion rows as for every other.
      *
@@ -45,10 +47,9 @@ final class DeckCardWriter
      * same way.
      *
      * Each special slot holds one card (`UNIQUE(deck_id, role)`), counting
-     * the cards the deck already has: a second commander takes the free
-     * second slot (partner, or signature spell in Oathbreaker), and a row
-     * whose slot — or both command slots — is taken is left out, as a
-     * second companion always was.
+     * the cards the deck already has; a row whose slot is taken is left out,
+     * as a second companion always was. Which slot a plain `commander` row
+     * takes is {@see commandZoneRoles}' call.
      *
      * @param  list<array{oracle_card_id: string, default_card_id: string, role: string, is_partner: bool, zone: string, quantity: int, category: string|null, card_stack_ids: list<string>, finish?: string|null, language?: string|null, proxy?: bool|null}>  $rows
      * @return array{imported: int, commanders: int, companion: int}
@@ -62,9 +63,6 @@ final class DeckCardWriter
             $imported = 0;
             $commanders = 0;
             $companion = 0;
-            $secondSlot = $deck->format->rules()->hasSignatureSpell()
-                ? DeckCardRole::SignatureSpell->value
-                : DeckCardRole::Partner->value;
             $takenRoles = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->whereNotNull('role')
@@ -73,26 +71,12 @@ final class DeckCardWriter
                 ->flip()
                 ->all();
 
-            foreach ($rows as $row) {
-                if (in_array($row['role'], ['commander', 'partner', 'signature_spell'], true)) {
-                    // Three valid command-zone role strings:
-                    //  - `commander` (legacy or fresh): primary commander.
-                    //    For backward-compat with pre-consolidation CSVs
-                    //    that only had `Role=commander` + `Is Partner`,
-                    //    we still honour `is_partner=true` to derive
-                    //    `partner` (Commander format) or `signature_spell`
-                    //    (Oathbreaker).
-                    //  - `partner` / `signature_spell` (post-consolidation):
-                    //    explicit role string; used directly.
-                    if ($row['role'] === 'commander') {
-                        $role = $row['is_partner'] ? $secondSlot : DeckCardRole::Commander->value;
-                        if ($role === DeckCardRole::Commander->value && isset($takenRoles[$role])) {
-                            $role = $secondSlot;
-                        }
-                    } else {
-                        $role = $row['role'];
-                    }
-                    if (isset($takenRoles[$role])) {
+            $commandZoneRoles = self::commandZoneRoles($deck, $rows, $takenRoles);
+
+            foreach ($rows as $index => $row) {
+                if (array_key_exists($index, $commandZoneRoles)) {
+                    $role = $commandZoneRoles[$index];
+                    if ($role === null || isset($takenRoles[$role])) {
                         continue;
                     }
                     $takenRoles[$role] = true;
@@ -154,6 +138,166 @@ final class DeckCardWriter
                 'companion' => $companion,
             ];
         });
+    }
+
+    /**
+     * The slot each command-zone row takes, by row index — null leaves the
+     * row out because its slot is taken.
+     *
+     * An explicit `partner`, `signature_spell` or `partner_signature_spell`
+     * keeps its role; a partner's signature spell needs a partner, on the
+     * deck or in the import, or it belongs to no Oathbreaker. A plain
+     * `commander` row — Archidekt calls every command-zone card that, and a
+     * cantrip export before roles had `Is Partner` instead — takes the free
+     * slot its card fits. Outside Oathbreaker that is the commander, then the
+     * partner (`is_partner` asks for the partner straight away). In
+     * Oathbreaker the planeswalkers take the commander and partner slots, the
+     * other cards the signature spells — a card with no planeswalker in the
+     * import becomes the Oathbreaker itself (Rule 0) — and with two
+     * Oathbreakers the spells are dealt so that each gets one inside its own
+     * colours where the cards allow it, as the list import deals them.
+     *
+     * @param  list<array{oracle_card_id: string, role: string, is_partner: bool}>  $rows
+     * @param  array<string, mixed>  $takenRoles  Roles the deck already holds, as keys.
+     * @return array<int, string|null>
+     */
+    private static function commandZoneRoles(Deck $deck, array $rows, array $takenRoles): array
+    {
+        $commandZone = array_map(fn (DeckCardRole $role): string => $role->value, DeckCardRole::commandZone());
+        $roles = [];
+        $holders = [];
+        $assign = function (int $index, string $role) use (&$roles, &$holders, $takenRoles, $rows): bool {
+            if (isset($takenRoles[$role]) || isset($holders[$role])) {
+                return false;
+            }
+            $roles[$index] = $role;
+            $holders[$role] = $rows[$index]['oracle_card_id'];
+
+            return true;
+        };
+
+        $plain = [];
+        $partnerSpells = [];
+        foreach ($rows as $index => $row) {
+            if (! in_array($row['role'], $commandZone, true)) {
+                continue;
+            }
+            $roles[$index] = null;
+            if ($row['role'] === DeckCardRole::Commander->value) {
+                $plain[] = $index;
+            } elseif ($row['role'] === DeckCardRole::PartnerSignatureSpell->value) {
+                $partnerSpells[] = $index;
+            } else {
+                $assign($index, $row['role']);
+            }
+        }
+
+        if (! $deck->format->rules()->hasSignatureSpell()) {
+            foreach ($plain as $index) {
+                if ($rows[$index]['is_partner'] || ! $assign($index, DeckCardRole::Commander->value)) {
+                    $assign($index, DeckCardRole::Partner->value);
+                }
+            }
+        } elseif ($plain !== []) {
+            $oracles = OracleCard::query()
+                ->with('faces')
+                ->whereIn('id', [
+                    ...array_map(fn (int $index): string => $rows[$index]['oracle_card_id'], $plain),
+                    ...DeckCard::query()->where('deck_id', $deck->id)
+                        ->whereIn('role', [DeckCardRole::Commander->value, DeckCardRole::Partner->value])
+                        ->pluck('oracle_card_id')->all(),
+                    ...array_values($holders),
+                ])
+                ->get()
+                ->keyBy('id');
+            $isWalker = fn (int $index): bool => str_contains(
+                (string) $oracles->get($rows[$index]['oracle_card_id'])?->faces->firstWhere('face_index', 0)?->type_line,
+                'Planeswalker',
+            );
+            $walkers = array_values(array_filter($plain, $isWalker));
+            $spells = array_values(array_diff($plain, $walkers));
+            if ($walkers === [] && $spells !== [] && ! isset($takenRoles[DeckCardRole::Commander->value])) {
+                $walkers[] = array_shift($spells);
+            }
+            foreach ($walkers as $index) {
+                $assign($index, DeckCardRole::Commander->value) || $assign($index, DeckCardRole::Partner->value);
+            }
+            self::dealSignatureSpells($deck, $rows, $spells, $oracles, $assign, $holders, $takenRoles);
+        }
+
+        $hasPartner = isset($takenRoles[DeckCardRole::Partner->value]) || isset($holders[DeckCardRole::Partner->value]);
+        foreach ($partnerSpells as $index) {
+            if ($hasPartner) {
+                $assign($index, DeckCardRole::PartnerSignatureSpell->value);
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * Deal the plain `commander` rows that are no Oathbreaker out over the
+     * free signature-spell slots: with both slots open and a partner, the
+     * first two that give each Oathbreaker a spell inside its colours; else
+     * each slot the first spell that fits its Oathbreaker; whatever is left
+     * fills the slots still open, in order, for the deck's legality check to
+     * judge.
+     *
+     * @param  list<array{oracle_card_id: string}>  $rows
+     * @param  list<int>  $spells  Row indexes.
+     * @param  Collection<string, OracleCard>  $oracles
+     * @param  callable(int, string): bool  $assign
+     * @param  array<string, string>  $holders  Role → oracle id assigned in this import.
+     * @param  array<string, mixed>  $takenRoles
+     */
+    private static function dealSignatureSpells(Deck $deck, array $rows, array $spells, Collection $oracles, callable $assign, array $holders, array $takenRoles): void
+    {
+        $existing = DeckCard::query()->where('deck_id', $deck->id)->whereNotNull('role')->pluck('oracle_card_id', 'role')->all();
+        $oathbreakerOf = fn (string $role): ?OracleCard => $oracles->get($holders[$role] ?? $existing[$role] ?? '');
+        $slots = [];
+        foreach ([DeckCardRole::SignatureSpell, DeckCardRole::PartnerSignatureSpell] as $slot) {
+            $oathbreaker = $oathbreakerOf($slot->oathbreakerRole()->value);
+            if (! isset($takenRoles[$slot->value]) && ($slot === DeckCardRole::SignatureSpell || $oathbreaker !== null)) {
+                $slots[$slot->value] = $oathbreaker;
+            }
+        }
+        $fits = fn (int $index, ?OracleCard $oathbreaker): bool => $oathbreaker !== null
+            && ($card = $oracles->get($rows[$index]['oracle_card_id'])) !== null
+            && CommandZoneService::isSignatureSpellCandidate($card, $oathbreaker->color_identity);
+
+        $deal = [];
+        if (count($slots) === 2) {
+            [$first, $second] = array_values($slots);
+            foreach ($spells as $a) {
+                foreach ($spells as $b) {
+                    if ($a !== $b && $deal === [] && $fits($a, $first) && $fits($b, $second)) {
+                        $deal = array_combine(array_keys($slots), [$a, $b]);
+                    }
+                }
+            }
+        }
+        foreach ($slots as $slot => $oathbreaker) {
+            if (! isset($deal[$slot])) {
+                $pick = array_values(array_filter(
+                    $spells,
+                    fn (int $index): bool => ! in_array($index, $deal, true) && $fits($index, $oathbreaker),
+                ))[0] ?? null;
+                if ($pick !== null) {
+                    $deal[$slot] = $pick;
+                }
+            }
+        }
+        foreach ($slots as $slot => $oathbreaker) {
+            if (! isset($deal[$slot])) {
+                $rest = array_values(array_diff($spells, $deal));
+                if ($rest !== []) {
+                    $deal[$slot] = $rest[0];
+                }
+            }
+        }
+        foreach ($deal as $slot => $index) {
+            $assign($index, $slot);
+        }
     }
 
     /**

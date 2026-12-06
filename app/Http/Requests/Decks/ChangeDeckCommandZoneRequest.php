@@ -51,12 +51,13 @@ class ChangeDeckCommandZoneRequest extends FormRequest
                 ...DeckCreationRules::pick($deck->format, $profile->requiresCommander(), CommandZonePick::PARTNER),
             ],
             'signature_spell_id' => [
-                'nullable',
+                $profile->hasSignatureSpell() ? 'required' : 'nullable',
                 'string',
                 'uuid',
                 Rule::exists(OracleCard::class, 'id'),
                 ...DeckCreationRules::pick($deck->format, $profile->hasSignatureSpell(), CommandZonePick::SIGNATURE_SPELL),
             ],
+            'partner_signature_spell_id' => DeckCreationRules::partnerSignatureSpell($deck->format, $profile->hasSignatureSpell(), $profile->hasSignatureSpell()),
             ...$this->moveToRules(),
         ];
     }

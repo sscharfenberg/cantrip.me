@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { breakdownCard, karstenArticleUrl, sourcesNeeded } from "../frankKarstenAnalysis.ts";
+import { breakdownCard, karstenArticleUrl, karstenFaces, sourcesNeeded } from "../frankKarstenAnalysis.ts";
 
 const NO_PIPS = { W: 0, U: 0, B: 0, R: 0, G: 0 };
 
@@ -87,6 +87,22 @@ describe("breakdownCard", () => {
             expect(breakdown.pips).toEqual({ ...NO_PIPS, W: 1 });
             expect(breakdown.hybridGroups).toEqual([["W", "U"]]);
         });
+    });
+});
+
+describe("karstenFaces", () => {
+    it("keeps both halves of a split card", () => {
+        expect(karstenFaces(["{1}{R}", "{1}{U}"], true)).toEqual(["{1}{R}", "{1}{U}"]);
+    });
+
+    it("keeps only the front face of every other layout", () => {
+        expect(karstenFaces(["{1}{B}", "{5}{R}{R}"])).toEqual(["{1}{B}"]);
+        expect(karstenFaces(["{1}{B}", "{5}{R}{R}"], false)).toEqual(["{1}{B}"]);
+    });
+
+    it("keeps a single face as it is", () => {
+        expect(karstenFaces(["{W}"])).toEqual(["{W}"]);
+        expect(karstenFaces([null])).toEqual([null]);
     });
 });
 

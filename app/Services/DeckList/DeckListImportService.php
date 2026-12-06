@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 final class DeckListImportService
 {
     /**
-     * @param  array{format: string, deck_name: string, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null, command_zone_printings?: array<string, string>|null, command_zone_finishes?: array<string, string>|null, rows: list<array{oracle_card_id: string, default_card_id: string, quantity: int, zone: string, category?: string|null, finish?: string|null}>}  $data
+     * @param  array{format: string, deck_name: string, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null, partner_signature_spell_id?: string|null, command_zone_printings?: array<string, string>|null, command_zone_finishes?: array<string, string>|null, rows: list<array{oracle_card_id: string, default_card_id: string, quantity: int, zone: string, category?: string|null, finish?: string|null}>}  $data
      */
     public static function import(User $user, array $data): Deck
     {
@@ -35,6 +35,7 @@ final class DeckListImportService
                 'commander_id' => $data['commander_id'] ?? null,
                 'companion_id' => $data['companion_id'] ?? null,
                 'signature_spell_id' => $data['signature_spell_id'] ?? null,
+                'partner_signature_spell_id' => $data['partner_signature_spell_id'] ?? null,
             ]);
 
             // The create form's command zone takes the newest printing; the

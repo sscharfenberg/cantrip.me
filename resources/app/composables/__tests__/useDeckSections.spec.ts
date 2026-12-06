@@ -122,13 +122,29 @@ describe("useDeckSections — allGroups", () => {
         expect(side.count).toBe(4);
     });
 
-    it("hides the sideboard entirely in a format that disallows one", () => {
+    it("shows a non-empty sideboard in a format that disallows one, flagged as not allowed", () => {
         const { allGroups } = setup({
-            cards: [makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" })],
+            cards: [creature("Bear"), makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" })],
             allowsSideboard: false
         });
 
-        expect(allGroups.value).toEqual([]);
+        expect(allGroups.value.map(g => [g.key, g.notAllowed ?? false])).toEqual([
+            ["creature", false],
+            ["side", true]
+        ]);
+        expect(allGroups.value[1].cards.map(c => c.name)).toEqual(["Boil"]);
+    });
+
+    it("does not flag the sideboard of a format that allows one", () => {
+        const { allGroups } = setup({ cards: [makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" })] });
+
+        expect(allGroups.value[0]).toMatchObject({ key: "side", notAllowed: false });
+    });
+
+    it("hides an empty sideboard in a format that disallows one", () => {
+        const { allGroups } = setup({ cards: [creature("Bear")], allowsSideboard: false });
+
+        expect(allGroups.value.map(g => g.key)).toEqual(["creature"]);
     });
 
     it("sorts type groups and the sideboard by the active mode too", () => {

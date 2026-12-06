@@ -54,7 +54,7 @@
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
         ],
         "test": "@php artisan test --ansi --testsuite=Local",
-        "test:pgsql": "DB_CONNECTION=pgsql DB_DATABASE=cantrip_staging php artisan test --ansi --testsuite=Staging",
+        "test:pgsql": "DB_CONNECTION=pgsql DB_DATABASE=cantrip_staging php artisan test --ansi --testsuite=Staging,Shadow",
         "test:postgres": [
             "@putenv DB_CONNECTION=pgsql",
             "@putenv DB_HOST=127.0.0.1",
@@ -62,7 +62,7 @@
             "@putenv DB_DATABASE=cantrip_e2e",
             "@putenv DB_USERNAME=cantrip_e2e",
             "@putenv DB_PASSWORD=cantrip_e2e",
-            "@php artisan test --ansi --testsuite=Postgres"
+            "@php artisan test --ansi --testsuite=Postgres,Shadow"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

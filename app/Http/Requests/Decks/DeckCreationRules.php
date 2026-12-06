@@ -20,7 +20,9 @@ use Illuminate\Validation\Rule;
  * "Is a commander required?" comes from the format's profile, never from a
  * list of format names, so a new commander-like format inherits it. The
  * command-zone picks are held to what the format's picker offers
- * ({@see CommandZonePick}).
+ * ({@see CommandZonePick}). In a format with a signature spell, a partner
+ * Oathbreaker (`companion_id`) brings its own signature spell
+ * (`partner_signature_spell_id`), required beside it.
  */
 final class DeckCreationRules
 {
@@ -63,6 +65,29 @@ final class DeckCreationRules
                 Rule::exists(OracleCard::class, 'id'),
                 ...self::pick($format, $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
             ],
+            'partner_signature_spell_id' => self::partnerSignatureSpell($format, $requiresSignatureSpell, $requiresSignatureSpell),
+        ];
+    }
+
+    /**
+     * The partner Oathbreaker's signature spell: required beside a partner
+     * where the format has signature spells (`$required`), another card than
+     * the Oathbreaker's spell, and held to the partner's colours when
+     * `$checkPick` — the edit form checks a command zone only once it
+     * changed.
+     *
+     * @return array<mixed>
+     */
+    public static function partnerSignatureSpell(?CardFormat $format, bool $required, bool $checkPick): array
+    {
+        return [
+            'nullable',
+            ...($required ? ['required_with:companion_id'] : []),
+            'string',
+            'uuid',
+            'different:signature_spell_id',
+            Rule::exists(OracleCard::class, 'id'),
+            ...self::pick($format, $checkPick, CommandZonePick::PARTNER_SIGNATURE_SPELL),
         ];
     }
 

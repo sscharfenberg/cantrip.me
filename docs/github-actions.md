@@ -22,7 +22,7 @@ On the next deploy `php artisan config:cache` re-reads `package.json` and the ne
 **Purpose:** quality gate. Runs independent jobs in parallel:
 
 - **PHP tests** — PHPUnit against in-memory SQLite (the `Local` testsuite from `phpunit.xml`).
-- **PHP tests on Postgres** — the `Postgres` testsuite (`composer test:postgres`) against the throwaway Postgres of `docker-compose.e2e.yml`: row locks, NULL ordering, session settings and the shadow-table DDL.
+- **PHP tests on Postgres** — the `Postgres` and `Shadow` testsuites (`composer test:postgres`) against the throwaway Postgres of `docker-compose.e2e.yml`: row locks, NULL ordering, session settings and the shadow-table DDL.
 - **Pint** — `composer pint` for PHP code style.
 - **Frontend build** — ESLint, Stylelint, the translation-key check, `vue-tsc`, and a production Vite build to catch type errors and broken imports before merge.
 - **Frontend tests** — the Vitest suite.

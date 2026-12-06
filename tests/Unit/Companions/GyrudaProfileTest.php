@@ -39,18 +39,20 @@ class GyrudaProfileTest extends TestCase
     }
 
     #[Test]
-    public function flags_sideboard_card_too(): void
+    public function ignores_the_sideboard(): void
     {
-        // Sideboard cards are part of the post-sideboard starting deck,
-        // so companion restrictions apply to them as well.
+        // Only the starting deck counts: a sideboard card that breaks the
+        // condition is legal, it only keeps the companion out of a game it
+        // is boarded into. The main-deck offender proves the check ran.
         $bolt = $this->makeOracleCard('Lightning Bolt', 1.0, 'Instant');
-        $sideOffender = $this->makeDeckCard($bolt, zone: DeckZone::Side);
+        $mainOffender = $this->makeDeckCard($this->makeOracleCard('Opt', 1.0, 'Instant'));
         $deck = $this->makeDeck([
             $this->makeDeckCard($this->makeOracleCard('Counterspell', 2.0, 'Instant')),
-            $sideOffender,
+            $this->makeDeckCard($bolt, zone: DeckZone::Side),
+            $mainOffender,
         ]);
 
-        $this->assertSame(['card_ids' => [$sideOffender->id]], (new GyrudaProfile)->validate($deck));
+        $this->assertSame(['card_ids' => [$mainOffender->id]], (new GyrudaProfile)->validate($deck));
     }
 
     #[Test]

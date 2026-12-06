@@ -88,6 +88,26 @@ class CommandZoneEligibilityTest extends TestCase
         ));
     }
 
+    #[Test]
+    public function a_doctor_and_a_doctors_companion_pair_in_either_order(): void
+    {
+        $doctor = $this->card('The Tenth Doctor', 'Allons-y!', 'Legendary Creature — Time Lord Doctor');
+        $rose = $this->card('Rose Tyler', "Doctor's companion (You can have two commanders if the other is the Doctor.)");
+
+        $this->assertTrue(CommandZoneService::pairsWithCommander($doctor, $rose, CardFormat::Commander));
+        $this->assertTrue(CommandZoneService::pairsWithCommander($rose, $doctor, CardFormat::Commander));
+    }
+
+    #[Test]
+    public function a_doctors_companion_pairs_with_a_time_lord_doctor_only(): void
+    {
+        $rose = $this->card('Rose Tyler', "Doctor's companion (You can have two commanders if the other is the Doctor.)");
+
+        $this->assertFalse(CommandZoneService::pairsWithCommander($rose, $this->card('Clara Oswald', "Doctor's companion"), CardFormat::Commander));
+        $this->assertFalse(CommandZoneService::pairsWithCommander($rose, $this->card('Thrasios, Triton Hero', 'Partner'), CardFormat::Commander));
+        $this->assertFalse(CommandZoneService::pairsWithCommander($rose, $this->card('Davros, Dalek Creator', '', 'Legendary Creature — Kaled Scientist'), CardFormat::Commander));
+    }
+
     private function card(string $name, string $oracleText, string $typeLine = 'Legendary Creature — Human', ?string $power = '1'): OracleCard
     {
         $card = new OracleCard(['name' => $name]);

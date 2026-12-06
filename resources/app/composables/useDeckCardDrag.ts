@@ -90,12 +90,14 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
 
     /**
      * Check whether a section should be visually dimmed during a drag.
-     * Custom categories and the sideboard are always valid targets. Default
+     * Custom categories and the sideboard are always valid targets, unless
+     * the format allows no sideboard (`notAllowed`). Default
      * type groups are only valid when their type matches the dragged card's
      * type, so a creature card doesn't try to drop into the "Lands" group.
      */
     function isUnavailable(section: CardSection): boolean {
         if (!dragging.value) return false;
+        if (section.notAllowed) return true;
         if (section.zone === "side") return false;
         if (section.categoryId) return false;
         return section.key !== draggedTypeGroup.value;
@@ -107,7 +109,8 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
      * `pull: "clone"` prevents SortableJS from mutating the source array —
      * the real move happens server-side via the PATCH in `onDropToGroup`.
      *
-     * Sideboard and custom categories accept any card. Default type groups
+     * Sideboard and custom categories accept any card — except a sideboard
+     * the format does not allow, which accepts none. Default type groups
      * use a `put` callback that checks the dragged card's type at drop time,
      * so only type-matching cards land there.
      */
@@ -115,13 +118,14 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
         return {
             name: "deck-cards",
             pull: "clone" as const,
-            put:
-                section.zone === "side" || section.categoryId
-                    ? true
-                    : (_to: unknown, _from: unknown, dragEl: HTMLElement) => {
-                          const card = findCard(dragEl);
-                          return card ? resolveGroup(card.type_line) === section.key : false;
-                      }
+            put: section.notAllowed
+                ? false
+                : section.zone === "side" || section.categoryId
+                  ? true
+                  : (_to: unknown, _from: unknown, dragEl: HTMLElement) => {
+                        const card = findCard(dragEl);
+                        return card ? resolveGroup(card.type_line) === section.key : false;
+                    }
         };
     }
 
@@ -156,7 +160,9 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
      * removes the card from any custom category, returning it to its default
      * type group. `zone` flips between main and sideboard — dropping onto the
      * sideboard sends the card to the side zone, dropping back onto any main
-     * group returns it to main. The backend no-ops when nothing changed.
+     * group returns it to main. A row landing next to a row of the same
+     * card, printing and plan merges into it server-side, as "Move to
+     * sideboard" does; the reload brings back the merged row.
      */
     function onDropToGroup(evt: { item: HTMLElement }, categoryId: string | null, zone: "main" | "side"): void {
         dragging.value = false;

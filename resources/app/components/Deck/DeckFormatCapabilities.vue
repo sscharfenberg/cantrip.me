@@ -71,7 +71,10 @@ const items = computed(() => {
                     </i18n-t>
                 </template>
                 <template #commander>
-                    <template v-if="capabilities.maxCommanders > 1">
+                    <template v-if="capabilities.hasSignatureSpell && capabilities.maxCommanders > 1">
+                        {{ $t("components.deck_format_capabilities.oathbreaker_partners") }}
+                    </template>
+                    <template v-else-if="capabilities.maxCommanders > 1">
                         {{ $t("components.deck_format_capabilities.commander_partners") }}
                     </template>
                     <template v-else>

@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCommanderResult } from "@/test/factories/deckList.ts";
 import { formMocks, setPageProps } from "@/test/inertia.ts";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import CreateEditDeckPage from "../CreateEditDeckPage.vue";
@@ -18,6 +19,7 @@ const existingDeck = {
     commander: null,
     companion: null,
     signatureSpell: null,
+    partnerSignatureSpell: null,
     cards: [],
     heroCard: null
 };
@@ -79,5 +81,58 @@ describe("CreateEditDeckPage — where the claimed copies of a card leaving the 
         await wrapper.vm.$nextTick();
 
         expect((wrapper.find('input[name="move_to"]').element as HTMLInputElement).value).toBe("binder");
+    });
+});
+
+describe("CreateEditDeckPage — an Oathbreaker deck with a partner", () => {
+    const oathbreaker = {
+        format: "oathbreaker",
+        minDeckSize: 60,
+        maxDeckSize: 60,
+        maxSideboardSize: 0,
+        maxCopies: 1,
+        isSingleton: true,
+        requiresCommander: true,
+        maxCommanders: 2,
+        enforcesColorIdentity: true,
+        hasSignatureSpell: true,
+        companionPlacement: "outside" as const,
+        usesGameChangerList: false
+    };
+    const card = (name: string) => makeCommanderResult(name);
+    const renderOathbreaker = (partnerSignatureSpell: ReturnType<typeof card> | null) =>
+        mount(CreateEditDeckPage, {
+            props: {
+                mode: "edit",
+                formats: ["oathbreaker"],
+                capabilities: { oathbreaker },
+                nameMax: 100,
+                descriptionMax: 1000,
+                existingDeck: {
+                    ...existingDeck,
+                    format: "oathbreaker",
+                    commander: card("Will Kenrith"),
+                    signatureSpell: card("Brainstorm"),
+                    companion: card("Rowan Kenrith"),
+                    partnerSignatureSpell
+                }
+            },
+            global: { stubs: { CommandZoneField: true, DeckHeroImagePicker: true, DeckFormatCapabilities: true } }
+        });
+
+    it("cannot be saved while the partner has no signature spell of its own", () => {
+        const submit = (partnerSpell: ReturnType<typeof card> | null) =>
+            renderOathbreaker(partnerSpell).find("button[type=submit]").attributes("disabled");
+
+        expect(submit(null)).toBeDefined();
+        expect(submit(card("Lightning Bolt"))).toBeUndefined();
+    });
+
+    it("hands the partner's spell to the command zone field", () => {
+        const bolt = card("Lightning Bolt");
+        const field = renderOathbreaker(bolt).findComponent({ name: "CommandZoneField" });
+
+        expect(field.props("partnerSignatureSpell")).toEqual(bolt);
+        expect(field.props("companion")).toEqual(card("Rowan Kenrith"));
     });
 });

@@ -107,8 +107,9 @@ class Deck extends Model
     }
 
     /**
-     * Command-zone deck_cards (zone=command). Ordered with the primary
-     * commander first, secondary slot (partner / signature spell) second.
+     * Command-zone deck_cards (zone=command), in the command zone's order
+     * ({@see DeckCardRole::commandZoneOrder()}): the primary commander
+     * first, each Oathbreaker beside its own signature spell.
      * Eager-loadable via `with('commanders')` — same call site as before
      * the consolidation.
      *
@@ -118,7 +119,7 @@ class Deck extends Model
     {
         return $this->hasMany(DeckCard::class)
             ->where('zone', DeckZone::Command->value)
-            ->orderByRaw("CASE role WHEN 'commander' THEN 0 WHEN 'partner' THEN 1 WHEN 'signature_spell' THEN 1 ELSE 2 END");
+            ->orderByRaw(DeckCardRole::commandZoneOrderSql());
     }
 
     /**
@@ -192,9 +193,9 @@ class Deck extends Model
      *
      * It is the `colors` column, the denormalised identity the rest of the
      * app shows too (stats, header, deck payload): the union of the
-     * commander's and partner's colour identities — never the signature
-     * spell's or the companion's, which have to fit inside it (see
-     * `DeckCardService::recalculateColors()`).
+     * commander's and partner's colour identities (both Oathbreakers') —
+     * never a signature spell's or the companion's, which have to fit
+     * inside it (see `DeckCardService::recalculateColors()`).
      *
      * The column is NULL both for a deck with no command zone and for one
      * whose commander is colourless, so an empty column derives the identity
@@ -211,7 +212,7 @@ class Deck extends Model
 
         $letters = [];
         foreach ($this->commanders as $deckCard) {
-            if ($deckCard->role === DeckCardRole::SignatureSpell) {
+            if ($deckCard->role?->isSignatureSpell()) {
                 continue;
             }
             $oracle = $deckCard->oracleCard;

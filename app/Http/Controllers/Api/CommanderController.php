@@ -28,12 +28,13 @@ class CommanderController extends Controller
      *  - `partner=1`            — restrict to cards with the Partner keyword.
      *  - `friends_forever=1`    — restrict to cards with "Friends forever".
      *  - `doctors_companion=1`  — restrict to cards with "Doctor's companion".
+     *  - `time_lord_doctor=1`   — restrict to Time Lord Doctors (a Doctor's companion's partner).
      *  - `background=1`         — restrict to cards with the Background subtype.
      *  - `partner_type=<type>`  — restrict to cards with "Partner—<type>" (e.g. "Survivors").
      *  - `exclude=<uuid>`       — exclude a specific oracle card (e.g. the already-selected commander).
      *
      * When a companion filter is active (`friends_forever`, `doctors_companion`,
-     * or `partner_type`), the `q` parameter may be omitted to list all matching
+     * `time_lord_doctor` or `partner_type`), the `q` parameter may be omitted to list all matching
      * cards — these pools are small enough to display without a search query.
      */
     public function search(CommandZoneSearchRequest $request): JsonResponse
@@ -49,6 +50,7 @@ class CommanderController extends Controller
             'partner' => $request->boolean('partner'),
             'friends_forever' => $request->boolean('friends_forever'),
             'doctors_companion' => $request->boolean('doctors_companion'),
+            'time_lord_doctor' => $request->boolean('time_lord_doctor'),
             'background' => $request->boolean('background'),
             'partner_type' => $request->query('partner_type'),
             'exclude' => $request->query('exclude'),
@@ -56,6 +58,7 @@ class CommanderController extends Controller
 
         $hasCompanionFilter = $filters['friends_forever']
             || $filters['doctors_companion']
+            || $filters['time_lord_doctor']
             || $filters['partner_type'];
 
         $parsed = CardSearchParser::parseQuery($request->query('q'));
@@ -87,6 +90,9 @@ class CommanderController extends Controller
      *  - `ci=<letters>`   — planeswalker's color identity for spell filtering (e.g. "WUB").
      *  - `rule0=1`        — skip legality filters.
      *  - `exclude=<uuid>` — exclude a specific oracle card.
+     *  - `partner_of=<uuid>` — with `type=planeswalker`: the partner step —
+     *    only planeswalkers that may share the command zone with this
+     *    Oathbreaker, never with Rule 0. `q` may be omitted to list them all.
      */
     public function searchOathbreaker(CommandZoneSearchRequest $request): JsonResponse
     {
@@ -103,8 +109,10 @@ class CommanderController extends Controller
         }
 
         $parsed = CardSearchParser::parseQuery($request->query('q'));
+        $partnerOf = $request->query('partner_of');
+        $partnerOf = is_string($partnerOf) && $partnerOf !== '' ? $partnerOf : null;
 
-        if (! $parsed) {
+        if (! $parsed && $partnerOf === null) {
             return response()->json([]);
         }
 
@@ -123,6 +131,7 @@ class CommanderController extends Controller
                 $colorIdentity,
                 $request->boolean('rule0'),
                 $request->query('exclude'),
+                $partnerOf,
             )
         );
     }

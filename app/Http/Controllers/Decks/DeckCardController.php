@@ -399,16 +399,67 @@ class DeckCardController extends Controller
     }
 
     /**
-     * Update a deck card's category assignment.
+     * Update a deck card's category assignment — the deck page's drag and drop.
      *
      * Accepts a nullable `category_id` — null removes the card from any
-     * custom category, returning it to the default type-based grouping.
+     * custom category, returning it to the default type-based grouping —
+     * and an optional `zone`, which moves the whole row between main deck
+     * and sideboard. A row that lands where a row of the same card,
+     * printing and plan already sits merges into it, as "Move to
+     * sideboard" merges ({@see moveZone}): the older row survives with the
+     * quantities summed and every claim of the merged row.
      */
     public function updateCategory(UpdateDeckCardCategoryRequest $request, Deck $deck, DeckCard $deckCard): RedirectResponse
     {
-        $deckCard->update($request->validated());
+        DB::transaction(function () use ($request, $deckCard): void {
+            $deckCard->update($request->validated());
+            $this->mergeIntoTwin($deckCard);
+        });
 
         return redirect()->back();
+    }
+
+    /**
+     * Merge a row into the oldest other row of its deck that is the same
+     * card and printing in the same zone and category with the same plan,
+     * absorbing any further such rows the same way. Rows with a role (the
+     * command zone, the companion) are single slots and never merge.
+     */
+    private function mergeIntoTwin(DeckCard $row): void
+    {
+        if ($row->role !== null) {
+            return;
+        }
+
+        $twins = DeckCard::query()
+            ->where('deck_id', $row->deck_id)
+            ->where('id', '!=', $row->id)
+            ->where('oracle_card_id', $row->oracle_card_id)
+            ->where('default_card_id', $row->default_card_id)
+            ->where('zone', $row->zone->value)
+            ->whereNull('role')
+            ->when(
+                $row->category_id === null,
+                fn ($query) => $query->whereNull('category_id'),
+                fn ($query) => $query->where('category_id', $row->category_id),
+            )
+            ->where('finish', $row->finish->value)
+            ->where('language', $row->language->value)
+            ->where('proxy', $row->proxy)
+            ->orderBy('created_at')
+            ->get();
+        if ($twins->isEmpty()) {
+            return;
+        }
+
+        $survivor = $twins->shift();
+        $quantity = $survivor->quantity;
+        foreach ([$row, ...$twins->all()] as $merged) {
+            CardStackClaimService::moveClaims($merged, $survivor);
+            $quantity += $merged->quantity;
+            $merged->delete();
+        }
+        $survivor->update(['quantity' => $quantity]);
     }
 
     /**

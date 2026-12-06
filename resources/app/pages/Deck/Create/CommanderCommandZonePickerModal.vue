@@ -118,7 +118,7 @@ const selectedCompanion = ref<CommanderResult | null>(null);
 let companionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Companion types with small enough card pools to list without searching. */
-const smallPoolTypes = new Set(["friends_forever", "doctors_companion", "partner_type"]);
+const smallPoolTypes = new Set(["friends_forever", "doctors_companion", "doctor", "partner_type"]);
 /** Whether the selected commander's companion type has a small card pool. */
 const isSmallPool = computed(() => smallPoolTypes.has(selected.value?.companion_type ?? ""));
 
@@ -132,7 +132,8 @@ const appendCompanionParams = (params: URLSearchParams) => {
         const companionTypeParam: Record<string, string> = {
             background: "background",
             friends_forever: "friends_forever",
-            doctors_companion: "doctors_companion"
+            doctors_companion: "doctors_companion",
+            doctor: "time_lord_doctor"
         };
         params.set(companionTypeParam[selected.value.companion_type ?? ""] ?? "partner", "1");
     }

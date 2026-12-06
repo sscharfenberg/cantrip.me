@@ -29,6 +29,9 @@ class CommandZoneService
      */
     private const CANDIDATE_LIMIT = 500;
 
+    /** The front-face type line of every Doctor a Doctor's companion pairs with. */
+    private const TIME_LORD_DOCTOR = 'Legendary Creature — Time Lord Doctor';
+
     /**
      * Search for cards that can be a commander (or companion).
      *
@@ -41,7 +44,7 @@ class CommandZoneService
      * the already-loaded faces collection is consistently fast.
      *
      * @param  array{name_segments: string[], normalized_name_segments: string[], set_code: string|null, collector_number: string|null}  $parsed
-     * @param  array{rule0: bool, partner: bool, friends_forever: bool, doctors_companion: bool, background: bool, partner_type: string|null, exclude: string|null}  $filters
+     * @param  array{rule0: bool, partner: bool, friends_forever: bool, doctors_companion: bool, time_lord_doctor?: bool, background: bool, partner_type: string|null, exclude: string|null}  $filters
      */
     public static function searchCommanders(CardFormat $format, array $parsed, array $filters): Collection
     {
@@ -73,6 +76,9 @@ class CommandZoneService
         $poolNeedle = $parsed['normalized_name_segments'] === [] ? self::pairingPoolNeedle($filters) : null;
         if ($poolNeedle !== null) {
             $query->whereHas('faces', fn (Builder $q) => $q->where('oracle_text', 'like', '%'.addcslashes($poolNeedle, '%_\\').'%'));
+        }
+        if ($parsed['normalized_name_segments'] === [] && ($filters['time_lord_doctor'] ?? false)) {
+            $query->whereHas('faces', fn (Builder $q) => $q->where('face_index', 0)->where('type_line', self::TIME_LORD_DOCTOR));
         }
 
         // Rule 0: skip commander-legality and format-legality filters when the user opts in.
@@ -179,13 +185,26 @@ class CommandZoneService
         if (! $filters['rule0'] && ! $filters['background'] && ! self::qualifiesAsCommander($card, $rules)) {
             return false;
         }
-        if (! $filters['rule0'] && in_array($card->name, $rules->bannedAsCommander(), true)) {
+        if (! $filters['rule0'] && ($filters['judge_bans'] ?? true) && in_array($card->name, $rules->bannedAsCommander(), true)) {
             return false;
         }
+
+        return self::passesPairingFilters($card, $filters);
+    }
+
+    /**
+     * The pairing half of {@see passesCommanderFilters()}: the keyword,
+     * type line or Background a pairing filter asks for.
+     */
+    private static function passesPairingFilters(OracleCard $card, array $filters): bool
+    {
         if ($filters['partner'] && ! self::hasPartnerKeyword($card)) {
             return false;
         }
         if ($filters['doctors_companion'] && ! self::hasOracleTextContains($card, "Doctor's companion")) {
+            return false;
+        }
+        if (($filters['time_lord_doctor'] ?? false) && ! self::isTimeLordDoctor($card)) {
             return false;
         }
         if ($filters['friends_forever'] && ! self::hasOracleTextContains($card, 'Friends forever')) {
@@ -220,7 +239,8 @@ class CommandZoneService
      * `$commander` — what the picker's partner step offers: a card that
      * pairs with the commander ({@see pairsWithCommander()}), from the
      * command zone's pool, not banned as commander. The partner step never
-     * searches with Rule 0, so none of this is skipped.
+     * searches with Rule 0, so none of this is skipped. In Oathbreaker the
+     * partner is the second Oathbreaker, a planeswalker.
      */
     public static function isPartnerCandidate(OracleCard $commander, OracleCard $partner, CardFormat $format): bool
     {
@@ -250,8 +270,17 @@ class CommandZoneService
      *
      * Same filters {@see DeckService::isLegalCompanion} applies, evaluated on
      * eager-loaded faces instead of through a name search.
+     *
+     * In a format with a signature spell (Oathbreaker) both cards are
+     * Oathbreakers: the candidate must be a planeswalker
+     * ({@see isOathbreakerCandidate()}) and pair by the same keywords — a
+     * planeswalker is no legendary creature, so the commander qualification
+     * does not apply there.
+     *
+     * `$judgeBans: false` leaves the candidate's commander ban out — for the
+     * legality panel, which reports the ban on its own (`commander_banned`).
      */
-    public static function pairsWithCommander(OracleCard $commander, OracleCard $candidate, CardFormat $format): bool
+    public static function pairsWithCommander(OracleCard $commander, OracleCard $candidate, CardFormat $format, bool $judgeBans = true): bool
     {
         if ($candidate->id === $commander->id) {
             return false;
@@ -265,19 +294,29 @@ class CommandZoneService
         if ($companion['type'] === null) {
             return false;
         }
+        $oathbreakers = $format->rules()->hasSignatureSpell();
+        if ($oathbreakers && ! self::isOathbreakerCandidate($candidate)) {
+            return false;
+        }
         if ($companion['type'] === 'partner_with') {
             return $candidate->name === $companion['partner_with_name'];
         }
 
-        return self::passesCommanderFilters($candidate, [
+        $filters = [
             'rule0' => false,
             'partner' => $companion['type'] === 'partner',
             'friends_forever' => $companion['type'] === 'friends_forever',
             'doctors_companion' => $companion['type'] === 'doctors_companion',
+            'time_lord_doctor' => $companion['type'] === 'doctor',
             'background' => $companion['type'] === 'background',
             'partner_type' => $companion['type'] === 'partner_type' ? $companion['partner_with_name'] : null,
             'exclude' => null,
-        ], $format->rules());
+            'judge_bans' => $judgeBans,
+        ];
+
+        return $oathbreakers
+            ? self::passesPairingFilters($candidate, $filters)
+            : self::passesCommanderFilters($candidate, $filters, $format->rules());
     }
 
     /** Whether `$card` may be an Oathbreaker — the planeswalker picker's type rule. */
@@ -362,6 +401,12 @@ class CommandZoneService
         );
     }
 
+    /** The front face is a Time Lord Doctor's — what a card with Doctor's companion pairs with. */
+    private static function isTimeLordDoctor(OracleCard $card): bool
+    {
+        return $card->faces->firstWhere('face_index', 0)?->type_line === self::TIME_LORD_DOCTOR;
+    }
+
     /** Any face's `type_line` contains the given substring. */
     private static function hasTypeLineContains(OracleCard $card, string $needle): bool
     {
@@ -407,6 +452,12 @@ class CommandZoneService
      * Same two-phase strategy as {@see searchCommanders}: SQL handles
      * name + legality + cheap predicates; PHP handles the type-line check.
      *
+     * `$partnerOf` (an Oathbreaker's oracle id) turns a planeswalker search
+     * into the picker's partner step: only planeswalkers that may share the
+     * command zone with that Oathbreaker ({@see isPartnerCandidate()}),
+     * never with Rule 0, and without a name the whole pool — partner
+     * planeswalkers are few enough to list.
+     *
      * @param  array{name_segments: string[], normalized_name_segments: string[], set_code: string|null, collector_number: string|null}|null  $parsed
      */
     public static function searchOathbreaker(
@@ -416,7 +467,19 @@ class CommandZoneService
         ?string $colorIdentity,
         bool $rule0,
         ?string $exclude,
+        ?string $partnerOf = null,
     ): Collection {
+        $oathbreaker = null;
+        if ($partnerOf !== null) {
+            $oathbreaker = $type === 'planeswalker'
+                ? OracleCard::query()->with(['faces' => fn ($q) => $q->orderBy('face_index')])->find($partnerOf)
+                : null;
+            if ($oathbreaker === null) {
+                return collect();
+            }
+            $rule0 = false;
+            $parsed ??= ['name_segments' => [], 'normalized_name_segments' => [], 'set_code' => null, 'collector_number' => null];
+        }
         if (! $parsed) {
             return collect();
         }
@@ -443,6 +506,18 @@ class CommandZoneService
             $query->where('id', '!=', $exclude);
         }
 
+        // The partner step lists its pool without a name: narrow it in SQL
+        // to planeswalkers with a pairing ability, or the candidate limit
+        // could cut the format's planeswalkers before the pairing check.
+        if ($oathbreaker !== null && $parsed['normalized_name_segments'] === []) {
+            $query->whereHas('faces', fn (Builder $q) => $q->where('face_index', 0)->where('type_line', 'like', '%Planeswalker%'))
+                ->whereHas('faces', fn (Builder $q) => $q->where(function (Builder $text): void {
+                    foreach (['Partner', 'partner', 'Friends forever', "Doctor's companion"] as $needle) {
+                        $text->orWhere('oracle_text', 'like', "%{$needle}%");
+                    }
+                }));
+        }
+
         if (! $rule0) {
             $query->legalIn($format);
         }
@@ -464,15 +539,19 @@ class CommandZoneService
         OracleNameSearch::applyNameRanking($query, $parsed['normalized_name_segments']);
 
         $candidates = $query->select('id', 'name', 'color_identity', 'searchable_name')
-            ->with(['faces' => fn ($q) => $q->select('oracle_card_id', 'face_index', 'mana_cost', 'type_line', 'oracle_text', 'power', 'toughness', 'loyalty')
-                ->orderBy('face_index')])
+            ->with([
+                'faces' => fn ($q) => $q->select('oracle_card_id', 'face_index', 'mana_cost', 'type_line', 'oracle_text', 'power', 'toughness', 'loyalty')
+                    ->orderBy('face_index'),
+                'legalities' => fn ($q) => $q->where('format', $format->value),
+            ])
             ->limit(self::CANDIDATE_LIMIT)
             ->get();
 
-        $matches = $candidates->filter(fn (OracleCard $card) => $type === 'planeswalker'
-            ? self::isFrontFacePlaneswalker($card)
-            : self::isFrontFaceInstantOrSorcery($card)
-        );
+        $matches = $candidates->filter(fn (OracleCard $card) => match (true) {
+            $oathbreaker !== null => self::isPartnerCandidate($oathbreaker, $card, $format),
+            $type === 'planeswalker' => self::isFrontFacePlaneswalker($card),
+            default => self::isFrontFaceInstantOrSorcery($card),
+        });
 
         $shown = $matches
             ->take(self::RESULT_LIMIT)
@@ -514,7 +593,11 @@ class CommandZoneService
     /**
      * Determine the companion type from the combined oracle text and front-face type line.
      *
-     * @return array{type: 'partner'|'partner_with'|'partner_type'|'friends_forever'|'doctors_companion'|'background'|null, partner_with_name: string|null}
+     * `doctors_companion` is a Time Lord Doctor, which pairs with a card that
+     * has Doctor's companion; `doctor` is such a card, which pairs with a Time
+     * Lord Doctor — so the pair can be picked in either order.
+     *
+     * @return array{type: 'partner'|'partner_with'|'partner_type'|'friends_forever'|'doctors_companion'|'doctor'|'background'|null, partner_with_name: string|null}
      */
     public static function resolveCompanionType(string $oracleText, string $frontTypeLine): array
     {
@@ -531,8 +614,12 @@ class CommandZoneService
         }
 
         // Time Lord Doctors can have a Doctor's companion in the command zone.
-        if ($frontTypeLine === 'Legendary Creature — Time Lord Doctor') {
+        if ($frontTypeLine === self::TIME_LORD_DOCTOR) {
             return ['type' => 'doctors_companion', 'partner_with_name' => null];
+        }
+
+        if (str_contains($oracleText, "Doctor's companion")) {
+            return ['type' => 'doctor', 'partner_with_name' => null];
         }
 
         // "Partner—Survivors", "Partner—Character Select", etc.

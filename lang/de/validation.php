@@ -74,6 +74,7 @@ return [
             'does_not_pair' => 'Diese Karte kann nicht zusammen mit diesem Kommandeur in der Kommandozone stehen.',
             'not_a_planeswalker' => 'Ein Oathbreaker muss ein Planeswalker sein.',
             'not_a_signature_spell' => 'Der Signaturzauber muss ein Spontanzauber oder eine Hexerei innerhalb der Farbidentität des Oathbreakers sein.',
+            'no_partner' => 'Ein zweiter Signaturzauber braucht einen Partner-Oathbreaker.',
         ],
         'file' => [
             'max' => 'Die Datei darf nicht größer als :max MB sein.',
@@ -99,6 +100,7 @@ return [
         'text' => 'Deckliste',
         'commander_id' => 'Commander',
         'signature_spell_id' => 'Signaturzauber',
+        'partner_signature_spell_id' => 'Signaturzauber des Partners',
         'companion_id' => 'Gefährte',
         'deck_name' => 'Deckname',
         'deck_description' => 'Deckbeschreibung',

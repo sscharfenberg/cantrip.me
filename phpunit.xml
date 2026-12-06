@@ -26,18 +26,26 @@
         -->
         <testsuite name="Staging">
             <directory>tests/Feature/Services</directory>
+            <exclude>tests/Feature/Services/Shadow</exclude>
         </testsuite>
         <!--
             Postgres suite — what only Postgres can show (row locks, NULL
-            ordering, session settings, the shadow-table DDL), against the
-            throwaway Postgres of docker-compose.e2e.yml. Triggered by
-            `composer test:postgres` locally and in CI. tests/Postgres resets
-            that database; tests/TestCase.php refuses to reset any other
-            server. The shadow tests work on throwaway tables and run on
-            staging too.
+            ordering, session settings), against the throwaway Postgres of
+            docker-compose.e2e.yml. Triggered by `composer test:postgres`
+            locally and in CI. tests/Postgres resets that database;
+            tests/TestCase.php refuses to reset any other server.
         -->
         <testsuite name="Postgres">
             <directory>tests/Postgres</directory>
+        </testsuite>
+        <!--
+            Shadow suite — the shadow-table DDL on throwaway tables. Writes
+            nothing else, so it runs beside both Postgres suites:
+            `composer test:pgsql` (Staging,Shadow) and `composer test:postgres`
+            (Postgres,Shadow). A suite of its own because PHPUnit refuses to put
+            one file into two suites.
+        -->
+        <testsuite name="Shadow">
             <directory>tests/Feature/Services/Shadow</directory>
         </testsuite>
     </testsuites>

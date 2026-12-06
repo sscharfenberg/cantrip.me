@@ -77,7 +77,10 @@ abstract class FormatProfile
         return false;
     }
 
-    /** Whether the format has a signature spell slot (Oathbreaker). */
+    /**
+     * Whether the format has a signature spell slot (Oathbreaker) — one per
+     * Oathbreaker, so a partner pair has two.
+     */
     public function hasSignatureSpell(): bool
     {
         return false;

@@ -1163,6 +1163,7 @@
                 "sideboard_size_max": "Sideboard has {current} cards - maximum is {max}.",
                 "sideboard_size_max_hint": "Cut {count} card from the sideboard to make it legal. | Cut {count} cards from the sideboard to make it legal.",
                 "commander_banned": "{count} commander is banned in this format. | {count} commanders are banned in this format.",
+                "partner_does_not_pair": "These {count} cards cannot share the command zone.",
                 "companion_restriction": {
                     "gyruda": "{count} card violates Gyruda's restriction (even mana value or land). | {count} cards violate Gyruda's restriction (even mana value or land).",
                     "jegantha": "{count} card violates Jegantha's restriction (no repeated mana symbol). | {count} cards violate Jegantha's restriction (no repeated mana symbol).",
@@ -1300,7 +1301,8 @@
                 "sorcery": "Sorceries",
                 "land": "Lands",
                 "other": "Other",
-                "side": "Sideboard"
+                "side": "Sideboard",
+                "side_not_allowed": "This format has no sideboard, so these cards are not part of the deck. Move them to the mainboard or remove them."
             },
             "create_group": {
                 "title": "Create new group",
@@ -1828,6 +1830,13 @@
             "doctors_companion_no_results": "No Doctor's companions found.",
             "doctors_companion_change": "Change partner",
             "doctors_companion_select": "Select companion",
+            "change_commander_and_doctor": "Change commander and Doctor",
+            "doctor_tooltip": "Doctor's companion - you can select a Time Lord Doctor as partner",
+            "doctor_search": "Search Doctor",
+            "doctor_selected": "Selected Doctor",
+            "doctor_no_results": "No Time Lord Doctors found.",
+            "doctor_change": "Change Doctor",
+            "doctor_select": "Select Doctor",
             "partner_type_tooltip": "Partner-{type} - you can select an additional commander with Partner-{type}",
             "partner_type_search": "Search partner",
             "partner_type_selected": "Selected partner",
@@ -1850,6 +1859,13 @@
             "search_spell": "Search for a signature spell",
             "selected_spell": "Selected signature spell",
             "change_spell": "Change signature spell",
+            "selected_partner": "Selected partner oathbreaker",
+            "change_partner": "Change or remove partner",
+            "partner_select": "Partner oathbreaker (optional)",
+            "no_partners": "No planeswalker can be its partner in this format.",
+            "search_partner_spell": "Search for {name}'s signature spell",
+            "selected_partner_spell": "{name}'s signature spell",
+            "change_partner_spell": "Change {name}'s signature spell",
             "no_planeswalkers": "No planeswalkers found.",
             "no_spells": "No matching instants or sorceries found.",
             "include_rule0": "Include non-legal cards (Rule 0)",
@@ -1864,8 +1880,9 @@
             "sideboard": "Sideboard of up to {count} cards.",
             "commander": "Requires a commander. The commander counts toward the deck size and starts in the command zone.",
             "commander_partners": "Requires a commander. Two partner commanders may share the slot; both count toward the deck size and start in the command zone.",
+            "oathbreaker_partners": "Requires an oathbreaker, a planeswalker. An oathbreaker with partner may share the command zone with a second one it partners with; each brings its own signature spell, and all of them count toward the deck size.",
             "color_identity": "All cards must fall within the commander's color identity.",
-            "signature_spell": "Requires a signature spell - an instant or sorcery matching the oathbreaker's color identity. It counts toward the deck size and is cast from the command zone while the oathbreaker is on the battlefield."
+            "signature_spell": "Requires a signature spell - an instant or sorcery matching its oathbreaker's color identity; two partner oathbreakers each have their own. It counts toward the deck size and is cast from the command zone while its oathbreaker is on the battlefield."
         },
         "rulings": {
             "title": "Rulings"

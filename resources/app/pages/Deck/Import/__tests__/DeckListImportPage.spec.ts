@@ -101,6 +101,7 @@ describe("DeckListImportPage — parsing", () => {
                     commander: makeCommanderResult("Krenko, Mob Boss"),
                     partner: null,
                     signature_spell: null,
+                    partner_signature_spell: null,
                     printings: {},
                     finishes: {}
                 }
@@ -122,6 +123,7 @@ describe("DeckListImportPage — parsing", () => {
                     commander: makeCommanderResult(),
                     partner: null,
                     signature_spell: null,
+                    partner_signature_spell: null,
                     printings: {},
                     finishes: {}
                 }

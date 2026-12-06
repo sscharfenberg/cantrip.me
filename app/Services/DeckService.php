@@ -73,6 +73,7 @@ class DeckService
             'partner' => false,
             'friends_forever' => false,
             'doctors_companion' => false,
+            'time_lord_doctor' => false,
             'background' => false,
             'partner_type' => null,
             'exclude' => null,
@@ -154,6 +155,7 @@ class DeckService
             'partner' => $companion['type'] === 'partner',
             'friends_forever' => $companion['type'] === 'friends_forever',
             'doctors_companion' => $companion['type'] === 'doctors_companion',
+            'time_lord_doctor' => $companion['type'] === 'doctor',
             'background' => $companion['type'] === 'background',
             'partner_type' => $companion['type'] === 'partner_type' ? $companion['partner_with_name'] : null,
             'exclude' => $commanderOracleCardId,
@@ -186,7 +188,7 @@ class DeckService
      * deck saved with a non-legal commander surfaces the violation
      * post-save through {@see DeckValidator}.
      *
-     * @param  array{format: string, deck_name: string, deck_description?: string|null, bracket?: int|string|null, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null}  $data
+     * @param  array{format: string, deck_name: string, deck_description?: string|null, bracket?: int|string|null, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null, partner_signature_spell_id?: string|null}  $data
      */
     public static function createDeck(User $user, array $data): Deck
     {
@@ -212,6 +214,7 @@ class DeckService
                 $data['commander_id'] ?? null,
                 $data['companion_id'] ?? null,
                 $data['signature_spell_id'] ?? null,
+                $data['partner_signature_spell_id'] ?? null,
             );
 
             return $deck;
@@ -228,13 +231,14 @@ class DeckService
      * unsorted, false to stay where they lie — the caller asks first, see
      * {@see commandZoneLeaving}). A new card gets a row on its newest
      * printing. Then the deck's `colors` are recomputed from the combined
-     * color identity. Wrapped in a transaction so a partial failure rolls
-     * back cleanly.
+     * color identity of the commander and partner (both Oathbreakers).
+     * Wrapped in a transaction so a partial failure rolls back cleanly.
      *
      * No format-legality check happens here. The requests that reach it
      * hold the picks to what the picker can offer ({@see CommandZonePick}):
-     * a partner that pairs, a planeswalker Oathbreaker, a signature spell in
-     * its colours. The commander's own legality is not checked, because the
+     * a partner that pairs, a planeswalker Oathbreaker (and partner
+     * Oathbreaker), each signature spell in its own Oathbreaker's colours.
+     * The commander's own legality is not checked, because the
      * picker's Rule 0 box offers any card; a deck led by a card that is not
      * legal (banned as commander, outside the pool) shows it in its legality
      * panel ({@see DeckValidator}).
@@ -249,14 +253,15 @@ class DeckService
         ?string $commanderOracleId,
         ?string $companionOracleId,
         ?string $signatureSpellOracleId,
+        ?string $partnerSignatureSpellOracleId = null,
         string|false|null $moveTo = false,
     ): void {
-        $slots = self::commandZoneSlots($deck, $commanderOracleId, $companionOracleId, $signatureSpellOracleId);
+        $slots = self::commandZoneSlots($deck, $commanderOracleId, $companionOracleId, $signatureSpellOracleId, $partnerSignatureSpellOracleId);
         if ($slots === []) {
             return;
         }
 
-        DB::transaction(function () use ($deck, $slots, $moveTo, $commanderOracleId, $companionOracleId): void {
+        DB::transaction(function () use ($deck, $slots, $moveTo): void {
             $rows = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->where('zone', DeckZone::Command->value)
@@ -298,10 +303,13 @@ class DeckService
             }
 
             // Derive deck colors from the combined color identity of the
-            // commander and partner — the signature spell has to fit inside
-            // it. Per-card legality (color_identity) is recomputed
-            // downstream by DeckValidator on the next page load.
-            $commandZoneIds = array_filter([$commanderOracleId, $companionOracleId]);
+            // commander and partner — each signature spell has to fit inside
+            // its own Oathbreaker's. Per-card legality (color_identity) is
+            // recomputed downstream by DeckValidator on the next page load.
+            $commandZoneIds = array_values(array_filter([
+                $slots[DeckCardRole::Commander->value] ?? null,
+                $slots[DeckCardRole::Partner->value] ?? null,
+            ]));
             $identities = OracleCard::whereIn('id', $commandZoneIds)->pluck('color_identity');
             $merged = collect($identities)
                 ->filter()
@@ -330,8 +338,9 @@ class DeckService
         ?string $commanderOracleId,
         ?string $companionOracleId,
         ?string $signatureSpellOracleId,
+        ?string $partnerSignatureSpellOracleId = null,
     ): Collection {
-        $slots = self::commandZoneSlots($deck, $commanderOracleId, $companionOracleId, $signatureSpellOracleId);
+        $slots = self::commandZoneSlots($deck, $commanderOracleId, $companionOracleId, $signatureSpellOracleId, $partnerSignatureSpellOracleId);
         if ($slots === []) {
             return new Collection;
         }
@@ -346,9 +355,10 @@ class DeckService
 
     /**
      * The command zone's slots — role value => oracle id — for the given
-     * cards in the deck's format: the commander, then a signature spell
-     * (formats that have one) or a partner. Empty for a format without a
-     * command zone, or without a commander.
+     * cards in the deck's format: the commander and a partner, and where
+     * the format has signature spells (Oathbreaker) the Oathbreaker's spell
+     * and, beside a partner Oathbreaker, the partner's. Empty for a format
+     * without a command zone, or without a commander.
      *
      * @return array<string, string>
      */
@@ -357,6 +367,7 @@ class DeckService
         ?string $commanderOracleId,
         ?string $companionOracleId,
         ?string $signatureSpellOracleId,
+        ?string $partnerSignatureSpellOracleId,
     ): array {
         $profile = $deck->format->rules();
         if (! $profile->requiresCommander() || $commanderOracleId === null) {
@@ -364,10 +375,14 @@ class DeckService
         }
 
         $slots = [DeckCardRole::Commander->value => $commanderOracleId];
+        if ($companionOracleId) {
+            $slots[DeckCardRole::Partner->value] = $companionOracleId;
+        }
         if ($profile->hasSignatureSpell() && $signatureSpellOracleId) {
             $slots[DeckCardRole::SignatureSpell->value] = $signatureSpellOracleId;
-        } elseif ($companionOracleId) {
-            $slots[DeckCardRole::Partner->value] = $companionOracleId;
+        }
+        if ($profile->hasSignatureSpell() && $companionOracleId && $partnerSignatureSpellOracleId) {
+            $slots[DeckCardRole::PartnerSignatureSpell->value] = $partnerSignatureSpellOracleId;
         }
 
         return $slots;

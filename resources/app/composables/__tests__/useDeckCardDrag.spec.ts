@@ -107,6 +107,13 @@ describe("useDeckCardDrag — isUnavailable", () => {
 
         expect(drag.isUnavailable(sectionOf({ key: "side", zone: "side" }))).toBe(false);
     });
+
+    it("dims a sideboard the format does not allow", () => {
+        const drag = setup();
+        drag.onDragStart({ item: draggedElement("card-bear") });
+
+        expect(drag.isUnavailable(sectionOf({ key: "side", zone: "side", notAllowed: true }))).toBe(true);
+    });
 });
 
 describe("useDeckCardDrag — groupFor", () => {
@@ -122,6 +129,10 @@ describe("useDeckCardDrag — groupFor", () => {
 
     it("lets the sideboard accept anything", () => {
         expect(setup().groupFor(sectionOf({ zone: "side" })).put).toBe(true);
+    });
+
+    it("lets a sideboard the format does not allow accept nothing", () => {
+        expect(setup().groupFor(sectionOf({ key: "side", zone: "side", notAllowed: true })).put).toBe(false);
     });
 
     it("gates a default group on the dragged card's type at drop time", () => {

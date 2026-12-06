@@ -67,10 +67,28 @@ describe("DeckCommandZoneModal", () => {
         http.status(ENDPOINT, 204, "PATCH");
         const wrapper = render("oathbreaker");
 
-        wrapper.findComponent(OathbreakerCommandZonePickerModal).vm.$emit("confirm", card("chandra"), card("bolt"));
+        wrapper.findComponent(OathbreakerCommandZonePickerModal).vm.$emit("confirm", card("chandra"), card("bolt"), null, null);
         await flushPromises();
 
         expect(http.calls[0].body).toEqual({ commander_id: "chandra", signature_spell_id: "bolt" });
+    });
+
+    it("sends a partner Oathbreaker and its own signature spell beside the Oathbreaker's", async () => {
+        http.status(ENDPOINT, 204, "PATCH");
+        const wrapper = render("oathbreaker");
+
+        wrapper
+            .findComponent(OathbreakerCommandZonePickerModal)
+            .vm.$emit("confirm", card("will"), card("brainstorm"), card("rowan"), card("bolt"));
+        await flushPromises();
+
+        expect(http.calls[0].body).toEqual({
+            commander_id: "will",
+            signature_spell_id: "brainstorm",
+            companion_id: "rowan",
+            partner_signature_spell_id: "bolt"
+        });
+        expect(routerMock.reload).toHaveBeenCalledWith(RELOAD);
     });
 
     it("sends a lone commander without a second card", async () => {

@@ -3,6 +3,7 @@ import { type LandCandidate, makeFetchResolver } from "@/utils/fetchlandResolver
 import {
     type AutomaticSpell,
     breakdownCard,
+    karstenFaces,
     type KarstenColorAnalysis,
     type KarstenCombinedAnalysis,
     type KarstenCommandZoneCheck,
@@ -65,6 +66,8 @@ interface KarstenSpell {
     cmc: number;
     type_line: string;
     mana_cost: (string | null)[];
+    /** A split card's halves both count — see {@link karstenFaces}. Deck rows and command-zone cards say; no companion is one. */
+    is_split?: boolean;
 }
 
 /**
@@ -77,7 +80,7 @@ export interface BreakdownBucket {
     key: string;
     label: string;
     count: number;
-    /** `count / totalNonCommanderCards * 100`. Sums to >100% for type breakdown (additive — Artifact Creature counts in both buckets). */
+    /** Share of the cards the chart counts, in percent. Sums to >100% for type breakdown (additive — Artifact Creature counts in both buckets). */
     percent: number;
 }
 
@@ -266,6 +269,12 @@ export function useDeckStats(
      * for a deck without commanders.
      */
     karstenCommandZone: ComputedRef<KarstenCommandZoneCheck[]>;
+    /**
+     * Card type breakdown. Counts the command zone and the companion
+     * alongside the deck's rows — as the subtype breakdown does, and as
+     * the highlight a bar sets marks them — so percent is of every card
+     * counted, not of the 99.
+     */
     typeCounts: ComputedRef<BreakdownBucket[]>;
     /**
      * Subtype breakdown per card type. Keys are the card type labels
@@ -520,6 +529,10 @@ export function useDeckStats(
      * cost can always be paid with the forced side, so the alternative
      * is flexibility, not a requirement.
      *
+     * Every face counts, as in the cost ring: Tibalt's `{R}{R}` makes
+     * red useful in a deck with Valki, God of Lies, although the Karsten
+     * rows price only Valki's front face.
+     *
      * Edge case: a deck with NO forced colored pips anywhere (pure
      * hybrid Yorion / Lurrus build) falls back to the hybrid-colors
      * union from {@link costPips}, so the production donut doesn't
@@ -618,12 +631,16 @@ export function useDeckStats(
      *     to have enough combined sources of either color in the hybrid
      *     cost").
      *
+     * Only the faces the card's mana value belongs to count
+     * ({@link karstenFaces}): both halves of a split card, the front
+     * face of everything else.
+     *
      * A per-color requirement has one color and a combined one two or
      * more, so its WUBRG-ordered colors are the key of its row.
      */
     const requirementsOf = (spell: KarstenSpell, sideboard: boolean, fmt: string): KarstenRequirement[] => {
         const { cmc, name: card, oracle_card_id: oracleId } = spell;
-        const { pips, hybridGroups } = breakdownCard(spell.mana_cost, cmc);
+        const { pips, hybridGroups } = breakdownCard(karstenFaces(spell.mana_cost, spell.is_split), cmc);
         const forcedColors = COLORS.filter(c => pips[c] > 0);
         const isGold = forcedColors.length >= 2;
         const out: KarstenRequirement[] = [];
@@ -767,14 +784,20 @@ export function useDeckStats(
 
     const typeCounts = computed<BreakdownBucket[]>(() => {
         const counts: Record<string, number> = Object.fromEntries(TYPE_LABELS.map(t => [t, 0]));
-        for (const card of cards()) {
+        let cardCount = 0;
+        const tally = (typeLine: string, quantity: number): void => {
+            cardCount += quantity;
             for (const label of TYPE_LABELS) {
-                if (card.type_line.includes(label)) {
-                    counts[label] += card.quantity;
+                if (typeLine.includes(label)) {
+                    counts[label] += quantity;
                 }
             }
-        }
-        const total = totalNonCommanderCards.value || 1;
+        };
+        for (const card of cards()) tally(card.type_line, card.quantity);
+        for (const cmd of commanders()) tally(cmd.type_line, 1);
+        const cmp = companion();
+        if (cmp !== null) tally(cmp.type_line, 1);
+        const total = cardCount || 1;
         return TYPE_LABELS.map(label => ({
             key: label,
             label,

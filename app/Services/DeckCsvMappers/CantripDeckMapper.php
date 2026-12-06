@@ -3,6 +3,7 @@
 namespace App\Services\DeckCsvMappers;
 
 use App\Contracts\DeckCsvRowMapper;
+use App\Enums\DeckCardRole;
 use App\Services\CsvCell;
 use App\Services\DeckCsvExportService;
 
@@ -30,11 +31,11 @@ class CantripDeckMapper implements DeckCsvRowMapper
     {
         $role = strtolower(trim($row['role'] ?? ''));
         // Accept the explicit role names emitted by the post-consolidation
-        // export (`partner`, `signature_spell`) alongside the legacy
-        // `commander` / `companion` / `card` strings. Any of the three
-        // command-zone roles routes through the same downstream logic
+        // export (`partner`, `signature_spell`, `partner_signature_spell`)
+        // alongside the legacy `commander` / `companion` / `card` strings.
+        // Every command-zone role routes through the same downstream logic
         // in DeckCsvImportService.
-        if (! in_array($role, ['card', 'commander', 'partner', 'signature_spell', 'companion'], true)) {
+        if ($role !== 'card' && DeckCardRole::tryFrom($role) === null) {
             return null;
         }
 

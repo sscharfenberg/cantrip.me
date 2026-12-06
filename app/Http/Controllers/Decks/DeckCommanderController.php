@@ -69,8 +69,9 @@ class DeckCommanderController extends Controller
 
     /**
      * Replace the deck's entire command zone with a new commander (and
-     * optional partner-type companion or signature spell, depending on
-     * format). A card that stays keeps its row, the new ones are added,
+     * optional partner-type companion; in Oathbreaker the signature spell,
+     * and beside a partner Oathbreaker its own signature spell). A card
+     * that stays keeps its row, the new ones are added,
      * and the deck's combined-color-identity `colors` field is recomputed
      * ({@see DeckService::setCommandZone}). A card that leaves frees its
      * claimed copies; while they lie in the deck's deckbox, the answer is
@@ -89,6 +90,7 @@ class DeckCommanderController extends Controller
             $validated['commander_id'],
             $validated['companion_id'] ?? null,
             $validated['signature_spell_id'] ?? null,
+            $validated['partner_signature_spell_id'] ?? null,
         ];
         $moveTo = $request->moveTarget();
 

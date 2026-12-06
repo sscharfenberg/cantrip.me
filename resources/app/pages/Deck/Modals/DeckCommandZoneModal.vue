@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /******************************************************************************
  * Pick a new command zone for a deck and save it — the format's own picker
- * (Oathbreaker: planeswalker + signature spell; every other commander
- * format: commander + optional partner), wired to the endpoint that
- * replaces the whole command zone.
+ * (Oathbreaker: planeswalker + signature spell, and an optional partner
+ * Oathbreaker with its own; every other commander format: commander +
+ * optional partner), wired to the endpoint that replaces the whole command
+ * zone.
  *
  * Opened from a commander's actions menu ("Change commander") and from the
  * deck navigation's "Command zone" button, which is how a deck left
@@ -43,17 +44,29 @@ const saving = ref(false);
 const freedCopies = useFreedCopiesQuestion();
 const { t } = useI18n();
 const { addToast } = useToast();
+/** Save a commander and its optional partner from the commander picker. */
+function saveCommander(commander: CommanderResult, partner: CommanderResult | null): Promise<void> {
+    return save({ commander_id: commander.id, ...(partner ? { companion_id: partner.id } : {}) });
+}
+/** Save an Oathbreaker, its signature spell and the optional partner with its own from the Oathbreaker picker. */
+function saveOathbreaker(
+    oathbreaker: CommanderResult,
+    spell: CommanderResult,
+    partner: CommanderResult | null,
+    partnerSpell: CommanderResult | null
+): Promise<void> {
+    return save({
+        commander_id: oathbreaker.id,
+        signature_spell_id: spell.id,
+        ...(partner ? { companion_id: partner.id } : {}),
+        ...(partner && partnerSpell ? { partner_signature_spell_id: partnerSpell.id } : {})
+    });
+}
 /**
- * Replace the deck's command zone. Either picker emits two cards on
- * confirm (commander + partner / planeswalker + signature spell) — both
- * map onto the same payload. A refused or lost request says why in a toast;
- * the command zone stays as it was.
+ * Replace the deck's command zone with the picked cards. A refused or lost
+ * request says why in a toast; the command zone stays as it was.
  */
-async function save(commander: CommanderResult, second: CommanderResult | null): Promise<void> {
-    const body: Record<string, string> = { commander_id: commander.id };
-    if (second !== null) {
-        body[isOathbreaker.value ? "signature_spell_id" : "companion_id"] = second.id;
-    }
+async function save(body: Record<string, string>): Promise<void> {
     saving.value = true;
     let response: Response | null;
     try {
@@ -101,8 +114,13 @@ function onPickerClose(): void {
     <oathbreaker-command-zone-picker-modal
         v-else-if="!saving && isOathbreaker"
         :format="format"
-        @confirm="save"
+        @confirm="saveOathbreaker"
         @close="onPickerClose"
     />
-    <commander-command-zone-picker-modal v-else-if="!saving" :format="format" @confirm="save" @close="onPickerClose" />
+    <commander-command-zone-picker-modal
+        v-else-if="!saving"
+        :format="format"
+        @confirm="saveCommander"
+        @close="onPickerClose"
+    />
 </template>

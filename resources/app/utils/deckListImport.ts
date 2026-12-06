@@ -25,7 +25,17 @@ export interface ChosenCommandZone {
     commander: CommanderResult | null;
     partner: CommanderResult | null;
     signatureSpell: CommanderResult | null;
+    /** The partner Oathbreaker's own signature spell. */
+    partnerSignatureSpell: CommanderResult | null;
 }
+
+/** The command zone's cards, empty slots included. */
+const commandZoneCards = (commandZone: ChosenCommandZone): Array<CommanderResult | null> => [
+    commandZone.commander,
+    commandZone.partner,
+    commandZone.signatureSpell,
+    commandZone.partnerSignatureSpell
+];
 
 /** A line as it will be imported. */
 export interface EffectiveLine {
@@ -101,7 +111,7 @@ export function effectiveLines(
 
 /** Oracle ids in the command zone, one entry per card. */
 export function commandZoneIds(commandZone: ChosenCommandZone): string[] {
-    return [commandZone.commander, commandZone.partner, commandZone.signatureSpell]
+    return commandZoneCards(commandZone)
         .filter((card): card is CommanderResult => card !== null)
         .map(card => card.id);
 }
@@ -148,7 +158,7 @@ export function lineWarnings(
 /** The command zone's combined colour identity, or null while it is empty. */
 export function commandZoneIdentity(commandZone: ChosenCommandZone): string | null {
     if (commandZone.commander === null) return null;
-    return [commandZone.commander, commandZone.partner, commandZone.signatureSpell]
+    return commandZoneCards(commandZone)
         .map(card => card?.color_identity ?? "")
         .join("");
 }

@@ -112,17 +112,19 @@ describe("BulkClaimCardsPage — add new card to collection", () => {
         ]);
     });
 
-    it("sends a card ticked there as bought new, and ticks the same choice next to its picked stack", async () => {
+    it("sends a card ticked there as bought new, and offers the choice nowhere else", async () => {
         const wrapper = render();
+        await pick(wrapper, "exact", "sol-ring-stack");
         await pick(wrapper, "alt", "forest-stack");
 
         await section(wrapper, "new").find("#add-new-forest").setValue(true);
 
-        expect((section(wrapper, "alt").find("#buy-new-forest").element as HTMLInputElement).checked).toBe(true);
+        expect(section(wrapper, "exact").find("input[type=checkbox]").exists()).toBe(false);
+        expect(section(wrapper, "alt").find("input[type=checkbox]").exists()).toBe(false);
         await wrapper.find("form").trigger("submit");
         const form = formMocks[formMocks.length - 1];
         expect(form.post).toHaveBeenCalledWith("/decks/deck-1/bulk-claim");
         expect(form.buy_new).toEqual({ "sol-ring": false, forest: true, island: false });
-        expect(form.assignments).toEqual({ "sol-ring": [], forest: ["forest-stack"], island: [] });
+        expect(form.assignments).toEqual({ "sol-ring": ["sol-ring-stack"], forest: ["forest-stack"], island: [] });
     });
 });

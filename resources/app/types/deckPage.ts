@@ -65,6 +65,8 @@ export interface DeckCommander {
      */
     type_line: string;
     mana_cost: (string | null)[];
+    /** Split card — a signature spell can be one (Fire // Ice); see `DeckCardRow.is_split`. */
+    is_split: boolean;
     is_partner: boolean;
     /** True when this command-zone row breaks a legality rule (banned-as-commander via rule 0). */
     is_illegal: boolean;
@@ -123,6 +125,7 @@ export type DeckViolation =
     | { type: "deck_size_max"; current: number; max: number }
     | { type: "sideboard_size_max"; current: number; max: number }
     | { type: "commander_banned"; names: string[] }
+    | { type: "partner_does_not_pair"; card_ids: string[] }
     | { type: "companion_restriction"; message_key: PerCardCompanionKey; card_ids: string[] }
     | { type: "companion_size_restriction"; message_key: "yorion"; current: number; min: number };
 
@@ -324,6 +327,8 @@ export interface DeckCardRow {
     is_basic_land: boolean;
     /** Modal double-faced card with a land back (Bala Ged Recovery): it can be played as a land. */
     is_mdfc_land: boolean;
+    /** Split card (Fire // Ice): the Karsten tables count both halves' pips, of every other layout only the front face's. */
+    is_split: boolean;
     is_unlimited: boolean;
     /** The card's own copy limit ("up to seven cards named Seven Dwarves", or one copy of a card restricted in the format), replacing the format's — singleton included; null when the format's applies. */
     copy_limit: number | null;

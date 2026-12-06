@@ -92,11 +92,55 @@ describe("CommandZoneField — Oathbreaker", () => {
 
         const walker: CommanderResult = makeCommanderResult("Chandra");
         const spell = makeCommanderResult("Bolt");
-        wrapper.findComponent({ name: "OathbreakerCommandZonePickerModal" }).vm.$emit("confirm", walker, spell);
+        wrapper.findComponent({ name: "OathbreakerCommandZonePickerModal" }).vm.$emit("confirm", walker, spell, null, null);
 
         expect(wrapper.emitted("update:commander")).toEqual([[walker]]);
         expect(wrapper.emitted("update:signatureSpell")).toEqual([[spell]]);
         expect(wrapper.emitted("update:companion")).toBeUndefined();
         expect(wrapper.findComponent({ name: "CommanderCommandZonePickerModal" }).exists()).toBe(false);
+    });
+
+    it("shows a partner Oathbreaker with its own signature spell and submits all four", () => {
+        const will = makeCommanderResult("Will Kenrith");
+        const brainstorm = makeCommanderResult("Brainstorm");
+        const rowan = makeCommanderResult("Rowan Kenrith");
+        const bolt = makeCommanderResult("Lightning Bolt");
+        const wrapper = render({
+            withSignatureSpell: true,
+            commander: will,
+            signatureSpell: brainstorm,
+            companion: rowan,
+            partnerSignatureSpell: bolt
+        });
+
+        expect(wrapper.text()).toContain("components.oathbreaker_picker.selected_partner");
+        expect(wrapper.text()).toContain("components.oathbreaker_picker.selected_partner_spell");
+        expect(hiddenInputs(wrapper)).toEqual({
+            commander_id: will.id,
+            signature_spell_id: brainstorm.id,
+            companion_id: rowan.id,
+            partner_signature_spell_id: bolt.id
+        });
+    });
+
+    it("takes a partner Oathbreaker and its spell from the picker, and drops them again", async () => {
+        const wrapper = render({ withSignatureSpell: true });
+        await wrapper.find("button").trigger("click");
+        const picker = () => wrapper.findComponent({ name: "OathbreakerCommandZonePickerModal" });
+
+        const rowan = makeCommanderResult("Rowan Kenrith");
+        const bolt = makeCommanderResult("Lightning Bolt");
+        picker().vm.$emit("confirm", makeCommanderResult("Will"), makeCommanderResult("Brainstorm"), rowan, bolt);
+        await wrapper.setProps({ companion: rowan, partnerSignatureSpell: bolt });
+        picker().vm.$emit("confirm", makeCommanderResult("Chandra"), makeCommanderResult("Shock"), null, null);
+
+        expect(wrapper.emitted("update:companion")).toEqual([[rowan], [null]]);
+        expect(wrapper.emitted("update:partnerSignatureSpell")).toEqual([[bolt], [null]]);
+    });
+
+    it("shows a refused partner spell under the button", () => {
+        const wrapper = render({ withSignatureSpell: true, errors: { partner_signature_spell_id: "Off colour." } });
+
+        expect(wrapper.text()).toContain("Off colour.");
     });
 });

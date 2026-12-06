@@ -16,6 +16,7 @@ import CardImagePreview from "Components/Card/CardImagePreview.vue";
 import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
 import Icon from "Components/UI/Icon.vue";
+import InfoBox from "Components/UI/InfoBox.vue";
 import { useDeckCardDrag } from "Composables/useDeckCardDrag.ts";
 import { useDeckHighlight } from "Composables/useDeckHighlight.ts";
 import { useDeckSections } from "Composables/useDeckSections.ts";
@@ -203,6 +204,9 @@ const openPreview = (id: string | null, quantity?: number): void => {
                     }"
                 >
                     <deck-group-headline>{{ section.group.label }} ({{ section.group.count }})</deck-group-headline>
+                    <info-box v-if="section.group.notAllowed" class="text-card-group__not-allowed">
+                        <p>{{ $t("pages.deck.groups.side_not_allowed") }}</p>
+                    </info-box>
                     <VueDraggable
                         :model-value="section.group.cards"
                         tag="ul"

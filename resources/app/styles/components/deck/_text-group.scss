@@ -59,6 +59,10 @@
         border-radius: map.get(s.$pages, "deck", "group", "create-new", "radius");
     }
 
+    &__not-allowed {
+        margin-bottom: map.get(s.$pages, "deck", "group", "gap");
+    }
+
     &--unavailable {
         opacity: 0.2;
     }

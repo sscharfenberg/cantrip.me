@@ -123,6 +123,58 @@ class DeckClaimsFollowTheirCopiesTest extends TestCase
     }
 
     #[Test]
+    public function a_row_dragged_to_the_sideboard_merges_into_its_twin_there_with_its_claims(): void
+    {
+        [$printing] = $this->card('Goblin Guide');
+        $main = $this->row($printing, 2);
+        $stack = $this->claim($main, 2);
+        $side = $this->row($printing, 1, DeckZone::Side);
+
+        $this->actingAs($this->user)
+            ->patch($this->cardUrl($main, 'category'), ['category_id' => null, 'zone' => 'side'])
+            ->assertRedirect();
+
+        $this->assertNull(DeckCard::find($main->id));
+        $this->assertSame(3, $side->fresh()->quantity);
+        $this->assertSame([$stack->id], $this->claimed($side));
+    }
+
+    #[Test]
+    public function a_row_dragged_into_a_group_merges_into_its_twin_in_that_group(): void
+    {
+        [$printing] = $this->card('Goblin Guide');
+        $group = $this->deck->categories()->create(['name' => 'Haste']);
+        $grouped = $this->row($printing, 1);
+        $grouped->update(['category_id' => $group->id]);
+        $ungrouped = $this->row($printing, 2);
+        $stack = $this->claim($ungrouped, 1);
+
+        $this->actingAs($this->user)
+            ->patch($this->cardUrl($ungrouped, 'category'), ['category_id' => $group->id])
+            ->assertRedirect();
+
+        $this->assertNull(DeckCard::find($ungrouped->id));
+        $this->assertSame(3, $grouped->fresh()->quantity);
+        $this->assertSame([$stack->id], $this->claimed($grouped));
+    }
+
+    #[Test]
+    public function a_row_dragged_next_to_a_row_with_another_plan_stays_a_row_of_its_own(): void
+    {
+        [$printing] = $this->card('Goblin Guide');
+        $main = $this->row($printing, 2);
+        $german = $this->row($printing, 1, DeckZone::Side);
+        $german->update(['language' => 'de']);
+
+        $this->actingAs($this->user)
+            ->patch($this->cardUrl($main, 'category'), ['category_id' => null, 'zone' => 'side'])
+            ->assertRedirect();
+
+        $this->assertSame([DeckZone::Side, 2], [$main->fresh()->zone, $main->fresh()->quantity]);
+        $this->assertSame(1, $german->fresh()->quantity);
+    }
+
+    #[Test]
     public function a_split_keeps_each_claim_with_its_printing_and_gives_the_rest_the_new_one(): void
     {
         [$alpha, $beta] = $this->card('Mountain', 2);

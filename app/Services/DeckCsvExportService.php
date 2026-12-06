@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeckCardRole;
 use App\Enums\Finish;
 use App\Models\Deck;
 use Illuminate\Support\Facades\DB;
@@ -83,18 +84,19 @@ class DeckCsvExportService
     {
         // Post-consolidation, command-zone cards live in `deck_cards`
         // with `zone='command'` and `role in (commander, partner,
-        // signature_spell)`. The CSV mirrors the database: `Role` carries
-        // the real role string, `Zone` carries the real zone, and
-        // `Is Partner` stays as a derived convenience column (true for
-        // any non-primary command-zone slot) so older importers that
-        // only knew about Role='commander' + Is Partner can still route
-        // the row.
+        // signature_spell, partner_signature_spell)`, written in the
+        // command zone's order ({@see DeckCardRole::commandZoneOrder()}).
+        // The CSV mirrors the database: `Role` carries the real role
+        // string, `Zone` carries the real zone, and `Is Partner` stays as
+        // a derived convenience column (true for any non-primary
+        // command-zone slot) so older importers that only knew about
+        // Role='commander' + Is Partner can still route the row.
         $rows = DB::table('deck_cards')
             ->join('default_cards', 'deck_cards.default_card_id', '=', 'default_cards.id')
             ->leftJoin('sets', 'default_cards.set_id', '=', 'sets.id')
             ->where('deck_cards.deck_id', $deck->id)
             ->where('deck_cards.zone', 'command')
-            ->orderByRaw("CASE deck_cards.role WHEN 'commander' THEN 0 ELSE 1 END")
+            ->orderByRaw(DeckCardRole::commandZoneOrderSql('deck_cards.role'))
             ->orderBy('deck_cards.created_at')
             ->get([
                 'default_cards.id as scryfall_id',

@@ -72,9 +72,11 @@ export interface DeckListSection {
 /** The command zone, pre-filled from the paste where it could be. */
 export interface DeckListCommandZone {
     commander: CommanderResult | null;
-    /** Partner-type card — sent as `companion_id`, like the create form. */
+    /** Partner-type card (Oathbreaker: the partner Oathbreaker) — sent as `companion_id`, like the create form. */
     partner: CommanderResult | null;
     signature_spell: CommanderResult | null;
+    /** The partner Oathbreaker's own signature spell. */
+    partner_signature_spell: CommanderResult | null;
     /** Oracle id → printing for the pre-filled cards — the paste's printing, or the collection's. */
     printings: Record<string, string>;
     /** Oracle id → `*F*` / `*E*` marker of a pre-filled card's line; absent without one. */

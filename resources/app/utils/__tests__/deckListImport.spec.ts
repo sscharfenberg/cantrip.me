@@ -11,7 +11,12 @@ import {
     zoneTotals
 } from "../deckListImport.ts";
 
-const noCommandZone: ChosenCommandZone = { commander: null, partner: null, signatureSpell: null };
+const noCommandZone: ChosenCommandZone = {
+    commander: null,
+    partner: null,
+    signatureSpell: null,
+    partnerSignatureSpell: null
+};
 const choicesFor = (...entries: Array<[number, Partial<LineChoice>]>): Record<number, LineChoice> =>
     Object.fromEntries(entries.map(([line, choice]) => [line, { excluded: false, replacement: null, ...choice }]));
 
@@ -67,6 +72,19 @@ describe("effectiveLines", () => {
             [1, 0],
             [1, 0]
         ]);
+    });
+
+    it("takes the signature spell of each partner Oathbreaker out of the main deck", () => {
+        const brainstorm = makeDeckListLine(makeDeckListCard("Brainstorm"), { quantity: 1 });
+        const bolt = makeDeckListLine(makeDeckListCard("Lightning Bolt"), { quantity: 1 });
+        const zone: ChosenCommandZone = {
+            commander: makeCommanderResult("Will Kenrith"),
+            partner: makeCommanderResult("Rowan Kenrith"),
+            signatureSpell: makeCommanderResult("Brainstorm"),
+            partnerSignatureSpell: makeCommanderResult("Lightning Bolt")
+        };
+
+        expect(effectiveLines([brainstorm, bolt], {}, {}, zone).map(line => line.deduped)).toEqual([1, 1]);
     });
 
     it("does not dedupe out of the sideboard", () => {

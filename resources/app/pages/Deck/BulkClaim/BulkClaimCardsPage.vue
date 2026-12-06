@@ -93,7 +93,7 @@ const exactCards = computed(() => props.cards.filter(c => c.section === "exact")
 const altCards = computed(() => props.cards.filter(c => c.section === "alt"));
 /** One slot per deck_card_id, empty list. Single-stack-per-row UI so the inner array is at most one element. */
 const initialAssignments: Record<string, string[]> = Object.fromEntries(props.cards.map(c => [c.id, []]));
-/** Mirror map keyed by deck_card_id — flips to true when the user ticks "I just bought N more copies". */
+/** Keyed by deck_card_id — flips to true when the user ticks §3's "add N new copies". */
 const initialBuyNew: Record<string, boolean> = Object.fromEntries(props.cards.map(c => [c.id, false]));
 const form = useForm<{
     assignments: Record<string, string[]>;
@@ -153,7 +153,7 @@ function pickedStackAmount(card: BulkClaimCard): number {
     const alt = card.alt_stacks.find(s => s.id === id);
     return alt?.amount ?? 0;
 }
-/** How many of the deck card's slots are *not* covered by the picked stack — drives the buy-more checkbox. */
+/** How many of the deck card's slots are *not* covered by the picked stack — drives §3's checkbox. */
 function uncoveredFor(card: BulkClaimCard): number {
     return Math.max(0, card.quantity - pickedStackAmount(card));
 }
@@ -235,21 +235,6 @@ function onSubmit(): void {
                                 max="100%"
                                 @change="onPickStack(card.id, $event)"
                             />
-                            <label
-                                v-if="uncoveredFor(card) > 0 && pickedStackAmount(card) > 0"
-                                class="bulk-claim__buy-new"
-                            >
-                                <checkbox
-                                    :ref-id="`buy-new-${card.id}`"
-                                    :checked-initially="form.buy_new[card.id]"
-                                    @change="form.buy_new[card.id] = $event"
-                                />
-                                {{
-                                    $t("pages.deck.bulk_claim.buy_new.label_partial", {
-                                        amount: uncoveredFor(card)
-                                    })
-                                }}
-                            </label>
                         </div>
                     </li>
                 </ul>
@@ -284,21 +269,6 @@ function onSubmit(): void {
                                 max="100%"
                                 @change="onPickStack(card.id, $event)"
                             />
-                            <label
-                                v-if="uncoveredFor(card) > 0 && pickedStackAmount(card) > 0"
-                                class="bulk-claim__buy-new"
-                            >
-                                <checkbox
-                                    :ref-id="`buy-new-${card.id}`"
-                                    :checked-initially="form.buy_new[card.id]"
-                                    @change="form.buy_new[card.id] = $event"
-                                />
-                                {{
-                                    $t("pages.deck.bulk_claim.buy_new.label_partial", {
-                                        amount: uncoveredFor(card)
-                                    })
-                                }}
-                            </label>
                         </div>
                     </li>
                 </ul>

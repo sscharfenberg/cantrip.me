@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CardFormat;
+use App\Enums\DeckCardRole;
 use App\Enums\DeckState;
 use App\Enums\DeckZone;
 use App\Http\Controllers\Decks\DecksController;
@@ -20,10 +21,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * The deck page's colour-source weighting reads three per-card fields
+ * The deck page's colour-source weighting reads four per-card fields
  * {@see DecksController::show} derives from the oracle card:
- * `land_search_pattern`, `is_mdfc_land` and `mana_source`. These pin
- * that each one reaches the payload.
+ * `land_search_pattern`, `is_mdfc_land`, `is_split` (which faces' pips the
+ * Karsten tables count) and `mana_source`. These pin that each one reaches
+ * the payload.
  */
 class DeckShowManaSourceFieldsTest extends TestCase
 {
@@ -44,6 +46,7 @@ class DeckShowManaSourceFieldsTest extends TestCase
         $this->addCard($deck, 'Three Visits', 'normal', null, ['Sorcery'], ['Search your library for a Forest card, put it onto the battlefield, then shuffle.'], 'typed:G');
         $this->addCard($deck, 'Bala Ged Recovery // Bala Ged Sanctuary', 'modal_dfc', 'G', ['Sorcery', 'Land'], ['Return target card from your graveyard to your hand.', 'As this land enters, you may pay 3 life. If you don\'t, it enters tapped.']);
         $this->addCard($deck, 'Llanowar Elves', 'normal', 'G', ['Creature — Elf Druid'], ['{T}: Add {G}.']);
+        $this->addCard($deck, 'Fire // Ice', 'split', null, ['Instant', 'Instant'], ['Fire deals 2 damage divided as you choose among one or two targets.', 'Tap target permanent. Draw a card.']);
 
         $cards = [];
         $this->actingAs($user)
@@ -57,9 +60,37 @@ class DeckShowManaSourceFieldsTest extends TestCase
         $this->assertNull($cards['Three Visits']['mana_source']);
 
         $this->assertTrue($cards['Bala Ged Recovery // Bala Ged Sanctuary']['is_mdfc_land']);
+        $this->assertFalse($cards['Bala Ged Recovery // Bala Ged Sanctuary']['is_split']);
+
+        $this->assertTrue($cards['Fire // Ice']['is_split']);
+        $this->assertFalse($cards['Fire // Ice']['is_mdfc_land']);
 
         $this->assertSame('ability', $cards['Llanowar Elves']['mana_source']);
         $this->assertNull($cards['Llanowar Elves']['land_search_pattern']);
+    }
+
+    #[Test]
+    public function the_deck_page_says_which_command_zone_card_is_a_split_card(): void
+    {
+        $user = User::factory()->create();
+        $deck = Deck::create([
+            'user_id' => $user->id,
+            'name' => 'Oath',
+            'format' => CardFormat::Oathbreaker->value,
+            'state' => DeckState::Built->value,
+            'collection_mode' => 'A',
+        ]);
+        $this->addCard($deck, 'Will Kenrith', 'normal', null, ['Legendary Planeswalker — Will'], ['+2: Draw.'], role: DeckCardRole::Commander);
+        $this->addCard($deck, 'Fire // Ice', 'split', null, ['Instant', 'Instant'], ['Fire deals 2 damage.', 'Tap target permanent.'], role: DeckCardRole::SignatureSpell);
+
+        $commanders = [];
+        $this->actingAs($user)
+            ->get(route('decks.show', $deck))
+            ->assertInertia(function (AssertableInertia $page) use (&$commanders): void {
+                $commanders = collect($page->toArray()['props']['commanders'])->pluck('is_split', 'name')->all();
+            });
+
+        $this->assertSame(['Will Kenrith' => false, 'Fire // Ice' => true], $commanders);
     }
 
     /**
@@ -74,6 +105,7 @@ class DeckShowManaSourceFieldsTest extends TestCase
         array $typeLines,
         array $oracleTexts,
         ?string $landSearchPattern = null,
+        ?DeckCardRole $role = null,
     ): void {
         $oracle = OracleCard::create([
             'id' => (string) Str::uuid(),
@@ -125,7 +157,8 @@ class DeckShowManaSourceFieldsTest extends TestCase
             'deck_id' => $deck->id,
             'oracle_card_id' => $oracle->id,
             'default_card_id' => $printing->id,
-            'zone' => DeckZone::Main->value,
+            'zone' => ($role === null ? DeckZone::Main : DeckZone::Command)->value,
+            'role' => $role?->value,
             'quantity' => 1,
         ]);
     }

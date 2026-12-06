@@ -24,16 +24,19 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  *   commander — Partner, "Partner with" its name, Partner—X, Friends forever,
  *   Doctor's companion, a Background — and come from the command zone's pool,
  *   not banned as commander ({@see CommandZoneService::isPartnerCandidate()};
- *   the partner step never searches with Rule 0). A format with one
- *   command-zone card besides the signature spell (Oathbreaker) has no
- *   second slot.
+ *   the partner step never searches with Rule 0). In Oathbreaker it is the
+ *   partner Oathbreaker: a planeswalker that pairs with the Oathbreaker.
  * - **Oathbreaker** (`commander_id` in a format with a signature spell): a
  *   planeswalker.
  * - **signature spell**: an instant or sorcery inside the Oathbreaker's
  *   colour identity.
+ * - **partner's signature spell** (`partner_signature_spell_id`): an instant
+ *   or sorcery inside the partner Oathbreaker's colour identity — its own,
+ *   not the pair's — and only beside a partner.
  *
  * A malformed or unknown id is left to the field's own `uuid` / `exists`
- * rules, and a slot that depends on a commander that failed is skipped.
+ * rules, and a slot that depends on a commander (or partner) that failed is
+ * skipped.
  */
 final class CommandZonePick implements DataAwareRule, ValidationRule
 {
@@ -43,11 +46,13 @@ final class CommandZonePick implements DataAwareRule, ValidationRule
 
     public const SIGNATURE_SPELL = 'signature_spell';
 
+    public const PARTNER_SIGNATURE_SPELL = 'partner_signature_spell';
+
     /** @var array<string, mixed> */
     private array $data = [];
 
     /**
-     * @param  self::COMMANDER|self::PARTNER|self::SIGNATURE_SPELL  $slot
+     * @param  self::COMMANDER|self::PARTNER|self::SIGNATURE_SPELL|self::PARTNER_SIGNATURE_SPELL  $slot
      */
     public function __construct(private readonly CardFormat $format, private readonly string $slot) {}
 
@@ -75,6 +80,21 @@ final class CommandZonePick implements DataAwareRule, ValidationRule
         if ($this->slot === self::COMMANDER) {
             if ($rules->hasSignatureSpell() && ! CommandZoneService::isOathbreakerCandidate($card)) {
                 $fail('validation.custom.command_zone.not_a_planeswalker')->translate();
+            }
+
+            return;
+        }
+
+        if ($this->slot === self::PARTNER_SIGNATURE_SPELL) {
+            $partnerId = $this->data['companion_id'] ?? null;
+            if ($partnerId === null || $partnerId === '') {
+                $fail('validation.custom.command_zone.no_partner')->translate();
+
+                return;
+            }
+            $partner = $this->card($partnerId);
+            if ($partner !== null && ! CommandZoneService::isSignatureSpellCandidate($card, $partner->color_identity)) {
+                $fail('validation.custom.command_zone.not_a_signature_spell')->translate();
             }
 
             return;

@@ -212,7 +212,20 @@ export interface CardPipBreakdown {
 }
 
 /**
- * Parse all faces of a card's mana cost(s) into the Karsten breakdown
+ * The faces whose pips a card's Karsten requirements count: the faces its
+ * mana value belongs to. That is both halves of a split card (Fire // Ice
+ * has mana value 4) and the front face of every other layout — an MDFC's
+ * or transform card's back face, an adventure and a flip card's flipped
+ * side are cast at their own cost, never at the card's mana value, so
+ * summing them would price Valki, God of Lies at `{1}{B}` plus Tibalt's
+ * `{5}{R}{R}` on turn 2. The same rule as the companion checks' deck faces.
+ */
+export const karstenFaces = (manaCost: (string | null)[], isSplit = false): (string | null)[] =>
+    isSplit ? manaCost : manaCost.slice(0, 1);
+
+/**
+ * Parse the given faces of a card's mana cost (see {@link karstenFaces}
+ * for which ones) into the Karsten breakdown
  * shape. Walks each face string for `{...}` symbols and classifies
  * each into either `pips` (forced single-color, including phyrexian
  * and twobrid since their alternative payment isn't a color) or

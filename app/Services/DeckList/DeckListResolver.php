@@ -57,7 +57,7 @@ final class DeckListResolver
      *     sections: list<array>,
      *     lines: list<array>,
      *     dropped: int,
-     *     command_zone: array{commander: array|null, partner: array|null, signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>},
+     *     command_zone: array{commander: array|null, partner: array|null, signature_spell: array|null, partner_signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>},
      *     rules: array<string, mixed>,
      *     collection: bool,
      * }
@@ -495,25 +495,28 @@ final class DeckListResolver
      *
      * Only for formats with a command zone, and only with cards the picker
      * itself would offer: a legal commander and a partner it pairs with, or
-     * an Oathbreaker and a signature spell inside its colours. The cards used
-     * leave the line list — they live in the command zone block now — and
-     * their printing is kept in `printings`, so the deck gets the printing
-     * the paste named (or the collection offers) instead of the newest.
-     * Every other command-zone line moves to the main deck with a
-     * `not_commander` notice, so nothing the user pasted silently vanishes.
+     * an Oathbreaker — with a partner Oathbreaker it pairs with — and a
+     * signature spell inside each one's own colours. The cards used leave
+     * the line list — they live in the command zone block now — and their
+     * printing is kept in `printings`, so the deck gets the printing the
+     * paste named (or the collection offers) instead of the newest. Every
+     * other command-zone line moves to the main deck with a `not_commander`
+     * notice, so nothing the user pasted silently vanishes.
      *
-     * Two passes, never paste order: sites sort the command zone by name, so
-     * a Background is as likely to come before its commander as after it.
-     * The head of the zone is chosen first, preferring a commander whose
-     * pairing card is also in the paste; the second slot is matched to it.
+     * Never paste order: sites sort the command zone by name, so a
+     * Background is as likely to come before its commander as after it. The
+     * head of the zone is chosen first, preferring a commander whose pairing
+     * card is also in the paste; the second slot is matched to it. Two
+     * Oathbreakers' spells are dealt out so that both get one where the
+     * paste allows ({@see signatureSpells()}).
      *
      * @param  list<array>  $lines
      * @param  Collection<string, OracleCard>  $oracles
-     * @return array{0: array{commander: array|null, partner: array|null, signature_spell: array|null, printings: array<string, string>}, 1: list<array>}
+     * @return array{0: array{commander: array|null, partner: array|null, signature_spell: array|null, partner_signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>}, 1: list<array>}
      */
     private static function commandZone(array $lines, Collection $oracles, FormatProfile $profile, CardFormat $format): array
     {
-        $zone = ['commander' => null, 'partner' => null, 'signature_spell' => null, 'printings' => [], 'finishes' => []];
+        $zone = ['commander' => null, 'partner' => null, 'signature_spell' => null, 'partner_signature_spell' => null, 'printings' => [], 'finishes' => []];
 
         /** @var array<int, OracleCard> $eligible Resolved command-zone lines in the command zone's pool, by line index. */
         $eligible = [];
@@ -531,35 +534,33 @@ final class DeckListResolver
             }
         }
 
+        $candidates = $profile->hasSignatureSpell()
+            ? array_filter($eligible, fn (OracleCard $card): bool => CommandZoneService::isOathbreakerCandidate($card))
+            : array_filter($eligible, fn (OracleCard $card): bool => CommandZoneService::isCommanderCandidate($card, $format));
         $head = null;
-        $second = null;
-        if ($profile->hasSignatureSpell()) {
-            $head = array_key_first(array_filter($eligible, fn (OracleCard $card): bool => CommandZoneService::isOathbreakerCandidate($card)));
-            if ($head !== null) {
-                $second = array_key_first(array_filter(
-                    $eligible,
-                    fn (OracleCard $card, int $i): bool => $i !== $head && CommandZoneService::isSignatureSpellCandidate($card, $eligible[$head]->color_identity),
-                    ARRAY_FILTER_USE_BOTH,
-                ));
+        $partner = null;
+        foreach ($candidates as $i => $commander) {
+            $pairing = array_key_first(array_filter(
+                $eligible,
+                fn (OracleCard $card, int $j): bool => $j !== $i && CommandZoneService::isPartnerCandidate($commander, $card, $format),
+                ARRAY_FILTER_USE_BOTH,
+            ));
+            if ($pairing !== null) {
+                [$head, $partner] = [$i, $pairing];
+                break;
             }
-        } else {
-            $candidates = array_filter($eligible, fn (OracleCard $card): bool => CommandZoneService::isCommanderCandidate($card, $format));
-            foreach ($candidates as $i => $commander) {
-                $partner = array_key_first(array_filter(
-                    $eligible,
-                    fn (OracleCard $card, int $j): bool => $j !== $i && CommandZoneService::isPartnerCandidate($commander, $card, $format),
-                    ARRAY_FILTER_USE_BOTH,
-                ));
-                if ($partner !== null) {
-                    [$head, $second] = [$i, $partner];
-                    break;
-                }
-            }
-            $head ??= array_key_first($candidates);
+        }
+        $head ??= array_key_first($candidates);
+
+        $slots = [['commander', $head], ['partner', $partner]];
+        if ($profile->hasSignatureSpell() && $head !== null) {
+            [$spell, $partnerSpell] = self::signatureSpells($eligible, $head, $partner);
+            $slots[] = ['signature_spell', $spell];
+            $slots[] = ['partner_signature_spell', $partnerSpell];
         }
 
         $used = [];
-        foreach ([['commander', $head], [$profile->hasSignatureSpell() ? 'signature_spell' : 'partner', $second]] as [$slot, $i]) {
+        foreach ($slots as [$slot, $i]) {
             if ($i === null) {
                 continue;
             }
@@ -586,6 +587,44 @@ final class DeckListResolver
         }
 
         return [$zone, $rest];
+    }
+
+    /**
+     * The command-zone lines to use as the Oathbreaker's signature spell and
+     * the partner Oathbreaker's, by line index — each an instant or sorcery
+     * inside its own Oathbreaker's colours. With a partner, the first pair
+     * that gives both Oathbreakers a spell wins, so a colourless spell listed
+     * first does not take the Oathbreaker's slot from the one card that fits
+     * it and leave the partner without; only when no such pair exists does
+     * each get the first spell that fits it, the Oathbreaker first.
+     *
+     * @param  array<int, OracleCard>  $eligible
+     * @return array{0: int|null, 1: int|null}
+     */
+    private static function signatureSpells(array $eligible, int $head, ?int $partner): array
+    {
+        $fits = fn (int $oathbreaker): array => array_keys(array_filter(
+            $eligible,
+            fn (OracleCard $card, int $i): bool => $i !== $head && $i !== $partner
+                && CommandZoneService::isSignatureSpellCandidate($card, $eligible[$oathbreaker]->color_identity),
+            ARRAY_FILTER_USE_BOTH,
+        ));
+        $spells = $fits($head);
+        if ($partner === null) {
+            return [$spells[0] ?? null, null];
+        }
+
+        $partnerSpells = $fits($partner);
+        foreach ($spells as $spell) {
+            foreach ($partnerSpells as $partnerSpell) {
+                if ($spell !== $partnerSpell) {
+                    return [$spell, $partnerSpell];
+                }
+            }
+        }
+        $spell = $spells[0] ?? null;
+
+        return [$spell, array_values(array_diff($partnerSpells, [$spell]))[0] ?? null];
     }
 
     /**

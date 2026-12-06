@@ -65,12 +65,29 @@ and only differ by pool. After collapsing duplicates we are left with:
 | `ConstructedProfile`  | Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Penny, Premodern, Oldschool, Alchemy, Historic, Timeless, Future |
 | `CommanderProfile`    | Commander, Duel, Brawl, PauperCommander, Predh                                  |
 | `StandardBrawlProfile` | StandardBrawl (extends Commander with 60-card deck)                            |
-| `OathbreakerProfile`  | Oathbreaker (extends Commander, 60 cards, signature spell)                      |
+| `OathbreakerProfile`  | Oathbreaker (extends Commander, 60 cards, a signature spell per Oathbreaker)    |
 | `GladiatorProfile`    | Gladiator (100 singleton, no commander)                                         |
 
 The mapping lives in `CardFormat::rules()` as a `match` expression. Adding a
 new Scryfall format is usually a one-line addition to that match — or zero
 lines if it's just another constructed pool (the `default` arm catches it).
+
+## Partner Oathbreakers
+
+An Oathbreaker with a partner ability ("Partner with Rowan Kenrith", plain
+Partner) may share the command zone with a second planeswalker it pairs
+with, so `OathbreakerProfile::maxCommanders()` is 2. Each Oathbreaker has its
+own signature spell, inside its own colour identity: four command-zone cards,
+all of them among the 60. Their rows carry the roles `commander` +
+`signature_spell` and `partner` + `partner_signature_spell`;
+`DeckCardRole::oathbreakerRole()` names the Oathbreaker a spell belongs to.
+The deck's colour identity is both Oathbreakers' — never a spell's.
+
+A partner Oathbreaker is a planeswalker that pairs by the partner keywords
+(`CommandZoneService::pairsWithCommander()`; a partner creature pairs by
+keyword too, but is no Oathbreaker). `CommandZonePick` holds each picked
+spell to its own Oathbreaker's colours and refuses a partner's spell without
+a partner; `DeckValidator` judges the spells already in a deck the same way.
 
 ## canAddCopy is stateless
 
@@ -99,9 +116,10 @@ down afterwards is a common way to build, so adding is never refused for it —
 `DeckValidator` reports the oversized deck as a `deck_size_max` violation
 instead.
 
-Color identity is not yet checked inside `canAddCopy()` — that needs the
-commander context and will be handled by the DeckService layer calling the
-profile.
+Color identity is not checked inside `canAddCopy()` either — it needs the
+command zone. The deck card search filters by `Deck::colorIdentity()` (the
+commander and partner rows' identities), and `DeckValidator` reports a card
+outside it.
 
 ## Frontend consumption
 
@@ -149,7 +167,7 @@ app/Formats/
 ├── ConstructedProfile.php      # marker subclass (no overrides)
 ├── CommanderProfile.php        # 100 singleton + commander + CI
 ├── StandardBrawlProfile.php    # 60-card Commander variant
-├── OathbreakerProfile.php      # 60-card + signature spell
+├── OathbreakerProfile.php      # 60-card + a signature spell per Oathbreaker
 ├── GladiatorProfile.php        # 100 singleton, no commander
 └── README.md
 ```

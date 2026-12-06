@@ -175,13 +175,13 @@ describe("DeckListReview — what blocks the confirm", () => {
         const missing = render(
             makeParseResult([makeDeckListLine()], {
                 rules,
-                command_zone: { commander: walker, partner: null, signature_spell: null, printings: {}, finishes: {} }
+                command_zone: { commander: walker, partner: null, signature_spell: null, partner_signature_spell: null, printings: {}, finishes: {} }
             })
         );
         const complete = render(
             makeParseResult([makeDeckListLine()], {
                 rules,
-                command_zone: { commander: walker, partner: null, signature_spell: spell, printings: {}, finishes: {} }
+                command_zone: { commander: walker, partner: null, signature_spell: spell, partner_signature_spell: null, printings: {}, finishes: {} }
             })
         );
 
@@ -194,6 +194,32 @@ describe("DeckListReview — what blocks the confirm", () => {
         });
     });
 
+    it("is blocked while a partner Oathbreaker has no spell of its own, and sends all four once it has", async () => {
+        http.json("/decks/import-list", { redirect: "/decks/x" });
+        const rules = commanderRules({ format: "oathbreaker", hasSignatureSpell: true });
+        const will = makeCommanderResult("Will Kenrith");
+        const rowan = makeCommanderResult("Rowan Kenrith");
+        const brainstorm = makeCommanderResult("Brainstorm");
+        const bolt = makeCommanderResult("Lightning Bolt");
+        const zone = { commander: will, partner: rowan, signature_spell: brainstorm, printings: {}, finishes: {} };
+
+        const missing = render(
+            makeParseResult([makeDeckListLine()], { rules, command_zone: { ...zone, partner_signature_spell: null } })
+        );
+        const complete = render(
+            makeParseResult([makeDeckListLine()], { rules, command_zone: { ...zone, partner_signature_spell: bolt } })
+        );
+
+        expect(confirmButton(missing).attributes("disabled")).toBeDefined();
+        await confirm(complete);
+        expect(http.lastCall("/decks/import-list")?.body).toMatchObject({
+            commander_id: will.id,
+            companion_id: rowan.id,
+            signature_spell_id: brainstorm.id,
+            partner_signature_spell_id: bolt.id
+        });
+    });
+
     it("is not blocked when the paste pre-filled the commander", () => {
         const result = makeParseResult([makeDeckListLine()], {
             rules: commanderRules(),
@@ -201,6 +227,7 @@ describe("DeckListReview — what blocks the confirm", () => {
                 commander: makeCommanderResult(),
                 partner: null,
                 signature_spell: null,
+                partner_signature_spell: null,
                 printings: {},
                 finishes: {}
             }
@@ -226,6 +253,7 @@ describe("DeckListReview — confirm", () => {
                     commander: makeCommanderResult("Krenko, Mob Boss"),
                     partner: makeCommanderResult("Partner"),
                     signature_spell: null,
+                    partner_signature_spell: null,
                     // The partner was picked, not pasted — it has no printing.
                     printings: { "oracle-Krenko, Mob Boss": "printing-ddt-52", "oracle-Somebody Else": "printing-x" },
                     finishes: { "oracle-Krenko, Mob Boss": "foil", "oracle-Somebody Else": "etched" }
@@ -241,6 +269,7 @@ describe("DeckListReview — confirm", () => {
             commander_id: "oracle-Krenko, Mob Boss",
             companion_id: "oracle-Partner",
             signature_spell_id: null,
+            partner_signature_spell_id: null,
             command_zone_printings: { "oracle-Krenko, Mob Boss": "printing-ddt-52" },
             command_zone_finishes: { "oracle-Krenko, Mob Boss": "foil" },
             rows: [

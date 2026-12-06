@@ -26,7 +26,7 @@ use Illuminate\Support\Collection;
  * DeckValidator violation contract 1-to-1.
  *
  * Scope:
- *  - Command zone, main deck and sideboard ({@see startingDeckCards()});
+ *  - The starting deck: command zone and main deck ({@see startingDeckCards()});
  *    Yorion's deck-size check counts the main deck plus the commanders, as
  *    DeckValidator's deck-size check does.
  *  - `quantity` only matters for the count-based checks (Yorion, Lutri);
@@ -73,18 +73,15 @@ abstract class CompanionProfile
 
     /**
      * Deck cards that companion deckbuilding restrictions apply to — the
-     * command zone, main deck **and** sideboard.
+     * starting deck: command zone and main deck.
      *
      * A commander starts the game in the command zone, but it is part of the
      * starting deck the companion's condition speaks of (the companion
      * rulings: "your starting deck, including your commander").
      *
-     * Per MTR, a companion's "starting deck" requirement must hold in
-     * every game of a match: any card swapped in via the sideboard
-     * post-game-1 becomes part of game-2's starting deck, so it has to
-     * satisfy the restriction too. We therefore lint maindeck + sideboard
-     * together for every per-card profile (Gyruda, Keruga, Obosh,
-     * Lurrus, Kaheera, Jegantha, Zirda, Lutri, Umori).
+     * The sideboard is not: a sideboard card that breaks the condition is
+     * legal, and boarding it in only means the companion cannot be revealed
+     * in that game. The deck as built is what the legality panel judges.
      *
      * Yorion's deck-size check is a separate concern — see
      * {@see mainDeckCards()}.
@@ -95,7 +92,6 @@ abstract class CompanionProfile
     {
         return $deck->deckCards->filter(
             fn (DeckCard $deckCard): bool => $deckCard->zone === DeckZone::Main
-                || $deckCard->zone === DeckZone::Side
                 || $deckCard->zone === DeckZone::Command
         )->values();
     }

@@ -41,8 +41,11 @@ export interface ExistingDeck {
         mld: number;
     } | null;
     commander: CommanderResult | null;
+    /** The second command-zone slot — in Oathbreaker, the partner Oathbreaker. */
     companion: CommanderResult | null;
     signatureSpell: CommanderResult | null;
+    /** The partner Oathbreaker's own signature spell. */
+    partnerSignatureSpell: CommanderResult | null;
     /** Distinct printings present in the deck, used by the hero-image picker. */
     cards: DeckHeroCardOption[];
     /** Currently chosen deck hero image (one of `cards`), or null. */
@@ -96,10 +99,12 @@ const selectedCapabilities = computed<FormatCapabilities | null>(
 );
 /** Confirmed commander — pre-filled from the existing deck in edit mode. */
 const commander = ref<CommanderResult | null>(props.existingDeck?.commander ?? null);
-/** Confirmed partner-type companion (partner / background / friends-forever / …). */
+/** Confirmed partner-type companion (partner / background / friends-forever / the partner Oathbreaker / …). */
 const companion = ref<CommanderResult | null>(props.existingDeck?.companion ?? null);
 /** Confirmed Oathbreaker signature spell. */
 const signatureSpell = ref<CommanderResult | null>(props.existingDeck?.signatureSpell ?? null);
+/** Confirmed signature spell of the partner Oathbreaker. */
+const partnerSignatureSpell = ref<CommanderResult | null>(props.existingDeck?.partnerSignatureSpell ?? null);
 /**
  * Local refs back the name + description inputs so they survive Inertia
  * re-renders. Without this, `:value="existingDeck?.name"` is a one-way
@@ -196,6 +201,7 @@ watch(selectedFormat, () => {
     commander.value = null;
     companion.value = null;
     signatureSpell.value = null;
+    partnerSignatureSpell.value = null;
 });
 /**
  * True when the selected format requires a commander / Oathbreaker but the
@@ -203,7 +209,12 @@ watch(selectedFormat, () => {
  * the server has validated) to surface the error inline.
  */
 const commanderMissing = computed(() => !!selectedCapabilities.value?.requiresCommander && !commander.value);
-const signatureSpellMissing = computed(() => !!selectedCapabilities.value?.hasSignatureSpell && !signatureSpell.value);
+/** In Oathbreaker: the signature spell is missing — or, beside a partner Oathbreaker, the partner's own. */
+const signatureSpellMissing = computed(
+    () =>
+        !!selectedCapabilities.value?.hasSignatureSpell &&
+        (!signatureSpell.value || (!!companion.value && !partnerSignatureSpell.value))
+);
 /**
  * Description-textarea character counter. Driven by the textarea's
  * `maxlength` so the displayed remaining count tracks the actual typing
@@ -270,6 +281,7 @@ setBreadcrumbs(
             v-model:commander="commander"
             v-model:companion="companion"
             v-model:signature-spell="signatureSpell"
+            v-model:partner-signature-spell="partnerSignatureSpell"
             :format="selectedFormat"
             :with-signature-spell="!!selectedCapabilities?.hasSignatureSpell"
             :errors="errors"

@@ -49,10 +49,12 @@ const page = usePage();
 const commander = ref<CommanderResult | null>(props.result.command_zone.commander);
 const partner = ref<CommanderResult | null>(props.result.command_zone.partner);
 const signatureSpell = ref<CommanderResult | null>(props.result.command_zone.signature_spell);
+const partnerSignatureSpell = ref<CommanderResult | null>(props.result.command_zone.partner_signature_spell);
 const commandZone = computed(() => ({
     commander: commander.value,
     partner: partner.value,
-    signatureSpell: signatureSpell.value
+    signatureSpell: signatureSpell.value,
+    partnerSignatureSpell: partnerSignatureSpell.value
 }));
 
 /** Per-line edits, keyed by line number. */
@@ -78,10 +80,13 @@ const warnings = computed(() =>
 );
 const totals = computed(() => zoneTotals(effective.value, commandZone.value));
 const blocking = computed(() => blockingLines(props.result.lines, choices));
+/** No commander yet — or, in Oathbreaker, a signature spell missing: the Oathbreaker's, or beside a partner the partner's. */
 const commandZoneMissing = computed(
     () =>
         props.result.rules.requiresCommander &&
-        (commander.value === null || (props.result.rules.hasSignatureSpell && signatureSpell.value === null))
+        (commander.value === null ||
+            (props.result.rules.hasSignatureSpell &&
+                (signatureSpell.value === null || (partner.value !== null && partnerSignatureSpell.value === null))))
 );
 const droppedText = computed(() =>
     t("pages.deck_list_import.review.dropped", { count: props.result.dropped }, props.result.dropped)
@@ -140,8 +145,12 @@ const confirm = async (): Promise<void> => {
                 format: props.format,
                 deck_name: deckName.value.trim(),
                 commander_id: commander.value?.id ?? null,
-                companion_id: props.result.rules.hasSignatureSpell ? null : (partner.value?.id ?? null),
+                companion_id: partner.value?.id ?? null,
                 signature_spell_id: props.result.rules.hasSignatureSpell ? (signatureSpell.value?.id ?? null) : null,
+                partner_signature_spell_id:
+                    props.result.rules.hasSignatureSpell && partner.value
+                        ? (partnerSignatureSpell.value?.id ?? null)
+                        : null,
                 command_zone_printings: commandZonePrintings(commandZone.value, props.result.command_zone.printings),
                 // Same rule as the printings: only for cards still the pre-filled ones.
                 command_zone_finishes: commandZonePrintings(commandZone.value, props.result.command_zone.finishes),
@@ -210,6 +219,7 @@ const confirm = async (): Promise<void> => {
                 v-model:commander="commander"
                 v-model:companion="partner"
                 v-model:signature-spell="signatureSpell"
+                v-model:partner-signature-spell="partnerSignatureSpell"
                 :format="format"
                 :with-signature-spell="result.rules.hasSignatureSpell"
                 :errors="errors"

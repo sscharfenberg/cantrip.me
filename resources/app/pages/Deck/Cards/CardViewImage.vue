@@ -14,6 +14,7 @@ import DeckGroupHeadline from "@/pages/Deck/Sections/DeckGroupHeadline.vue";
 import type { DeckCardGroup } from "@/utils/deckGrouping.ts";
 import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
 import Icon from "Components/UI/Icon.vue";
+import InfoBox from "Components/UI/InfoBox.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
 import { useDeckHighlight } from "Composables/useDeckHighlight.ts";
 import { useDeckSections } from "Composables/useDeckSections.ts";
@@ -147,6 +148,9 @@ const { allGroups } = useDeckSections(
         </section>
         <section v-for="group in allGroups" :key="group.key" class="image-card-group">
             <deck-group-headline>{{ group.label }} ({{ group.count }})</deck-group-headline>
+            <info-box v-if="group.notAllowed" class="image-card-group__not-allowed">
+                <p>{{ $t("pages.deck.groups.side_not_allowed") }}</p>
+            </info-box>
             <ul class="image-card-group__list">
                 <face-image-lazy
                     v-for="card in group.cards"

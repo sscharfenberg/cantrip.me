@@ -14,8 +14,10 @@ use App\Models\OracleCardLegality;
 use App\Models\Set;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -101,7 +103,8 @@ class CommandZonePickValidationTest extends TestCase
             ->assertSessionHasErrors(['signature_spell_id']);
         $this->createDeck(['format' => 'oathbreaker', 'commander_id' => $chandra->id, 'signature_spell_id' => $bolt->id, 'companion_id' => $krenko->id])
             ->assertSessionHasErrors(['companion_id']);
-        // Oathbreaker has no second slot, even for cards that would pair.
+        // A partner Oathbreaker is a planeswalker: a partner creature pairs
+        // by keyword, but is no Oathbreaker.
         $rowan = $this->card('Rowan, Partnered', 'Legendary Planeswalker — Rowan', 'Partner', identity: 'R', loyalty: '3');
         $tymna = $this->legend('Tymna the Weaver', 'Partner', legalities: ['oathbreaker' => 'legal']);
         $this->createDeck(['format' => 'oathbreaker', 'commander_id' => $rowan->id, 'signature_spell_id' => $bolt->id, 'companion_id' => $tymna->id])
@@ -141,6 +144,85 @@ class CommandZonePickValidationTest extends TestCase
             ])
             ->assertSessionHasErrors(['companion_id']);
         $this->assertSame('Thrasios deck', $deck->fresh()->name);
+    }
+
+    #[Test]
+    public function a_doctors_companion_leads_with_its_doctor_as_the_partner(): void
+    {
+        $rose = $this->legend('Rose Tyler', "Doctor's companion (You can have two commanders if the other is the Doctor.)");
+        $doctor = $this->card('The Tenth Doctor', 'Legendary Creature — Time Lord Doctor', 'Allons-y!', power: '3');
+
+        $this->createDeck(['commander_id' => $rose->id, 'companion_id' => $doctor->id])->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function the_partner_step_after_a_doctors_companion_lists_the_doctors(): void
+    {
+        $rose = $this->legend('Rose Tyler', "Doctor's companion (You can have two commanders if the other is the Doctor.)");
+        $doctor = $this->card('The Tenth Doctor', 'Legendary Creature — Time Lord Doctor', 'Allons-y!', power: '3');
+        $this->legend('Thrasios, Triton Hero', 'Partner');
+        $this->card('Davros, Dalek Creator', 'Legendary Creature — Kaled Scientist', 'Menace', power: '3');
+        // The name ranking every card search shares orders by CHAR_LENGTH,
+        // which SQLite lacks.
+        DB::connection()->getPdo()->sqliteCreateFunction('CHAR_LENGTH', fn ($value): int => mb_strlen((string) $value), 1);
+
+        $this->actingAs($this->user)
+            ->getJson('/api/commander?'.http_build_query(['format' => 'commander', 'time_lord_doctor' => 1, 'exclude' => $rose->id]))
+            ->assertOk()
+            ->assertJsonPath('*.id', [$doctor->id]);
+    }
+
+    #[Test]
+    public function a_deck_saved_with_a_pair_that_does_not_pair_still_saves_its_other_fields(): void
+    {
+        $thrasios = $this->legend('Thrasios, Triton Hero', 'Partner');
+        $pir = $this->legend('Pir, Imaginative Rascal', 'Partner with Toothy, Imaginary Friend');
+        $deck = $this->withPartner($this->deckLedBy($thrasios), $pir);
+
+        $this->actingAs($this->user)
+            ->patch("/decks/{$deck->id}", [
+                'deck_name' => 'Renamed',
+                'deck_visibility' => 'private',
+                'commander_id' => $thrasios->id,
+                'companion_id' => $pir->id,
+            ])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $deck->fresh()->name);
+        $this->assertSame([$thrasios->id, $pir->id], $this->commandZone($deck));
+    }
+
+    #[Test]
+    public function the_deck_page_flags_a_pair_that_does_not_pair_and_only_that(): void
+    {
+        $thrasios = $this->legend('Thrasios, Triton Hero', 'Partner');
+        $pir = $this->legend('Pir, Imaginative Rascal', 'Partner with Toothy, Imaginary Friend');
+        $tymna = $this->legend('Tymna the Weaver', 'Partner');
+        $unpaired = $this->withPartner($this->deckLedBy($thrasios), $pir);
+        $paired = $this->withPartner($this->deckLedBy($thrasios), $tymna);
+
+        $rows = $unpaired->deckCards()->where('zone', DeckZone::Command->value)->get();
+        $this->assertSame(
+            [['type' => 'partner_does_not_pair', 'card_ids' => [
+                $rows->firstWhere('role', DeckCardRole::Commander)->id,
+                $rows->firstWhere('role', DeckCardRole::Partner)->id,
+            ]]],
+            array_values(array_filter($this->violations($unpaired), fn (array $v): bool => $v['type'] === 'partner_does_not_pair')),
+        );
+        $this->assertSame([], array_values(array_filter($this->violations($paired), fn (array $v): bool => $v['type'] === 'partner_does_not_pair')));
+    }
+
+    #[Test]
+    public function a_partner_banned_as_commander_is_reported_as_banned_not_as_unpaired(): void
+    {
+        $thrasios = $this->legend('Thrasios, Triton Hero', 'Partner', ['duel' => 'legal']);
+        $vial = $this->legend('Vial Smasher the Fierce', 'Partner', ['duel' => 'legal']);
+        $deck = $this->withPartner($this->deckLedBy($thrasios), $vial);
+        $deck->update(['format' => CardFormat::Duel->value]);
+
+        $types = array_column($this->violations($deck), 'type');
+
+        $this->assertContains('commander_banned', $types);
+        $this->assertNotContains('partner_does_not_pair', $types);
     }
 
     #[Test]
@@ -185,6 +267,36 @@ class CommandZonePickValidationTest extends TestCase
             ->pluck('oracle_card_id')
             ->values()
             ->all();
+    }
+
+    private function withPartner(Deck $deck, OracleCard $partner): Deck
+    {
+        DeckCard::create([
+            'deck_id' => $deck->id,
+            'oracle_card_id' => $partner->id,
+            'default_card_id' => $partner->defaults()->value('id'),
+            'zone' => DeckZone::Command->value,
+            'role' => DeckCardRole::Partner->value,
+            'quantity' => 1,
+        ]);
+
+        return $deck;
+    }
+
+    /**
+     * @return list<array<string, mixed>> The deck page's legality violations.
+     */
+    private function violations(Deck $deck): array
+    {
+        $violations = [];
+        $this->actingAs($this->user)
+            ->get("/decks/{$deck->id}")
+            ->assertOk()
+            ->assertInertia(function (AssertableInertia $page) use (&$violations): void {
+                $violations = $page->toArray()['props']['violations'];
+            });
+
+        return $violations;
     }
 
     private function deckLedBy(OracleCard $commander): Deck

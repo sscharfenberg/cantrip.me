@@ -74,6 +74,7 @@ return [
             'does_not_pair' => 'This card cannot share the command zone with this commander.',
             'not_a_planeswalker' => 'An Oathbreaker must be a planeswalker.',
             'not_a_signature_spell' => 'The signature spell must be an instant or sorcery inside the Oathbreaker\'s color identity.',
+            'no_partner' => 'A second signature spell needs a partner Oathbreaker.',
         ],
         'file' => [
             'max' => 'The file must not be larger than :max MB.',
@@ -100,6 +101,7 @@ return [
         'text' => 'deck list',
         'commander_id' => 'commander',
         'signature_spell_id' => 'signature spell',
+        'partner_signature_spell_id' => 'partner\'s signature spell',
         'companion_id' => 'companion',
         'deck_name' => 'deck name',
         'deck_description' => 'deck description',

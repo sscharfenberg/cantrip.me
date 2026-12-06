@@ -21,7 +21,8 @@ use Illuminate\Validation\Validator;
  *
  * `maybe` is not an accepted zone — the import drops the maybeboard — and
  * `command` is not one either: the command zone travels in the create
- * form's `commander_id` / `companion_id` / `signature_spell_id` fields.
+ * form's `commander_id` / `companion_id` / `signature_spell_id` /
+ * `partner_signature_spell_id` fields.
  * `companion` is accepted only where the format has the companion mechanic.
  *
  * `command_zone_printings` (oracle id → printing id) carries the printing
@@ -57,9 +58,9 @@ class StoreDeckListImportRequest extends FormRequest
             'rows.*.zone' => ['required', 'string', Rule::in($zones)],
             'rows.*.category' => ['nullable', 'string', 'max:'.DeckCategory::NAME_MAX],
             'rows.*.finish' => ['nullable', 'string', Rule::in(Finish::labels())],
-            'command_zone_printings' => ['nullable', 'array', 'max:3'],
+            'command_zone_printings' => ['nullable', 'array', 'max:4'],
             'command_zone_printings.*' => ['string', 'uuid'],
-            'command_zone_finishes' => ['nullable', 'array', 'max:3'],
+            'command_zone_finishes' => ['nullable', 'array', 'max:4'],
             'command_zone_finishes.*' => ['string', Rule::in(Finish::labels())],
         ];
     }
@@ -87,7 +88,12 @@ class StoreDeckListImportRequest extends FormRequest
                 }
                 // Keyed by oracle id: each must be a card the command zone
                 // actually holds, and the printing one of that card's.
-                $commandZone = array_filter([$this->input('commander_id'), $this->input('companion_id'), $this->input('signature_spell_id')]);
+                $commandZone = array_filter([
+                    $this->input('commander_id'),
+                    $this->input('companion_id'),
+                    $this->input('signature_spell_id'),
+                    $this->input('partner_signature_spell_id'),
+                ]);
                 foreach ($commandPrintings as $oracleId => $printingId) {
                     if (! in_array($oracleId, $commandZone, true) || ($oracleByPrinting[$printingId] ?? null) !== $oracleId) {
                         $validator->errors()->add("command_zone_printings.{$oracleId}", __('validation.custom.deck_list.printing_mismatch'));

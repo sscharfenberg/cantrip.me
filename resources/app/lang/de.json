@@ -1163,6 +1163,7 @@
                 "sideboard_size_max": "Das Sideboard hat {current} Karten - maximal erlaubt sind {max}.",
                 "sideboard_size_max_hint": "Streiche {count} Karte aus dem Sideboard, damit das Deck legal wird. | Streiche {count} Karten aus dem Sideboard, damit das Deck legal wird.",
                 "commander_banned": "{count} Commander ist in diesem Format gebannt. | {count} Commander sind in diesem Format gebannt.",
+                "partner_does_not_pair": "Diese {count} Karten können sich die Kommandozone nicht teilen.",
                 "companion_restriction": {
                     "gyruda": "{count} Karte verletzt Gyrudas Einschränkung (gerade Manakosten oder Land). | {count} Karten verletzen Gyrudas Einschränkung (gerade Manakosten oder Land).",
                     "jegantha": "{count} Karte verletzt Jeganthas Einschränkung (kein Manasymbol mehrfach). | {count} Karten verletzen Jeganthas Einschränkung (kein Manasymbol mehrfach).",
@@ -1300,7 +1301,8 @@
                 "sorcery": "Hexereien",
                 "land": "Länder",
                 "other": "Sonstige",
-                "side": "Sideboard"
+                "side": "Sideboard",
+                "side_not_allowed": "Dieses Format hat kein Sideboard, diese Karten gehören also nicht zum Deck. Verschiebe sie ins Hauptdeck oder entferne sie."
             },
             "create_group": {
                 "title": "Neue Gruppe erstellen",
@@ -1828,6 +1830,13 @@
             "doctors_companion_no_results": "Keine Doctor's Companions gefunden.",
             "doctors_companion_change": "Partner ändern",
             "doctors_companion_select": "Companion wählen",
+            "change_commander_and_doctor": "Commander und Doctor ändern",
+            "doctor_tooltip": "Doctor's companion - du kannst einen Time Lord Doctor als Partner auswählen",
+            "doctor_search": "Doctor suchen",
+            "doctor_selected": "Ausgewählter Doctor",
+            "doctor_no_results": "Keine Time Lord Doctors gefunden.",
+            "doctor_change": "Doctor ändern",
+            "doctor_select": "Doctor wählen",
             "partner_type_tooltip": "Partner-{type} - du kannst einen zusätzlichen Commander mit Partner-{type} auswählen",
             "partner_type_search": "Partner suchen",
             "partner_type_selected": "Ausgewählter Partner",
@@ -1850,6 +1859,13 @@
             "search_spell": "Signaturzauber suchen",
             "selected_spell": "Ausgewählter Signaturzauber",
             "change_spell": "Signaturzauber ändern",
+            "selected_partner": "Ausgewählter Partner-Oathbreaker",
+            "change_partner": "Partner ändern oder entfernen",
+            "partner_select": "Partner-Oathbreaker (optional)",
+            "no_partners": "In diesem Format kann kein Planeswalker sein Partner sein.",
+            "search_partner_spell": "Signaturzauber für {name} suchen",
+            "selected_partner_spell": "Signaturzauber von {name}",
+            "change_partner_spell": "Signaturzauber von {name} ändern",
             "no_planeswalkers": "Keine Planeswalker gefunden.",
             "no_spells": "Keine passenden Spontanzauber oder Hexereien gefunden.",
             "include_rule0": "Nicht-legale Karten einschließen (Rule 0)",
@@ -1864,8 +1880,9 @@
             "sideboard": "Sideboard von bis zu {count} Karten.",
             "commander": "Benötigt einen Commander. Der Commander zählt zur Deckgröße und startet in der Commandzone.",
             "commander_partners": "Benötigt einen Commander. Zwei Partner-Commander dürfen sich den Slot teilen; beide zählen zur Deckgröße und starten in der Commandzone.",
+            "oathbreaker_partners": "Benötigt einen Oathbreaker, einen Planeswalker. Ein Oathbreaker mit Partner darf sich die Commandzone mit einem zweiten teilen, mit dem er Partner ist; jeder bringt seinen eigenen Signature Spell mit, und alle zählen zur Deckgröße.",
             "color_identity": "Alle Karten müssen innerhalb der Farbidentität des Commanders liegen.",
-            "signature_spell": "Benötigt einen Signature Spell - einen Spontanzauber oder eine Hexerei in der Farbidentität des Oathbreakers. Er zählt zur Deckgröße und wird aus der Commandzone gewirkt, während der Oathbreaker im Spiel ist."
+            "signature_spell": "Benötigt einen Signature Spell - einen Spontanzauber oder eine Hexerei in der Farbidentität seines Oathbreakers; zwei Partner-Oathbreaker haben jeder einen eigenen. Er zählt zur Deckgröße und wird aus der Commandzone gewirkt, während sein Oathbreaker im Spiel ist."
         },
         "rulings": {
             "title": "Rulings"

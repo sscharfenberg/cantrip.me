@@ -10,6 +10,7 @@ use App\Enums\DeckCardRole;
 use App\Enums\DeckState;
 use App\Enums\DeckZone;
 use App\Enums\Finish;
+use App\Enums\Scryfall\ScryfallCardLayout;
 use App\Enums\Scryfall\ScryfallRelatedComponent;
 use App\Formats\FormatProfile;
 use App\Http\Controllers\Controller;
@@ -216,7 +217,7 @@ class DecksController extends Controller
 
         $deck = DeckService::createDeck($request->user(), $request->only([
             'format', 'deck_name', 'deck_description', 'bracket',
-            'commander_id', 'companion_id', 'signature_spell_id',
+            'commander_id', 'companion_id', 'signature_spell_id', 'partner_signature_spell_id',
         ]));
 
         $request->session()->flash('message', __('decks.deck_created', ['name' => $deck->name]));
@@ -243,7 +244,7 @@ class DecksController extends Controller
             'defaultCard.set:id,name,code,path',
             'defaultCard.artist:id,name',
             'deckCards.oracleCard',
-            'deckCards.oracleCard.faces:oracle_card_id,face_index,type_line,mana_cost,oracle_text',
+            'deckCards.oracleCard.faces:oracle_card_id,face_index,type_line,mana_cost,oracle_text,power,toughness,loyalty',
             'deckCards.oracleCard.legalities' => fn ($q) => $q->where('format', $deck->format->value),
             'deckCards.defaultCard:id,name,card_image_0,card_image_1,collector_number,set_id,oracle_id',
             'deckCards.defaultCard.set:id,name,code,path',
@@ -468,14 +469,15 @@ class DecksController extends Controller
         // lockstep with the deck-list rows and stats-header totals.
         $totalWorth = DeckWorthService::totalForDeck($request->user(), $deck);
 
-        // Command-zone deck_cards, ordered with the primary commander
-        // first and the secondary slot (partner / signature spell)
-        // second. `is_partner` retains the legacy meaning ("any
-        // non-primary command-zone slot") so the frontend's existing
-        // commander block doesn't have to learn the role taxonomy.
+        // Command-zone deck_cards in the command zone's order
+        // ({@see DeckCardRole::commandZoneOrder()}): the primary commander
+        // first, each Oathbreaker beside its own signature spell.
+        // `is_partner` retains the legacy meaning ("any non-primary
+        // command-zone slot") so the frontend's existing commander block
+        // doesn't have to learn the role taxonomy.
         $commanderRows = $deck->deckCards
             ->where('zone', DeckZone::Command)
-            ->sortBy(fn (DeckCard $dc): int => $dc->role === DeckCardRole::Commander ? 0 : 1)
+            ->sortBy(fn (DeckCard $dc): int => $dc->role?->commandZoneOrder() ?? 9)
             ->values();
         $commanders = $commanderRows->map(function (DeckCard $dc) use ($illegalDeckCardIds, $collectionStatuses, $collectionImplicitStatuses, $collectionAvailability, $copies) {
             $oracle = $dc->oracleCard;
@@ -495,6 +497,7 @@ class DecksController extends Controller
                 'cmc' => $oracle->cmc,
                 'type_line' => $oracle->faces->firstWhere('face_index', 0)?->type_line ?? '',
                 'mana_cost' => $oracle->faces->sortBy('face_index')->pluck('mana_cost')->values()->all(),
+                'is_split' => $oracle->layout === ScryfallCardLayout::Split,
                 'is_partner' => $dc->role !== DeckCardRole::Commander,
                 // True when this command-zone row appears in any per-card
                 // violation — today that's the banned-as-commander overlay
@@ -541,6 +544,7 @@ class DecksController extends Controller
                 'mana_cost' => $dc->oracleCard->faces->sortBy('face_index')->pluck('mana_cost')->values()->all(),
                 'is_basic_land' => in_array($dc->oracleCard->name, FormatProfile::BASIC_LANDS, true),
                 'is_mdfc_land' => $dc->oracleCard->isModalLand(),
+                'is_split' => $dc->oracleCard->layout === ScryfallCardLayout::Split,
                 'mana_source' => $dc->oracleCard->manaSource(),
                 'is_unlimited' => $dc->oracleCard->hasUnlimitedCopiesRule(),
                 'copy_limit' => $profile->ownCopyLimit($dc->oracleCard, $dc->oracleCard->legalities->first()?->legality),
@@ -1170,7 +1174,29 @@ class DecksController extends Controller
     {
         abort_unless($deck->user_id === $request->user()->id, 403);
 
-        precognitive(function () use ($request, $deck): void {
+        // Compare the requested command zone against the current rows: only
+        // a changed command zone is held to what the picker offers, and only
+        // a changed one is re-set. A deck saved before the picks were checked
+        // keeps saving its other fields — its legality panel names a pair
+        // that does not pair — and setCommandZone() for a no-op edit would
+        // still recompute the colours and the hero image for nothing.
+        $newCommanderId = $request->input('commander_id');
+        $newCompanionId = $request->input('companion_id');
+        $newSignatureSpellId = $request->input('signature_spell_id');
+        $newPartnerSignatureSpellId = $request->input('partner_signature_spell_id');
+
+        $deck->load('commanders');
+        $primaryRow = $deck->commanders->firstWhere('role', DeckCardRole::Commander);
+        $partnerRow = $deck->commanders->firstWhere('role', DeckCardRole::Partner);
+        $spellRow = $deck->commanders->firstWhere('role', DeckCardRole::SignatureSpell);
+        $partnerSpellRow = $deck->commanders->firstWhere('role', DeckCardRole::PartnerSignatureSpell);
+
+        $commandZoneChanged = $newCommanderId !== $primaryRow?->oracle_card_id
+            || $newCompanionId !== $partnerRow?->oracle_card_id
+            || $newSignatureSpellId !== $spellRow?->oracle_card_id
+            || $newPartnerSignatureSpellId !== $partnerSpellRow?->oracle_card_id;
+
+        precognitive(function () use ($request, $deck, $commandZoneChanged): void {
             $profile = $deck->format->rules();
             $requiresCommander = $profile->requiresCommander();
             $requiresSignatureSpell = $requiresCommander && $profile->hasSignatureSpell();
@@ -1192,7 +1218,7 @@ class DecksController extends Controller
                     'string',
                     'uuid',
                     Rule::exists(OracleCard::class, 'id'),
-                    ...DeckCreationRules::pick($deck->format, $requiresCommander, CommandZonePick::COMMANDER),
+                    ...DeckCreationRules::pick($deck->format, $commandZoneChanged && $requiresCommander, CommandZonePick::COMMANDER),
                 ],
                 'companion_id' => [
                     'nullable',
@@ -1200,15 +1226,20 @@ class DecksController extends Controller
                     'uuid',
                     'different:commander_id',
                     Rule::exists(OracleCard::class, 'id'),
-                    ...DeckCreationRules::pick($deck->format, $requiresCommander, CommandZonePick::PARTNER),
+                    ...DeckCreationRules::pick($deck->format, $commandZoneChanged && $requiresCommander, CommandZonePick::PARTNER),
                 ],
                 'signature_spell_id' => [
                     $requiresSignatureSpell ? 'required' : 'nullable',
                     'string',
                     'uuid',
                     Rule::exists(OracleCard::class, 'id'),
-                    ...DeckCreationRules::pick($deck->format, $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
+                    ...DeckCreationRules::pick($deck->format, $commandZoneChanged && $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
                 ],
+                'partner_signature_spell_id' => DeckCreationRules::partnerSignatureSpell(
+                    $deck->format,
+                    $requiresSignatureSpell,
+                    $commandZoneChanged && $requiresSignatureSpell,
+                ),
                 // Hero image: must be a default_card_id attached to this
                 // deck in any role, so users can't point the banner at a
                 // printing the deck doesn't actually carry.
@@ -1248,33 +1279,6 @@ class DecksController extends Controller
             ]);
         });
 
-        // Compare the requested command zone against the current rows and
-        // only re-set when something differs. setCommandZone() keeps a card
-        // that stays, but calling it for a no-op edit would still recompute
-        // the colours and the hero image for nothing.
-        $newCommanderId = $request->input('commander_id');
-        $newCompanionId = $request->input('companion_id');
-        $newSignatureSpellId = $request->input('signature_spell_id');
-
-        // Compare against the current command-zone deck_card rows. Post-
-        // consolidation, command-zone cards live in `deck_cards` with
-        // `zone=command` and a discriminating `role`, so the diff reads
-        // the role column instead of the old `commanders.is_partner`
-        // pivot column.
-        $deck->load('commanders');
-        $profile = $deck->format->rules();
-        $primaryRow = $deck->commanders->firstWhere('role', DeckCardRole::Commander);
-        $secondaryRow = $deck->commanders->first(
-            fn (DeckCard $row): bool => $row->role !== DeckCardRole::Commander
-        );
-        $currentCommander = $primaryRow?->oracle_card_id;
-        $currentSpell = $profile->hasSignatureSpell() ? $secondaryRow?->oracle_card_id : null;
-        $currentCompanion = $profile->hasSignatureSpell() ? null : $secondaryRow?->oracle_card_id;
-
-        $commandZoneChanged = $newCommanderId !== $currentCommander
-            || $newCompanionId !== $currentCompanion
-            || $newSignatureSpellId !== $currentSpell;
-
         // Cards leaving the command zone free their claimed copies, and
         // those lying in the deck's deckbox — the one this edit leaves it
         // with — need a place first: the form asks with a `move_to` field,
@@ -1287,7 +1291,7 @@ class DecksController extends Controller
         };
         if ($commandZoneChanged) {
             $deck->container_id = $request->input('container_id') ?: null;
-            $leaving = DeckService::commandZoneLeaving($deck, $newCommanderId, $newCompanionId, $newSignatureSpellId)
+            $leaving = DeckService::commandZoneLeaving($deck, $newCommanderId, $newCompanionId, $newSignatureSpellId, $newPartnerSignatureSpellId)
                 ->map(fn (DeckCard $row): array => [$row, 0])
                 ->all();
             $freed = CardStackClaimService::freedCopiesNeedingAPlace($deck, $leaving, $moveTo);
@@ -1311,7 +1315,7 @@ class DecksController extends Controller
         ]);
 
         if ($commandZoneChanged) {
-            DeckService::setCommandZone($deck, $newCommanderId, $newCompanionId, $newSignatureSpellId, $moveTo);
+            DeckService::setCommandZone($deck, $newCommanderId, $newCompanionId, $newSignatureSpellId, $newPartnerSignatureSpellId, $moveTo);
         }
 
         $request->session()->flash('message', __('decks.deck_updated', ['name' => $deck->name]));
@@ -1353,13 +1357,14 @@ class DecksController extends Controller
         // Shape the command zone in the form the existing CreateEditDeckPage
         // expects. `commander` = primary command-zone slot; `companion` is the
         // form's name for the second command-zone slot (partner, background,
-        // friends forever, …), which it sends back as `companion_id` and
-        // `update()` compares against the partner row. The keyword companion
-        // is no field of this form: shipping it there made a plain save turn
-        // it into a partner.
+        // friends forever, the partner Oathbreaker, …), which it sends back
+        // as `companion_id` and `update()` compares against the partner row.
+        // The keyword companion is no field of this form: shipping it there
+        // made a plain save turn it into a partner.
         $commander = null;
         $companion = null;
         $signatureSpell = null;
+        $partnerSignatureSpell = null;
         foreach ($deck->deckCards as $row) {
             if ($row->zone !== DeckZone::Command) {
                 continue;
@@ -1372,6 +1377,7 @@ class DecksController extends Controller
             match ($row->role) {
                 DeckCardRole::Commander => $commander = $shaped,
                 DeckCardRole::SignatureSpell => $signatureSpell = $shaped,
+                DeckCardRole::PartnerSignatureSpell => $partnerSignatureSpell = $shaped,
                 DeckCardRole::Partner => $companion = $shaped,
                 default => null,
             };
@@ -1452,6 +1458,7 @@ class DecksController extends Controller
                 'commander' => $commander,
                 'companion' => $companion,
                 'signatureSpell' => $signatureSpell,
+                'partnerSignatureSpell' => $partnerSignatureSpell,
                 'cards' => $cardOptions,
                 'heroCard' => $heroCard,
             ],
@@ -1676,7 +1683,7 @@ class DecksController extends Controller
 
         $commanders = $deck->deckCards
             ->where('zone', DeckZone::Command)
-            ->sortBy(fn (DeckCard $dc): int => $dc->role === DeckCardRole::Commander ? 0 : 1)
+            ->sortBy(fn (DeckCard $dc): int => $dc->role?->commandZoneOrder() ?? 9)
             ->map($printing)
             ->values();
 

@@ -5,12 +5,13 @@
 | Suite               | What it covers                                              | Runs against              | Command                |
 |---------------------|-------------------------------------------------------------|---------------------------|------------------------|
 | PHPUnit `Local`     | `tests/Unit` + `tests/Feature` *(excl. `Feature/Services`)* | SQLite in-memory          | `composer test`        |
-| PHPUnit `Staging`   | `tests/Feature/Services` only                                | Postgres (`cantrip_staging`) | `composer test:pgsql`  |
-| PHPUnit `Postgres`  | `tests/Postgres` + `tests/Feature/Services/Shadow`           | the throwaway Postgres (`cantrip_e2e`) | `composer test:postgres` |
+| PHPUnit `Staging`   | `tests/Feature/Services` *(excl. `Shadow`)*                   | Postgres (`cantrip_staging`) | `composer test:pgsql`  |
+| PHPUnit `Postgres`  | `tests/Postgres`                                             | the throwaway Postgres (`cantrip_e2e`) | `composer test:postgres` |
+| PHPUnit `Shadow`    | `tests/Feature/Services/Shadow`                              | either Postgres           | both of the above      |
 | Vitest              | `resources/{app,build}/**/__tests__/*.spec.ts`               | jsdom, no server          | `npm run test`         |
 | Playwright          | `tests/e2e/**/*.spec.ts`                                     | Chromium + the real app   | `npm run e2e`          |
 
-The three PHPUnit testsuites in `phpunit.xml` are physically separate and split along DB-engine lines. Each composer script targets exactly one suite, so running the wrong command on the wrong host can't ever drop a `RefreshDatabase` test onto a live database.
+The four PHPUnit testsuites in `phpunit.xml` are physically separate and split along DB-engine lines. Each composer script names its suites, so running the wrong command on the wrong host can't ever drop a `RefreshDatabase` test onto a live database. The shadow-table tests are a suite of their own (`Shadow`) because they belong beside both Postgres suites and PHPUnit refuses to put one file into two; they write nothing but throwaway tables.
 
 ## `composer test`
 
@@ -23,7 +24,7 @@ composer test -- --filter=DeckFinalizeServiceTest     # filtered (note the `--`)
 
 ## `composer test:pgsql`
 
-Runs the **`Staging`** suite against Postgres. Use this on staging (or any server with a populated `cantrip_staging` database) to exercise the read-only feature tests that require real Scryfall data and Postgres-only SQL (regex color-identity filters, `split_part`, `CHAR_LENGTH` ranking), plus the shadow-table tests, which work on throwaway tables. The `--testsuite=Staging` filter is built into the composer script, so PHPUnit never even discovers the `Local` suite — `RefreshDatabase` cannot reach a live connection by accident.
+Runs the **`Staging`** and **`Shadow`** suites against Postgres. Use this on staging (or any server with a populated `cantrip_staging` database) to exercise the read-only feature tests that require real Scryfall data and Postgres-only SQL (regex color-identity filters, `split_part`, `CHAR_LENGTH` ranking), plus the shadow-table tests, which work on throwaway tables. The `--testsuite=Staging,Shadow` filter is built into the composer script, so PHPUnit never even discovers the `Local` suite — `RefreshDatabase` cannot reach a live connection by accident.
 
 ```bash
 # On staging
@@ -40,11 +41,11 @@ composer test:pgsql -- --filter=DeckServiceTest       # filtered (note the `--`)
 
 ## `composer test:postgres`
 
-Runs the **`Postgres`** suite against the throwaway Postgres of `docker-compose.e2e.yml` (below): what SQLite cannot show and needs no Scryfall data — row locks, NULL ordering, session settings — plus the shadow-table tests. CI runs it in the "PHP tests on Postgres" job, through the same command.
+Runs the **`Postgres`** and **`Shadow`** suites against the throwaway Postgres of `docker-compose.e2e.yml` (below): what SQLite cannot show and needs no Scryfall data — row locks, NULL ordering, session settings — plus the shadow-table tests. CI runs it in the "PHP tests on Postgres" job, through the same command.
 
 ```bash
 npm run e2e:db:up                                     # once
-composer test:postgres                                # Postgres suite
+composer test:postgres                                # Postgres + Shadow suites
 composer test:postgres -- --filter=DeckCardQuantityLockTest
 ```
 

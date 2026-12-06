@@ -529,6 +529,46 @@ describe("useDeckStats — karstenAnalysis", () => {
 
         expect(karstenAnalysis.value).toEqual([]);
     });
+
+    it("prices a double-faced card by its front face — the back is cast at its own cost", () => {
+        const valki = makeDeckCard({
+            name: "Valki, God of Lies // Tibalt, Cosmic Impostor",
+            type_line: "Legendary Creature — God",
+            mana_cost: ["{1}{B}", "{5}{R}{R}"],
+            cmc: 2
+        });
+
+        expect(priced(setup({ cards: [valki] }).karstenAnalysis.value)).toEqual(
+            priced(setup({ cards: [spell("{1}{B}", 2, { name: valki.name })] }).karstenAnalysis.value)
+        );
+    });
+
+    it("prices an adventurer by its creature, not the adventure's pips on top", () => {
+        const bonecrusher = makeDeckCard({
+            name: "Bonecrusher Giant // Stomp",
+            type_line: "Creature — Giant",
+            mana_cost: ["{2}{R}", "{1}{R}"],
+            cmc: 3
+        });
+
+        expect(setup({ cards: [bonecrusher] }).karstenAnalysis.value[0].need).toBe(
+            setup({ cards: [spell("{2}{R}", 3)] }).karstenAnalysis.value[0].need
+        );
+    });
+
+    it("sums both halves of a split card, whose mana value is theirs together", () => {
+        const fireIce = makeDeckCard({
+            name: "Fire // Ice",
+            type_line: "Instant // Instant",
+            mana_cost: ["{1}{R}", "{1}{U}"],
+            cmc: 4,
+            is_split: true
+        });
+
+        expect(priced(setup({ cards: [fireIce] }).karstenAnalysis.value)).toEqual(
+            priced(setup({ cards: [spell("{2}{U}{R}", 4, { name: "Fire // Ice" })] }).karstenAnalysis.value)
+        );
+    });
 });
 
 describe("useDeckStats — karstenCombined", () => {
@@ -866,15 +906,17 @@ describe("useDeckStats — typeCounts", () => {
         ]);
     });
 
-    it("counts the 99 only — the command zone is not part of the breakdown", () => {
-        // The commander shares a type with a card in the deck, so folding it in
-        // would show up in that bucket's count as well as the denominator.
+    it("counts the command zone and the companion too, in the count and the denominator", () => {
+        // A bar highlights the commander and the companion along with the deck's
+        // cards, so the count beside it includes them as well.
         const { typeCounts } = setup({
             cards: [makeDeckCard({ type_line: "Creature — Bear" }), plains(3)],
-            commanders: [makeCommander({ type_line: "Legendary Creature — Dog" })]
+            commanders: [makeCommander({ type_line: "Legendary Creature — Dog" })],
+            companion: makeCompanion({ type_line: "Legendary Creature — Cat" })
         });
 
-        expect(typeCounts.value.find(b => b.key === "Creature")).toMatchObject({ count: 1, percent: 25 });
+        expect(typeCounts.value.find(b => b.key === "Creature")).toMatchObject({ count: 3, percent: 50 });
+        expect(typeCounts.value.find(b => b.key === "Land")).toMatchObject({ count: 3, percent: 50 });
     });
 });
 
@@ -1313,6 +1355,35 @@ describe("useDeckStats — karstenCommandZone", () => {
             ],
             onCurve: false
         });
+    });
+
+    it("checks a split signature spell by both halves", () => {
+        const fireIce = makeCommander({
+            name: "Fire // Ice",
+            color_identity: "UR",
+            type_line: "Instant // Instant",
+            mana_cost: ["{1}{R}", "{1}{U}"],
+            cmc: 4,
+            is_split: true,
+            is_partner: true
+        });
+        const checks = setup({ format: "oathbreaker", commanders: [fireIce] }).karstenCommandZone.value;
+
+        expect(checks[0].requirements.map(r => r.key)).toEqual(["U", "R", "UR"]);
+    });
+
+    it("checks a double-faced commander by its front face", () => {
+        const esika = makeCommander({
+            name: "Esika, God of the Tree // The Prismatic Bridge",
+            color_identity: "WUBRG",
+            mana_cost: ["{1}{G}", "{W}{U}{B}{R}{G}"],
+            cmc: 2
+        });
+        const [check] = commanderDeck({ cards: [basic("Forest", "G", 30)], commanders: [esika] }).karstenCommandZone
+            .value;
+
+        expect(check.requirements.map(r => r.key)).toEqual(["G"]);
+        expect(check.onCurve).toBe(true);
     });
 
     it("is on curve once every requirement is met", () => {

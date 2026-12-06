@@ -103,10 +103,10 @@ describe("DeckStatsSpellPickerModal — the list", () => {
         expect(headlines()).toEqual(["pages.deck.groups.creature (2)"]);
     });
 
-    it("hides the sideboard group in a format without one, as the text view does", () => {
+    it("keeps the sideboard group in a format without one, as the text view does", () => {
         open({ allowsSideboard: false });
 
-        expect(headlines()).not.toContain("pages.deck.groups.side (1)");
+        expect(headlines()).toContain("pages.deck.groups.side (1)");
     });
 
     it("shows quantity, name and mana cost — no drag handle, no actions menu", () => {

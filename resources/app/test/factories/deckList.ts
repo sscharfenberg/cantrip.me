@@ -86,7 +86,14 @@ export function makeParseResult(
         })),
         lines,
         dropped: 0,
-        command_zone: { commander: null, partner: null, signature_spell: null, printings: {}, finishes: {} },
+        command_zone: {
+            commander: null,
+            partner: null,
+            signature_spell: null,
+            partner_signature_spell: null,
+            printings: {},
+            finishes: {}
+        },
         rules: {
             format: "legacy",
             minDeckSize: 60,

@@ -630,7 +630,8 @@ class DeckListImportTest extends TestCase
     {
         // Sites sort the command zone by name, so the second card often comes
         // first: a Background before its commander, a companion before its
-        // Doctor. Neither may push the pair apart.
+        // Doctor. Neither may push the pair apart. A Doctor's companion pairs
+        // with its Doctor either way round, so it leads when it comes first.
         $user = $this->user();
         $set = $this->set('clb', '2022-06-10');
         $wilson = $this->legendaryCreature('Wilson, Refined Grizzly', 'G', 'Choose a Background');
@@ -647,7 +648,7 @@ class DeckListImportTest extends TestCase
         $companion = $this->parse($user, "Commander\n1 Rose Tyler\n1 The Tenth Doctor", CardFormat::Commander)->assertOk();
 
         $this->assertSame([$wilson->id, $artisan->id], [$background->json('command_zone.commander.id'), $background->json('command_zone.partner.id')]);
-        $this->assertSame([$doctor->id, $rose->id], [$companion->json('command_zone.commander.id'), $companion->json('command_zone.partner.id')]);
+        $this->assertSame([$rose->id, $doctor->id], [$companion->json('command_zone.commander.id'), $companion->json('command_zone.partner.id')]);
         $this->assertSame([], $background->json('lines'));
         $this->assertSame([], $companion->json('lines'));
     }

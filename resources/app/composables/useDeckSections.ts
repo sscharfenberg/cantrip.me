@@ -42,6 +42,12 @@ export interface CardSection<T extends SectionableCard = DeckCardRow> {
      * card regardless of card type.
      */
     zone: "main" | "side";
+    /**
+     * True for the sideboard group of a format without a sideboard: its
+     * cards are shown so they can be moved or removed, but none can be
+     * dropped into it.
+     */
+    notAllowed?: boolean;
 }
 
 /**
@@ -86,15 +92,16 @@ export type UseDeckSectionsReturn<T extends SectionableCard = DeckCardRow> = {
  * that only appear during a drag are returned separately via `dragTargets`.
  *
  * Sideboard visibility:
- *  - Format disallows a sideboard (`allowsSideboard === false`, e.g.
- *    Commander / Gladiator): never rendered.
  *  - Has at least one side-zone card: rendered as a regular group at the
- *    end of the column distribution.
- *  - Empty + drag in progress: rendered in `dragTargets` (outside the
- *    column distribution, just before the create-group drop zone) so the
- *    user can drag a card into a fresh sideboard without the column
- *    layout reflowing mid-drag.
- *  - Empty + no drag: hidden.
+ *    end of the column distribution — in a format without a sideboard
+ *    (`allowsSideboard === false`, e.g. Commander / Gladiator) too,
+ *    flagged `notAllowed`, so cards left there by a format change or an
+ *    import can be found and moved.
+ *  - Empty + drag in progress + the format allows a sideboard: rendered
+ *    in `dragTargets` (outside the column distribution, just before the
+ *    create-group drop zone) so the user can drag a card into a fresh
+ *    sideboard without the column layout reflowing mid-drag.
+ *  - Otherwise empty: hidden.
  *
  * @param cards - All deck cards.
  * @param commanders - Command zone cards.
@@ -181,22 +188,21 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
             result.push(land);
         }
 
-        // Sideboard joins the column distribution only when the format
-        // allows it AND it actually has cards. The empty-but-allowed case
+        // Sideboard joins the column distribution whenever it has cards,
+        // flagged when the format allows none. The empty-but-allowed case
         // is handled by `dragTargets` so it appears next to the create-
         // group drop zone during a drag without reflowing columns.
-        if (toValue(allowsSideboard)) {
-            const sideCards = allCards.filter(c => c.zone === "side").sort(comparator);
-            if (sideCards.length > 0) {
-                result.push({
-                    key: "side",
-                    label: translate("pages.deck.groups.side"),
-                    cards: sideCards,
-                    count: sideCards.reduce((sum, c) => sum + c.quantity, 0),
-                    categoryId: null,
-                    zone: "side"
-                });
-            }
+        const sideCards = allCards.filter(c => c.zone === "side").sort(comparator);
+        if (sideCards.length > 0) {
+            result.push({
+                key: "side",
+                label: translate("pages.deck.groups.side"),
+                cards: sideCards,
+                count: sideCards.reduce((sum, c) => sum + c.quantity, 0),
+                categoryId: null,
+                zone: "side",
+                notAllowed: !toValue(allowsSideboard)
+            });
         }
 
         return result;
