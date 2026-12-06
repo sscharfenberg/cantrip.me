@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\Storage;
  *    aborted after its image step.
  *
  * Defaults to dry-run (reports counts, deletes nothing). Pass `--prune`
- * to actually delete. Run periodically (cron monthly is plenty).
+ * to actually delete — on production only: staging shares the image
+ * folders but its dataset lags, so files only prod's newer cards point at
+ * would count as orphans there. Run periodically (cron monthly is plenty).
  */
 class GcImages extends Command
 {
@@ -52,7 +54,7 @@ class GcImages extends Command
         $this->scanner = new ImageOrphanScanner;
     }
 
-    public function handle(): void
+    public function handle(): int
     {
         $start = now();
         $this->info("artisan command 'scryfall:gc-images' started.");
@@ -65,7 +67,12 @@ class GcImages extends Command
         if ($artOnly && $imagesOnly) {
             $this->error('--art-crops-only and --card-images-only are mutually exclusive.');
 
-            return;
+            return self::FAILURE;
+        }
+        if ($prune && ! app()->environment('production')) {
+            $this->error('--prune deletes files on production only: this environment shares the image folders with production, and its dataset lags. Run it without --prune for the report.');
+
+            return self::FAILURE;
         }
 
         $scan = $this->scanner->scan(collectFiles: $prune);
@@ -118,5 +125,7 @@ class GcImages extends Command
 
         $ms = $start->diffInMilliseconds(now());
         $this->info("artisan command 'scryfall:gc-images' finished in ".$this->formatService->formatMs($ms).'.');
+
+        return self::SUCCESS;
     }
 }

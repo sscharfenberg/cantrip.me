@@ -27,6 +27,19 @@
         <testsuite name="Staging">
             <directory>tests/Feature/Services</directory>
         </testsuite>
+        <!--
+            Postgres suite — what only Postgres can show (row locks, NULL
+            ordering, session settings, the shadow-table DDL), against the
+            throwaway Postgres of docker-compose.e2e.yml. Triggered by
+            `composer test:postgres` locally and in CI. tests/Postgres resets
+            that database; tests/TestCase.php refuses to reset any other
+            server. The shadow tests work on throwaway tables and run on
+            staging too.
+        -->
+        <testsuite name="Postgres">
+            <directory>tests/Postgres</directory>
+            <directory>tests/Feature/Services/Shadow</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

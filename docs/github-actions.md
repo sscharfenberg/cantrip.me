@@ -22,6 +22,7 @@ On the next deploy `php artisan config:cache` re-reads `package.json` and the ne
 **Purpose:** quality gate. Runs independent jobs in parallel:
 
 - **PHP tests** — PHPUnit against in-memory SQLite (the `Local` testsuite from `phpunit.xml`).
+- **PHP tests on Postgres** — the `Postgres` testsuite (`composer test:postgres`) against the throwaway Postgres of `docker-compose.e2e.yml`: row locks, NULL ordering, session settings and the shadow-table DDL.
 - **Pint** — `composer pint` for PHP code style.
 - **Frontend build** — ESLint, Stylelint, the translation-key check, `vue-tsc`, and a production Vite build to catch type errors and broken imports before merge.
 - **Frontend tests** — the Vitest suite.
@@ -35,7 +36,7 @@ CI must pass before deploying: the deploy script refuses a commit whose five req
 Two repository rulesets apply to `main` (Settings → Rules → Rulesets):
 
 - **`main`** — `main` cannot be deleted or force-pushed, and every commit must be signed. **No bypass**, for anyone.
-- **`main: required CI checks`** — a change to `main` needs the five CI checks above to pass: `PHP tests`, `Pint`, `Frontend build`, `Frontend tests`, `End-to-end tests`. A pull request's merge button stays blocked until they are green. `Publish test badges` is deliberately not required, since pull requests skip it. Branches do *not* have to be up to date with `main` before merging — requiring that would force a rebase of every open Dependabot PR after each merge.
+- **`main: required CI checks`** — a change to `main` needs the five CI checks above to pass: `PHP tests`, `Pint`, `Frontend build`, `Frontend tests`, `End-to-end tests`. A pull request's merge button stays blocked until they are green. `Publish test badges` is deliberately not required, since pull requests skip it. `PHP tests on Postgres` is not in the list either, so a red run blocks neither a merge nor a deploy. Branches do *not* have to be up to date with `main` before merging — requiring that would force a rebase of every open Dependabot PR after each merge.
 
   **Repository admins may bypass this ruleset.** That keeps direct pushes to `main` possible for small changes and version bumps, and lets an admin merge a red PR — but only by ticking an explicit bypass. Dependabot and contributor PRs are fully gated.
 

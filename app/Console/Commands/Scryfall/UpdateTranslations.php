@@ -4,6 +4,7 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\TranslationsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,6 +28,8 @@ use Illuminate\Support\Facades\Log;
  */
 class UpdateTranslations extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -63,7 +66,7 @@ class UpdateTranslations extends Command
         Log::channel('scryfall')->info("artisan command 'scryfall:translations' started.");
         Log::channel('scryfall')->info('=======================================================');
 
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->translationsService->updateTranslations(shadow: $shadow);
 
         // Console-only row-count echo. The same numbers are logged from

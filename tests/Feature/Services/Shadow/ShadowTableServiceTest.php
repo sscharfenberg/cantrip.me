@@ -22,8 +22,7 @@ use Tests\TestCase;
  * which exercises the registry-driven cleanup against real table names —
  * idempotent and safe even when no shadows exist.
  *
- * Locally: `npm run e2e:db:up`, then
- * `DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5499 DB_DATABASE=cantrip_e2e DB_USERNAME=cantrip_e2e DB_PASSWORD=cantrip_e2e php artisan test --testsuite=Staging --filter=Shadow`.
+ * Locally: `npm run e2e:db:up`, then `composer test:postgres -- --filter=Shadow`.
  */
 class ShadowTableServiceTest extends TestCase
 {

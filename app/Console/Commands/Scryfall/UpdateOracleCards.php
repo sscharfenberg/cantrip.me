@@ -4,12 +4,15 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\OracleCardsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class UpdateOracleCards extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,7 +48,7 @@ class UpdateOracleCards extends Command
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:oracle' started.");
         Log::channel('scryfall')->info('=======================================================');
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->oracleCardsService->updateOracleCards(shadow: $shadow);
         $suffix = $shadow ? '__shadow' : '';
         foreach (['oracle_cards', 'oracle_card_faces', 'legalities'] as $base) {

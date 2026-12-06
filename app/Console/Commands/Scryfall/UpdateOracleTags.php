@@ -4,12 +4,15 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\OracleTagsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class UpdateOracleTags extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,7 +48,7 @@ class UpdateOracleTags extends Command
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:oracle-tags' started.");
         Log::channel('scryfall')->info('=======================================================');
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->oracleTagsService->syncOracleTags(shadow: $shadow);
         $table = $shadow ? 'oracle_cards__shadow' : 'oracle_cards';
         $mld = number_format(DB::table($table)->where('mld', true)->count(), 0, ',', '.');

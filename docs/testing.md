@@ -6,10 +6,11 @@
 |---------------------|-------------------------------------------------------------|---------------------------|------------------------|
 | PHPUnit `Local`     | `tests/Unit` + `tests/Feature` *(excl. `Feature/Services`)* | SQLite in-memory          | `composer test`        |
 | PHPUnit `Staging`   | `tests/Feature/Services` only                                | Postgres (`cantrip_staging`) | `composer test:pgsql`  |
+| PHPUnit `Postgres`  | `tests/Postgres` + `tests/Feature/Services/Shadow`           | the throwaway Postgres (`cantrip_e2e`) | `composer test:postgres` |
 | Vitest              | `resources/{app,build}/**/__tests__/*.spec.ts`               | jsdom, no server          | `npm run test`         |
 | Playwright          | `tests/e2e/**/*.spec.ts`                                     | Chromium + the real app   | `npm run e2e`          |
 
-The two PHPUnit testsuites in `phpunit.xml` are physically separate and split along DB-engine lines. Each composer script targets exactly one suite, so running the wrong command on the wrong host can't ever drop a `RefreshDatabase` test onto a live database.
+The three PHPUnit testsuites in `phpunit.xml` are physically separate and split along DB-engine lines. Each composer script targets exactly one suite, so running the wrong command on the wrong host can't ever drop a `RefreshDatabase` test onto a live database.
 
 ## `composer test`
 
@@ -35,11 +36,23 @@ composer test:pgsql -- --filter=DeckServiceTest       # filtered (note the `--`)
 * `DB_CONNECTION=pgsql` and `DB_DATABASE=cantrip_staging` must point at a real Postgres instance. The composer script injects these as inline shell environment variables before `php artisan test` so they beat `phpunit.xml`'s non-forced `<env>` tags — do not override them on the CLI.
 * The database must contain a full Scryfall import. Run `php artisan scryfall:update` first — the Postgres-only tests assert on bedrock cards (Sol Ring, Lightning Bolt, Atraxa, Yoshimaru, etc.) that only exist after the sync.
 * `phpunit.xml` must exist on the target machine (it is not `.dist`-suffixed, so an upload to staging must not exclude it).
-* If you recently ran `php artisan config:cache`, clear it first with `php artisan config:clear` — the test scripts no longer do this implicitly (it conflicts with forwarding `--filter` through the script chain).
+* If you recently ran `php artisan config:cache`, clear it first with `php artisan config:clear`. The test scripts do not: Composer appends forwarded arguments such as `--filter` to every command of a script, and `config:clear` refuses them.
+
+## `composer test:postgres`
+
+Runs the **`Postgres`** suite against the throwaway Postgres of `docker-compose.e2e.yml` (below): what SQLite cannot show and needs no Scryfall data — row locks, NULL ordering, session settings — plus the shadow-table tests. CI runs it in the "PHP tests on Postgres" job, through the same command.
+
+```bash
+npm run e2e:db:up                                     # once
+composer test:postgres                                # Postgres suite
+composer test:postgres -- --filter=DeckCardQuantityLockTest
+```
+
+The script sets the database variables itself (`127.0.0.1:5499`, `cantrip_e2e`). The tests under `tests/Postgres` extend `PostgresTestCase`, which uses `RefreshDatabase`: the first one migrates the database fresh. The shadow tests do not migrate, so a run filtered to them alone needs a container an unfiltered run has migrated once; `ShadowTableRegistryCoverageTest` fails on an unmigrated one rather than pass with nothing to check. Do not run it while a Playwright run uses the same container — each resets the other's database.
 
 ## The end-to-end database (`docker-compose.e2e.yml`)
 
-**This container is for the end-to-end suite only. It is not a development database, and local development does not use it** — that still happens against staging, as described in `CLAUDE.md` under "Staging as Dev Environment".
+**This container is for the test suites only — Playwright and PHPUnit's `Postgres` suite. It is not a development database, and local development does not use it** — that still happens against staging, as described in `CLAUDE.md` under "Staging as Dev Environment".
 
 ```bash
 npm run e2e:db:up      # start it and wait until it answers
@@ -149,8 +162,9 @@ The two commander decks are the reason a card-search assertion can mean somethin
 
 * If the test reads real Scryfall data and never writes to the DB → put it in `tests/Feature/Services/` and self-skip on `getDriverName() !== 'pgsql'`. It will run via `composer test:pgsql` only.
 * If the test uses `RefreshDatabase` (or any other write-heavy fixture) → put it elsewhere under `tests/Feature/`. It will run via `composer test` only.
+* If it writes and needs Postgres to show anything (a row lock, NULL ordering, a session setting) → put it in `tests/Postgres/` and extend `PostgresTestCase`. It will run via `composer test:postgres` only. A test that needs a second connection to see its fixture cannot use the wrapping transaction: set `$connectionsToTransact = []` and empty the tables in `tearDown()` (`DeckCardQuantityLockTest`) — **only behind `$this->onThrowawayPostgres`**. PHPUnit calls `tearDown()` after a test the guard below skipped, too, so a bare `TRUNCATE` there would run against whatever real server a run without `--testsuite` reached.
 
-On top of the testsuite split, `tests/TestCase.php::setUpTraits()` skips every test that uses `RefreshDatabase`, `DatabaseMigrations` or `DatabaseTruncation` unless the connection is in-memory SQLite — before the trait resets anything. That protects against running raw `php artisan test` (no `--testsuite` flag) on a host with a real connection configured. A skip inside a test's own `setUp()` cannot do that: it runs after `parent::setUp()`, which has already reset the database.
+On top of the testsuite split, `tests/TestCase.php::setUpTraits()` skips every test that uses `RefreshDatabase`, `DatabaseMigrations` or `DatabaseTruncation` unless the connection is in-memory SQLite or the throwaway Postgres — before the trait resets anything. The throwaway Postgres is recognised by what the server answers, not by the configuration: its database must be `cantrip_e2e` and the test must run as a superuser (the image makes `POSTGRES_USER` one; no real application role is), so neither a tunnel nor a stale cached config can pass for it (`tests/Postgres/ResetGuardTest.php`). That protects against running raw `php artisan test` (no `--testsuite` flag) on a host with a real connection configured. A skip inside a test's own `setUp()` cannot do that: it runs after `parent::setUp()`, which has already reset the database.
 
 For the browser suite:
 

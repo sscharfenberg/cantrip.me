@@ -55,6 +55,15 @@
         ],
         "test": "@php artisan test --ansi --testsuite=Local",
         "test:pgsql": "DB_CONNECTION=pgsql DB_DATABASE=cantrip_staging php artisan test --ansi --testsuite=Staging",
+        "test:postgres": [
+            "@putenv DB_CONNECTION=pgsql",
+            "@putenv DB_HOST=127.0.0.1",
+            "@putenv DB_PORT=5499",
+            "@putenv DB_DATABASE=cantrip_e2e",
+            "@putenv DB_USERNAME=cantrip_e2e",
+            "@putenv DB_PASSWORD=cantrip_e2e",
+            "@php artisan test --ansi --testsuite=Postgres"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

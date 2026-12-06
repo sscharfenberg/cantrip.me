@@ -42,6 +42,12 @@ class ScryfallRunStats
     public static int $staleFilesUndeletable = 0;
 
     /**
+     * Set icon and symbol SVGs downloaded — only missing ones are, see
+     * {@see ScryfallService::downloadSvg()}.
+     */
+    public static int $svgDownloaded = 0;
+
+    /**
      * Set icon and symbol SVGs that could not be downloaded. Non-fatal,
      * see {@see ScryfallService::downloadSvg()}.
      */
@@ -84,6 +90,7 @@ class ScryfallRunStats
         self::$artCropsSkipped = 0;
         self::$artCropsFailed = 0;
         self::$staleFilesUndeletable = 0;
+        self::$svgDownloaded = 0;
         self::$svgDownloadsFailed = 0;
         self::$supersededFilesDeleted = 0;
     }

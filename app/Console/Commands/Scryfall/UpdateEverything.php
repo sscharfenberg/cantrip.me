@@ -35,6 +35,16 @@ class UpdateEverything extends Command
     public const ALREADY_RUNNING = 3;
 
     /**
+     * Failed image downloads (card faces, art crops, set icons, symbols) a
+     * run tolerates without an alert: up to this many, or up to
+     * {@see FAILED_DOWNLOAD_SHARE_TOLERATED} of the attempted downloads
+     * when that is more. See {@see alertAboutFailedDownloads()}.
+     */
+    private const FAILED_DOWNLOADS_TOLERATED = 50;
+
+    private const FAILED_DOWNLOAD_SHARE_TOLERATED = 0.01;
+
+    /**
      * The name and signature of the console command.
      *
      * @var string
@@ -468,6 +478,7 @@ class UpdateEverything extends Command
         //    a previous swap), leaving the new cards in the next live
         //    swap pointing at the Scryfall CDN with no local cache.
         $this->runStep('scryfall:images', shadow: true);
+        $this->alertAboutFailedDownloads();
         $waitTime += $this->sleep();
 
         // 5. Resolve image URLs → local paths on default_cards__shadow.
@@ -527,9 +538,12 @@ class UpdateEverything extends Command
         if ($imageOrphans['total']['orphans'] > 0) {
             $this->newLine();
             $this->warn(sprintf(
-                'image GC: found %s orphan file(s) totaling %s. Run `php artisan scryfall:gc-images --prune` to delete.',
+                'image GC: found %s orphan file(s) totaling %s. %s',
                 $this->fmtCount($imageOrphans['total']['orphans']),
                 $this->formatService->formatBytes($imageOrphans['total']['bytes']),
+                app()->isProduction()
+                    ? 'Run `php artisan scryfall:gc-images --prune` to delete.'
+                    : 'This environment shares the image folders with production: delete them there, with `php artisan scryfall:gc-images --prune`.',
             ));
         }
 
@@ -540,6 +554,39 @@ class UpdateEverything extends Command
         $this->info("artisan command 'scryfall:update' finished in ".$this->formatService->formatMs($ms).", including $waitTime seconds idle time.");
 
         $this->buildAndEmitSummary($ms, $waitTime, $capturedFks, $imageOrphans);
+    }
+
+    /**
+     * Alert when more downloads failed than CDN hiccups explain. A failed
+     * download costs a new card its image (the CSP blocks the Scryfall URL
+     * it keeps) until a later run fetches it; an existing card keeps its
+     * older one. Single failures fix themselves the next night and stay in
+     * the summary; many of them point at a broken download path — a full
+     * disk, a permission, a CDN change — that every night would repeat.
+     *
+     * Runs after the images step: by then the sets and symbols steps have
+     * counted their SVGs too. Only downloads that were tried count —
+     * cached files are not attempts.
+     */
+    protected function alertAboutFailedDownloads(): void
+    {
+        $failed = ScryfallRunStats::$cardImagesFailed + ScryfallRunStats::$artCropsFailed + ScryfallRunStats::$svgDownloadsFailed;
+        $attempted = $failed + ScryfallRunStats::$cardImagesDownloaded + ScryfallRunStats::$artCropsDownloaded + ScryfallRunStats::$svgDownloaded;
+        if ($failed <= max(self::FAILED_DOWNLOADS_TOLERATED, $attempted * self::FAILED_DOWNLOAD_SHARE_TOLERATED)) {
+            return;
+        }
+
+        $message = sprintf(
+            '%s of %s attempted downloads failed (card faces %s, art crops %s, set icons and symbols %s); new cards show no image until a later run downloads theirs. Details in the scryfall log.',
+            $this->fmtCount($failed),
+            $this->fmtCount($attempted),
+            $this->fmtCount(ScryfallRunStats::$cardImagesFailed),
+            $this->fmtCount(ScryfallRunStats::$artCropsFailed),
+            $this->fmtCount(ScryfallRunStats::$svgDownloadsFailed),
+        );
+        Log::channel('scryfall')->warning("scryfall:images $message");
+        $this->warn("scryfall:images $message");
+        $this->alert->warn('scryfall:images', $message);
     }
 
     /**
@@ -585,6 +632,7 @@ class UpdateEverything extends Command
         $this->pushSummary('Images downloaded — art crops', 'failed', $this->fmtCount(ScryfallRunStats::$artCropsFailed));
         $this->pushSummary('Superseded after the swap', 'old versions + leftovers deleted', $this->fmtCount(ScryfallRunStats::$supersededFilesDeleted));
         $this->pushSummary('Superseded after the swap', 'left in place (could not delete)', $this->fmtCount(ScryfallRunStats::$staleFilesUndeletable));
+        $this->pushSummary('Set icons + symbols', 'SVGs downloaded', $this->fmtCount(ScryfallRunStats::$svgDownloaded));
         $this->pushSummary('Set icons + symbols', 'SVG downloads failed', $this->fmtCount(ScryfallRunStats::$svgDownloadsFailed));
 
         // Image path resolution.

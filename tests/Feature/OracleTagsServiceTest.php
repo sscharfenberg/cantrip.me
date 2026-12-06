@@ -7,6 +7,7 @@ use App\Services\CardNameNormalizer;
 use App\Services\Scryfall\OracleTagsService;
 use App\Services\Scryfall\ScryfallRunStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -37,6 +38,8 @@ class OracleTagsServiceTest extends TestCase
     private const DELTA = '00000000-0000-0000-0000-00000000000c';
 
     private const CULTIVATE = '00000000-0000-0000-0000-00000000000d';
+
+    private const REWORDED = '00000000-0000-0000-0000-00000000000e';
 
     private const DELTA_TEXT = '{T}, Pay 1 life, Sacrifice Polluted Delta: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.';
 
@@ -110,6 +113,86 @@ class OracleTagsServiceTest extends TestCase
 
         $this->assertSame([self::DELTA => 'typed:UB'], $this->shadowValues('fetch_pattern'));
         $this->assertSame(['fetch_pattern'], array_keys(ScryfallRunStats::$oracleTagColumnsCarriedOver));
+    }
+
+    #[Test]
+    public function a_strict_sync_that_leaves_a_card_unclassified_alerts_and_writes_the_rest(): void
+    {
+        $this->seedLastNight();
+        $this->fakeSearch([
+            'otag:fetchland' => [
+                $this->card(self::DELTA, 'Polluted Delta', self::DELTA_TEXT),
+                $this->card(self::REWORDED, 'Reworded Vista', 'Reworded beyond recognition.'),
+            ],
+        ]);
+
+        (new OracleTagsService)->syncOracleTags(shadow: true);
+
+        $this->assertSame([self::DELTA => 'typed:UB'], $this->shadowValues('fetch_pattern'));
+        $this->assertSame([], ScryfallRunStats::$oracleTagColumnsCarriedOver);
+        Notification::assertSentOnDemand(
+            ScryfallUpdateFailedNotification::class,
+            fn ($notification): bool => $notification->commandName === 'scryfall:oracle-tags'
+                && $notification->exception->getMessage() === 'left 1 card(s) without a value in fetch_pattern, which the parser could not classify: Reworded Vista.',
+        );
+    }
+
+    #[Test]
+    public function a_second_run_of_the_same_service_does_not_repeat_the_first_runs_unclassified_cards(): void
+    {
+        $this->seedLastNight();
+        $service = new OracleTagsService;
+        $this->fakeSearch([
+            'otag:fetchland' => [
+                $this->card(self::DELTA, 'Polluted Delta', self::DELTA_TEXT),
+                $this->card(self::REWORDED, 'Reworded Vista', 'Reworded beyond recognition.'),
+            ],
+        ]);
+        $service->syncOracleTags(shadow: true);
+
+        Notification::fake();
+        Http::swap(new HttpFactory);
+        $this->fakeSearch([]);
+        $service->syncOracleTags(shadow: true);
+
+        Notification::assertNothingSent();
+    }
+
+    #[Test]
+    public function a_sync_that_expects_unclassified_cards_only_logs_them(): void
+    {
+        $this->seedLastNight();
+        $this->fakeSearch([
+            'otag:tutor-land' => [
+                $this->card(self::CULTIVATE, 'Cultivate', self::CULTIVATE_TEXT),
+                $this->card(self::REWORDED, 'Exiling Tutor', 'Search your library for a land card, exile it, then shuffle.'),
+            ],
+        ]);
+
+        (new OracleTagsService)->syncOracleTags(shadow: true);
+
+        $this->assertSame([self::CULTIVATE => 'basic'], $this->shadowValues('land_search_pattern'));
+        Notification::assertNothingSent();
+    }
+
+    #[Test]
+    public function a_standalone_strict_sync_that_leaves_a_card_unclassified_does_not_alert(): void
+    {
+        $this->seedLastNight();
+        $this->fakeSearch([
+            'otag:fetchland' => [
+                $this->card(self::DELTA, 'Polluted Delta', self::DELTA_TEXT),
+                $this->card(self::REWORDED, 'Reworded Vista', 'Reworded beyond recognition.'),
+            ],
+        ]);
+
+        (new OracleTagsService)->syncOracleTags();
+
+        $this->assertSame(
+            [self::DELTA => 'typed:UB'],
+            DB::table('oracle_cards')->whereNotNull('fetch_pattern')->pluck('fetch_pattern', 'id')->all(),
+        );
+        Notification::assertNothingSent();
     }
 
     #[Test]

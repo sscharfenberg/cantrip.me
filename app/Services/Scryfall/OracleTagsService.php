@@ -81,6 +81,14 @@ class OracleTagsService extends ScryfallService
 
     private bool $shadow = false;
 
+    /**
+     * Cards a strict sync (one that does not expect unclassifiable cards)
+     * found but could not classify in this run, by column.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $unclassified = [];
+
     public function __construct()
     {
         $this->syncs = [
@@ -105,36 +113,40 @@ class OracleTagsService extends ScryfallService
     {
         $this->shadow = $shadow;
         $this->oracleCardsTable = $this->tableName('oracle_cards', $shadow);
+        $this->unclassified = [];
         $keptBefore = ScryfallRunStats::$oracleTagColumnsCarriedOver;
         foreach ($this->syncs as $sync) {
             $this->runSync($sync);
         }
 
         $kept = array_diff_key(ScryfallRunStats::$oracleTagColumnsCarriedOver, $keptBefore);
-        if ($shadow && $kept !== []) {
-            $this->alertAboutKeptColumns($kept);
+        if ($shadow && ($kept !== [] || $this->unclassified !== [])) {
+            $this->alert($kept, $this->unclassified);
         }
     }
 
     /**
-     * Alert when a nightly build kept previous values. The run carries on
-     * — the values are valid, only not refreshed — but nobody reads the
-     * summary of a run that succeeded, and a renamed tag would otherwise
-     * go stale for good: every fetchland printed after the rename would
-     * show no mana. A standalone run is watched; its warnings suffice.
+     * Alert when a nightly build kept previous values, or when a strict
+     * sync left cards it found without a value. The run carries on — the
+     * values written are valid — but nobody reads the summary of a run
+     * that succeeded: a renamed tag would go stale for good (every
+     * fetchland printed after the rename would show no mana), and a
+     * reworded fetchland would quietly drop out of the mana sources. A
+     * standalone run is watched; its warnings suffice.
      *
      * @param  array<string, string>  $kept  Column → reason.
+     * @param  array<string, list<string>>  $unclassified  Column → names of the cards left without a value.
      */
-    private function alertAboutKeptColumns(array $kept): void
+    private function alert(array $kept, array $unclassified): void
     {
         $reasons = [];
         foreach ($kept as $column => $reason) {
-            $reasons[] = "$column: $reason";
+            $reasons[] = "kept the previous run's values for $column: $reason";
         }
-        (new ScryfallFailureAlert)->warn(
-            'scryfall:oracle-tags',
-            "kept the previous run's values for ".implode('; ', $reasons).'.'
-        );
+        foreach ($unclassified as $column => $names) {
+            $reasons[] = 'left '.count($names)." card(s) without a value in $column, which the parser could not classify: ".implode(', ', $names);
+        }
+        (new ScryfallFailureAlert)->warn('scryfall:oracle-tags', implode('; ', $reasons).'.');
     }
 
     /**
@@ -181,6 +193,9 @@ class OracleTagsService extends ScryfallService
                 $sync->expectsUnclassified() ? 'info' : 'warning',
                 'deriveValue() returned null for '.count($skipped).' card(s) in '.$sync->query().': '.implode(', ', $skipped)
             );
+            if (! $sync->expectsUnclassified()) {
+                $this->unclassified[$sync->column()] = $skipped;
+            }
         }
     }
 

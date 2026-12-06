@@ -4,11 +4,14 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\ImageDownloadService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class DownloadImages extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -41,7 +44,7 @@ class DownloadImages extends Command
     public function handle(): void
     {
         $start = now();
-        $target = $this->option('target') === 'shadow' ? 'shadow' : 'live';
+        $target = $this->targetsShadow() ? 'shadow' : 'live';
         $this->info("artisan command 'scryfall:images' started (target={$target}).");
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:images' started (target={$target}).");

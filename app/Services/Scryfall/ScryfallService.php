@@ -588,6 +588,7 @@ class ScryfallService
         try {
             $response = $this->http()->get($uri);
             if ($response->successful() && $this->storeAtomically($disk, $fileName, $response->body())) {
+                ScryfallRunStats::$svgDownloaded++;
                 Log::channel('scryfall')->debug("created SVG in storage disk '$disk': $fileName");
 
                 return true;

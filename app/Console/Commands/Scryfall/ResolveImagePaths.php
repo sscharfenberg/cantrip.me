@@ -4,11 +4,14 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\ResolveImagePathsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class ResolveImagePaths extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,7 +48,7 @@ class ResolveImagePaths extends Command
         Log::channel('scryfall')->info("artisan command 'scryfall:resolve-paths' started.");
         Log::channel('scryfall')->info('=======================================================');
 
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->resolveService->useTarget($shadow);
 
         $artCrops = $this->resolveService->resolveArtCropPaths();

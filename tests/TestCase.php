@@ -2,11 +2,13 @@
 
 namespace Tests;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -18,8 +20,14 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * The one Postgres database a test may reset: the throwaway container of
+     * `docker-compose.e2e.yml`, which CI starts too.
+     */
+    private const THROWAWAY_POSTGRES = 'cantrip_e2e';
+
+    /**
      * Refuse to let a database-resetting trait near anything but in-memory
-     * SQLite.
+     * SQLite or the throwaway Postgres.
      *
      * `RefreshDatabase` runs `migrate:fresh` on any connection that is not in
      * memory, which drops every table — the Scryfall dataset and every user's
@@ -36,8 +44,8 @@ abstract class TestCase extends BaseTestCase
             || isset($uses[DatabaseMigrations::class])
             || isset($uses[DatabaseTruncation::class]);
 
-        if ($resets && ! $this->isInMemorySqlite()) {
-            $this->markTestSkipped('Resets the database, so it runs only against in-memory SQLite (`composer test`).');
+        if ($resets && ! $this->isInMemorySqlite() && ! $this->isThrowawayPostgres()) {
+            $this->markTestSkipped('Resets the database, so it runs only against in-memory SQLite (`composer test`) or the throwaway Postgres (`composer test:postgres`).');
         }
 
         return parent::setUpTraits();
@@ -49,5 +57,28 @@ abstract class TestCase extends BaseTestCase
 
         return $connection->getDriverName() === 'sqlite'
             && $connection->getConfig('database') === ':memory:';
+    }
+
+    /**
+     * Whether the server itself says it is the throwaway test database: its
+     * name, and a superuser role — the image makes `POSTGRES_USER` one, a
+     * real server's application role never is. Asked of the server rather
+     * than read from the config, so a tunnel or a cached config answering
+     * on the expected port with another database fails both.
+     */
+    private function isThrowawayPostgres(): bool
+    {
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'pgsql') {
+            return false;
+        }
+
+        try {
+            $server = $connection->selectOne('select current_database() as name, (select rolsuper from pg_roles where rolname = current_user) as superuser');
+        } catch (QueryException|PDOException) {
+            return false;
+        }
+
+        return $server->name === self::THROWAWAY_POSTGRES && $server->superuser === true;
     }
 }

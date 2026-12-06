@@ -4,12 +4,15 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\DefaultCardsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class UpdateDefaultCards extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,7 +48,7 @@ class UpdateDefaultCards extends Command
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:default_cards' started.");
         Log::channel('scryfall')->info('=======================================================');
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->defaultCardsService->updateAllCards(shadow: $shadow);
         $suffix = $shadow ? '__shadow' : '';
         foreach (['default_cards', 'default_card_relations', 'artists'] as $base) {

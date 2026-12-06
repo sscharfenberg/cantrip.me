@@ -4,12 +4,15 @@ namespace App\Console\Commands\Scryfall;
 
 use App\Services\FormatService;
 use App\Services\Scryfall\SymbolsService;
+use App\Traits\ReadsScryfallTarget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class UpdateSymbols extends Command
 {
+    use ReadsScryfallTarget;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,7 +48,7 @@ class UpdateSymbols extends Command
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:symbols' started.");
         Log::channel('scryfall')->info('=======================================================');
-        $shadow = $this->option('target') === 'shadow';
+        $shadow = $this->targetsShadow();
         $this->symbolsService->updateSymbols(shadow: $shadow);
         $table = $shadow ? 'symbols__shadow' : 'symbols';
         $count = number_format(DB::table($table)->count(), 0, ',', '.');

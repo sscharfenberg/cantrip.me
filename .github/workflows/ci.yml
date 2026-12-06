@@ -52,6 +52,40 @@ jobs:
           path: reports/phpunit.xml
           retention-days: 1
 
+  # What only Postgres can show — row locks, NULL ordering, session settings, the shadow-table
+  # DDL — against the same throwaway Postgres the browser suite uses (docker-compose.e2e.yml),
+  # through the same command a developer runs. tests/TestCase.php lets RefreshDatabase reset
+  # that database and no other.
+  php-tests-postgres:
+    name: PHP tests on Postgres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      # The database settings come from `composer test:postgres` itself.
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Start the throwaway Postgres
+        run: docker compose -f docker-compose.e2e.yml up -d --wait
+
+      - name: Run tests
+        run: composer test:postgres
+
   pint:
     name: Pint
     runs-on: ubuntu-24.04

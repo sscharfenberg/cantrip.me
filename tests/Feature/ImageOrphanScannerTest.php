@@ -69,6 +69,7 @@ class ImageOrphanScannerTest extends TestCase
         Storage::disk('art-crops')->put("anb/{$card->id}--111.jpg", 'left behind');
         Storage::disk('art-crops')->put("ana/{$card->id}--222.webp", 'current');
 
+        $this->onProduction();
         $this->artisan('scryfall:gc-images', ['--prune' => true])->assertSuccessful();
 
         Storage::disk('art-crops')->assertMissing("anb/{$card->id}--111.jpg");
@@ -178,6 +179,28 @@ class ImageOrphanScannerTest extends TestCase
         $this->assertSame(["mh3/.{$card->id}--222.webp.part"], $result['art-crops']['files']);
     }
 
+    /**
+     * Staging shares the image folders with production but its dataset
+     * lags, so an image only prod's newer cards point at is an orphan
+     * there: deleting would break production.
+     */
+    #[Test]
+    public function prune_refuses_outside_production_and_deletes_nothing(): void
+    {
+        $this->makeSet('anb');
+        $currentSet = $this->makeSet('ana');
+        $card = $this->makeDefaultCard('Moved Card', $currentSet, ['art_crop' => '/art-crops/ana/CARD--222.webp']);
+        Storage::disk('art-crops')->put("anb/{$card->id}--111.jpg", 'left behind');
+
+        $this->artisan('scryfall:gc-images', ['--prune' => true])
+            ->expectsOutputToContain('production only')
+            ->assertFailed();
+        Storage::disk('art-crops')->assertExists("anb/{$card->id}--111.jpg");
+
+        $this->artisan('scryfall:gc-images')->assertSuccessful();
+        Storage::disk('art-crops')->assertExists("anb/{$card->id}--111.jpg");
+    }
+
     #[Test]
     public function prune_also_deletes_superseded_versions(): void
     {
@@ -186,6 +209,7 @@ class ImageOrphanScannerTest extends TestCase
         Storage::disk('art-crops')->put("mh3/{$card->id}--111.jpg", 'old');
         Storage::disk('art-crops')->put("mh3/{$card->id}--222.webp", 'current');
 
+        $this->onProduction();
         $this->artisan('scryfall:gc-images', ['--prune' => true])->assertSuccessful();
 
         Storage::disk('art-crops')->assertMissing("mh3/{$card->id}--111.jpg");
@@ -237,5 +261,10 @@ class ImageOrphanScannerTest extends TestCase
             'oracle_id' => $oracle->id,
             ...array_map(fn (string $value): string => str_replace('CARD', $id, $value), $imageAttributes),
         ]);
+    }
+
+    private function onProduction(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
     }
 }

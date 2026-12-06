@@ -57,6 +57,8 @@ class ShadowTableRegistryCoverageTest extends TestCase
             $swap
         );
 
+        $this->assertNotSame([], $fks, 'the catalog lists no FK into a swap table: the database is not migrated (on a fresh e2e container, run `composer test:postgres` unfiltered once — its first test migrates)');
+
         $liveChecks = [];
         foreach (ShadowTableRegistry::FK_CHECKS as [$source, $fk, , $mode]) {
             if ($mode === 'live') {

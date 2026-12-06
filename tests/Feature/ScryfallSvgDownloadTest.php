@@ -127,6 +127,7 @@ class ScryfallSvgDownloadTest extends TestCase
 
         $this->assertSame(2, DB::table('symbols__shadow')->count());
         $this->assertSame(1, ScryfallRunStats::$svgDownloadsFailed);
+        $this->assertSame(1, ScryfallRunStats::$svgDownloaded);
         Storage::disk('symbol')->assertMissing('W.svg');
         Storage::disk('symbol')->assertExists('U.svg');
     }
