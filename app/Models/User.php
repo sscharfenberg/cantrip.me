@@ -11,8 +11,10 @@ use App\Notifications\VerifyEmailNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,11 +24,24 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUuids, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, HasUuids, Notifiable, Prunable, TwoFactorAuthenticatable;
 
     const NAME_MIN = 8;
 
+    /** Days an account may wait for its address to be verified before {@see Prunable} deletes it. */
+    const UNVERIFIED_GRACE_DAYS = 30;
+
     const NAME_MAX = 80;
+
+    /**
+     * Characters a name may not contain: control and format characters
+     * (zero-width space, bidi overrides), private-use characters and line or
+     * paragraph separators — anything that prints nothing or makes a name
+     * look like another one. The zero-width (non-)joiners stay allowed:
+     * Persian and Indic scripts and emoji sequences need them. For a
+     * `not_regex` rule.
+     */
+    const NAME_INVISIBLE_CHARACTERS = '/(?![\x{200C}\x{200D}])[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}]/u';
 
     /**
      * The attributes that are mass assignable.
@@ -41,11 +56,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'deck_view_default',
         'deck_sort_default',
         'collection_integration_enabled',
-        'email_verified_at',
         'password',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
-        'two_factor_confirmed_at',
     ];
 
     /**
@@ -56,6 +67,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -67,6 +80,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'first_verified_at' => 'datetime',
             'password' => 'hashed',
             'locale' => Locale::class,
             'currency' => Currency::class,
@@ -74,6 +88,40 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'deck_sort_default' => DeckSort::class,
             'collection_integration_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * Accounts that never verified an address, pruned nightly by
+     * `model:prune`, which names this model alone (`routes/console.php`):
+     * never verified (`first_verified_at` — an account changing its address
+     * is unverified until it confirms the new one, but not this), unchanged
+     * for {@see UNVERIFIED_GRACE_DAYS} days and owning nothing. An
+     * unverified account cannot sign in, so it holds no data; the last two
+     * conditions are the margin.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->whereNull('email_verified_at')
+            ->whereNull('first_verified_at')
+            ->where('updated_at', '<', now()->subDays(self::UNVERIFIED_GRACE_DAYS))
+            ->whereDoesntHave('decks')
+            ->whereDoesntHave('containers')
+            ->whereDoesntHave('cardStacks');
+    }
+
+    /**
+     * Mark the address verified, and remember the first time an address of
+     * this account was ({@see Prunable}).
+     */
+    public function markEmailAsVerified(): bool
+    {
+        return $this->forceFill([
+            'email_verified_at' => $this->freshTimestamp(),
+            'first_verified_at' => $this->first_verified_at ?? $this->freshTimestamp(),
+        ])->save();
     }
 
     /**

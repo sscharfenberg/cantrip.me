@@ -70,7 +70,7 @@ class DeckDestroyTest extends TestCase
 
         $response = $this->actingAs($other)->delete("/decks/{$deck->id}");
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertNotNull(Deck::find($deck->id));
     }
 }

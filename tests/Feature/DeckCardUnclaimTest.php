@@ -222,7 +222,7 @@ class DeckCardUnclaimTest extends TestCase
         [$user, $deck, $deckCard, $stack] = $this->claimedCard();
         $otherDeck = $this->deck($user, 'Other');
 
-        $this->actingAs(User::factory()->create())->deleteJson($this->url($deck, $deckCard))->assertForbidden();
+        $this->actingAs(User::factory()->create())->deleteJson($this->url($deck, $deckCard))->assertNotFound();
         $this->actingAs($user)->deleteJson($this->url($otherDeck, $deckCard))->assertForbidden();
 
         $this->assertTrue($stack->fresh()->isClaimed());

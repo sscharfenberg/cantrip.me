@@ -2,6 +2,7 @@
 
 use App\Console\Commands\Scryfall\UpdateEverything;
 use App\Jobs\CleanupTempUploads;
+use App\Models\User;
 use App\Services\Scryfall\ScryfallFailureAlert;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -43,6 +44,8 @@ Schedule::call(function () {
     $handler = app('session')->driver()->getHandler();
     $handler->gc(config('session.lifetime') * 60);
 })->dailyAt('03:00')->name('session-gc');
+
+Schedule::command('model:prune', ['--model' => [User::class]])->dailyAt('03:15');
 
 // Nightly Scryfall sync. This replaces a line in /etc/cron.d/cantrip that
 // wrapped the command in `flock -n /tmp/...` and threw its output away with

@@ -30,6 +30,13 @@ return [
         'line3' => 'Wenn du diese Anfrage nicht gestellt hast, ist keine weitere Aktion erforderlich.',
     ],
 
+    'email_changed' => [
+        'subject' => 'Deine E-Mail-Adresse wurde geändert',
+        'line1' => 'Die E-Mail-Adresse deines Kontos „:name“ bei cantrip.me wurde gerade auf :email geändert.',
+        'line2' => 'Wenn du das warst, ist keine weitere Aktion erforderlich.',
+        'line3' => 'Wenn nicht, hat jemand anderes Zugriff auf dein Konto — bitte wende dich umgehend an :contact.',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall-Update fehlgeschlagen: :command',
         'intro' => 'Ein Scryfall-Update-Schritt ist auf :site (Server :host) fehlgeschlagen.',

@@ -99,7 +99,7 @@ class CardStackAmountAndUnclaimMoveTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->patchJson("/api/collection/cardstack/{$stack->id}/amount", ['delta' => 1])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertSame(2, $stack->fresh()->amount);
     }

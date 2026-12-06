@@ -147,7 +147,7 @@ class CardStackUnclaimControllerTest extends TestCase
         $response = $this->actingAs($other)
             ->delete("/collection/cardstack/{$stack->id}/claims");
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         // The pivot row survives the rejected request.
         $this->assertDatabaseHas('deck_card_card_stack', [
             'card_stack_id' => $stack->id,

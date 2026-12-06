@@ -143,7 +143,7 @@ class DeckBulkClaimControllerTest extends TestCase
 
         $response = $this->actingAs($other)->get("/decks/{$deck->id}/bulk-claim");
 
-        $response->assertForbidden();
+        $response->assertNotFound();
     }
 
     #[Test]
@@ -403,7 +403,7 @@ class DeckBulkClaimControllerTest extends TestCase
             ['state' => 'built'],
         );
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertSame('planned', $deck->fresh()->state->value);
     }
 

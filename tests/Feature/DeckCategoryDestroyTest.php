@@ -131,7 +131,7 @@ class DeckCategoryDestroyTest extends TestCase
         $response = $this->actingAs($other)
             ->deleteJson("/api/decks/{$deck->id}/categories/{$category->id}");
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertDatabaseHas('deck_categories', ['id' => $category->id]);
     }
 

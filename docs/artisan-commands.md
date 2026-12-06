@@ -250,4 +250,5 @@ Laravel determines internally which scheduled tasks are due. Scheduled tasks are
 | `CleanupTempUploads` job | daily at 00:00 | all |
 | `db:backup` command | daily at 00:15 | production only |
 | `session-gc` (expired session rows) | daily at 03:00 | all |
+| `model:prune` for `User` (accounts unverified for 30 days that own nothing) | daily at 03:15 | all |
 | `scryfall:update` command | daily at 04:00 | production only |

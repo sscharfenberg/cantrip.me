@@ -99,7 +99,7 @@ class DeckCategoryUpdateTest extends TestCase
         $response = $this->actingAs($other)
             ->patchJson("/api/decks/{$deck->id}/categories/{$category->id}", ['name' => 'Hijacked']);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertSame('Ramp', $category->fresh()->name);
     }
 

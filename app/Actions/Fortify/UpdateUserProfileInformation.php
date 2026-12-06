@@ -3,11 +3,14 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Notifications\EmailChangedNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
 use Laravel\Fortify\Features;
+use Throwable;
 
 class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 {
@@ -19,13 +22,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      * current password: the address is where password resets go, so whoever
      * holds a session must not be able to redirect them. When the email
      * address changes on a verified user, verification is revoked and a new
-     * verification notification is dispatched.
+     * verification notification is dispatched. Any change of address tells
+     * the old one ({@see EmailChangedNotification}). An address compares
+     * ignoring case (`users.email` is citext): correcting its capitals is no
+     * change. A name is held to the visible-characters rule only when it
+     * changes, so an older name never blocks an address change.
      *
      * @param  array<string, string>  $input
      */
     public function update(User $user, array $input): void
     {
-        $emailChanges = ($input['email'] ?? null) !== $user->email;
+        $emailChanges = mb_strtolower((string) ($input['email'] ?? '')) !== mb_strtolower($user->email);
+        $nameChanges = ($input['name'] ?? null) !== $user->name;
 
         Validator::make($input, [
             'name' => [
@@ -33,6 +41,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'string',
                 'min:'.User::NAME_MIN,
                 'max:'.User::NAME_MAX,
+                ...($nameChanges ? ['not_regex:'.User::NAME_INVISIBLE_CHARACTERS] : []),
                 Rule::unique('users')->ignore($user->id),
             ],
             'email' => [
@@ -50,7 +59,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             ],
         ])->validate();
 
-        if ($input['email'] !== $user->email &&
+        $oldEmail = $user->email;
+
+        if ($emailChanges &&
             $user instanceof MustVerifyEmail &&
             Features::enabled(Features::emailVerification())) {
             $this->updateVerifiedUser($user, $input);
@@ -59,6 +70,25 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'name' => $input['name'],
                 'email' => $input['email'],
             ])->save();
+        }
+
+        if ($emailChanges) {
+            $this->tellOldAddress($user, $oldEmail);
+        }
+    }
+
+    /**
+     * Mail the old address about the change. The change is saved by now, so
+     * a mail server that is down must not turn it into an error page: the
+     * failure is reported and the request goes on.
+     */
+    private function tellOldAddress(User $user, string $oldEmail): void
+    {
+        try {
+            Notification::route('mail', $oldEmail)
+                ->notify((new EmailChangedNotification($user->name, $user->email))->locale($user->preferredLocale()));
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 

@@ -152,7 +152,7 @@ class DeckCollectionModeControllerTest extends TestCase
 
         $response = $this->actingAs($other)->patch("/decks/{$deck->id}/collection-mode", ['mode' => 'C']);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertSame('A', $deck->fresh()->collection_mode);
     }
 

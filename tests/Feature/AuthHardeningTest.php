@@ -3,13 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\EmailChangedNotification;
 use App\Notifications\ForgotUsernameNotification;
 use App\Rules\PasswordEntropy;
 use App\Services\UserSessions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -110,6 +115,50 @@ class AuthHardeningTest extends TestCase
         $this->assertNotSame('someone-else@example.com', $user->fresh()->email);
     }
 
+    /**
+     * The address rule resolves the domain's MX records for real, so the
+     * successful changes below use a domain that accepts mail (example.com
+     * publishes a null MX); nothing is sent, notifications are faked.
+     */
+    #[Test]
+    public function the_old_address_is_told_of_a_new_one_masked(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'old.address@example.com']);
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', [
+                'name' => $user->name,
+                'email' => 'sven.new@gmail.com',
+                'current_password' => 'password',
+            ])
+            ->assertSessionHasNoErrors();
+
+        Notification::assertSentOnDemand(
+            EmailChangedNotification::class,
+            function (EmailChangedNotification $notification, array $channels, object $notifiable): bool {
+                $html = (string) $notification->toMail($notifiable)->render();
+
+                return $notifiable->routes['mail'] === 'old.address@example.com'
+                    && str_contains($html, 's***@gmail.com')
+                    && ! str_contains($html, 'sven.new');
+            },
+        );
+    }
+
+    #[Test]
+    public function a_name_change_tells_no_one(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'unchanged@gmail.com']);
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', ['name' => 'a-new-user-name', 'email' => $user->email])
+            ->assertSessionHasNoErrors();
+
+        Notification::assertNothingSent();
+    }
+
     #[Test]
     public function changing_only_the_name_needs_no_password(): void
     {
@@ -199,5 +248,135 @@ class AuthHardeningTest extends TestCase
 
         $this->assertStringNotContainsString('href="https://evil.example"', $html);
         $this->assertStringContainsString('Verify your account', $html);
+    }
+
+    #[Test]
+    public function the_two_factor_secrets_never_serialise_and_nothing_security_relevant_is_mass_assignable(): void
+    {
+        $user = User::factory()->create([
+            'two_factor_secret' => encrypt('SECRET'),
+            'two_factor_recovery_codes' => encrypt('["code"]'),
+        ]);
+
+        $this->assertArrayNotHasKey('two_factor_secret', $user->toArray());
+        $this->assertArrayNotHasKey('two_factor_recovery_codes', $user->toArray());
+
+        $user->fill([
+            'email_verified_at' => null,
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => now(),
+        ]);
+        $this->assertFalse($user->isDirty());
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function invisibleNames(): array
+    {
+        return [
+            'zero-width space' => ["sven\u{200B}scharf"],
+            'right-to-left override' => ["\u{202E}nevs-scharf"],
+            'control character' => ["sven\tscharfenberg"],
+            'line separator' => ["sven\u{2028}scharfenberg"],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invisibleNames')]
+    public function a_name_with_invisible_characters_is_refused_on_register_and_on_update(string $name): void
+    {
+        $this->post('/register', [
+            'name' => $name,
+            'email' => 'a@example.com',
+            'password' => self::STRONG_PASSWORD,
+            'password_confirmation' => self::STRONG_PASSWORD,
+            'locale' => 'de',
+        ])->assertSessionHasErrors(['name' => __('validation.custom.name.not_regex')]);
+
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->put('/user/profile-information', ['name' => $name, 'email' => $user->email])
+            ->assertSessionHasErrors(['name' => __('validation.custom.name.not_regex')]);
+    }
+
+    #[Test]
+    public function a_name_in_any_script_with_spaces_and_punctuation_passes(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', ['name' => 'Jürgen Müller-Łódź 魔法 (ok)', 'email' => $user->email])
+            ->assertSessionDoesntHaveErrors('name');
+    }
+
+    #[Test]
+    public function correcting_the_capitals_of_the_address_is_no_change(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'Capitals@gmail.com']);
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', ['name' => $user->name, 'email' => 'capitals@gmail.com'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('capitals@gmail.com', $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        Notification::assertNothingSent();
+    }
+
+    #[Test]
+    public function an_older_name_with_invisible_characters_does_not_block_an_address_change(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['name' => "older\u{200B}name", 'email' => 'older@gmail.com']);
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', [
+                'name' => $user->name,
+                'email' => 'newer@gmail.com',
+                'current_password' => 'password',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('newer@gmail.com', $user->fresh()->email);
+    }
+
+    #[Test]
+    public function joiners_that_scripts_and_emoji_need_are_allowed_in_a_name(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', ['name' => "\u{0645}\u{06CC}\u{200C}\u{062E}\u{0648}\u{0627}\u{0647}\u{0645} \u{1F469}\u{200D}\u{1F4BB}", 'email' => $user->email])
+            ->assertSessionDoesntHaveErrors('name');
+    }
+
+    #[Test]
+    public function a_failed_notice_is_reported_and_the_change_still_answers(): void
+    {
+        Exceptions::fake();
+        Notification::extend('mail', fn () => new class
+        {
+            public function send(object $notifiable, object $notification): void
+            {
+                if ($notification instanceof EmailChangedNotification) {
+                    throw new RuntimeException('mail server down');
+                }
+            }
+        });
+        $user = User::factory()->create(['email' => 'before@gmail.com']);
+
+        $this->actingAs($user)
+            ->put('/user/profile-information', [
+                'name' => $user->name,
+                'email' => 'after@gmail.com',
+                'current_password' => 'password',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('after@gmail.com', $user->fresh()->email);
+        Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'mail server down');
     }
 }

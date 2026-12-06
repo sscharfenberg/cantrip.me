@@ -19,6 +19,7 @@ return [
             'required_if' => 'Bitte gib den Benutzernamen an.',
             'unique' => 'Dieser Benutzername ist bereits vergeben.',
             'min' => 'Der Benutzername muss mindestens :min Zeichen enthalten.',
+            'not_regex' => 'Der Benutzername darf keine unsichtbaren oder Steuerzeichen enthalten.',
         ],
         'email' => [
             'required' => 'Bitte gib die E-Mail-Adresse an.',

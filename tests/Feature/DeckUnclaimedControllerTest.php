@@ -164,7 +164,7 @@ class DeckUnclaimedControllerTest extends TestCase
         $other = User::factory()->create();
         $deck = $this->makeDeck($owner, 'C');
 
-        $this->actingAs($other)->get("/decks/{$deck->id}/unclaimed")->assertForbidden();
+        $this->actingAs($other)->get("/decks/{$deck->id}/unclaimed")->assertNotFound();
     }
 
     #[Test]
@@ -309,7 +309,7 @@ class DeckUnclaimedControllerTest extends TestCase
 
         $this->actingAs($other)
             ->post("/decks/{$deck->id}/unclaimed/buy", ['bought' => [$deckCard->id]])
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     // ── GET /decks/{deck}/unclaimed/export ──────────────────────────────────
@@ -340,6 +340,6 @@ class DeckUnclaimedControllerTest extends TestCase
         $other = User::factory()->create();
         $deck = $this->makeDeck($owner, 'C');
 
-        $this->actingAs($other)->get("/decks/{$deck->id}/unclaimed/export")->assertForbidden();
+        $this->actingAs($other)->get("/decks/{$deck->id}/unclaimed/export")->assertNotFound();
     }
 }

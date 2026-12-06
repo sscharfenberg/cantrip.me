@@ -19,6 +19,7 @@ return [
             'required_if' => 'Please enter the username.',
             'unique' => 'The username has already been taken',
             'min' => 'The username must have at least :min characters.',
+            'not_regex' => 'The username may not contain invisible or control characters.',
         ],
         'email' => [
             'required' => 'Please enter the email address.',

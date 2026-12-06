@@ -108,7 +108,7 @@ class DeckRulebreakerColorTest extends TestCase
 
         $this->actingAs($intruder)
             ->patch(route('decks.rulebreaker-color.set', $deck), ['color' => 'R'])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertNull($deck->fresh()->rulebreaker_color);
     }

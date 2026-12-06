@@ -30,6 +30,13 @@ return [
         'line3' => 'If you did not request this, no further action is required.',
     ],
 
+    'email_changed' => [
+        'subject' => 'Your email address was changed',
+        'line1' => 'The email address of your cantrip.me account ":name" was just changed to :email.',
+        'line2' => 'If this was you, no further action is required.',
+        'line3' => 'If it was not, someone else has access to your account — please contact :contact right away.',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall update failed: :command',
         'intro' => 'A scryfall update step failed on :site (server :host).',

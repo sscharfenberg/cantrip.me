@@ -448,8 +448,8 @@ class DeckCardCopiesTest extends TestCase
         $otherDeck = $this->deck($user);
         $payload = ['count' => 1, 'finish' => 'foil', 'language' => 'en', 'proxy' => false];
 
-        $this->actingAs($this->user())->getJson($this->url($deck, $card))->assertForbidden();
-        $this->actingAs($this->user())->patchJson($this->url($deck, $card), $payload)->assertForbidden();
+        $this->actingAs($this->user())->getJson($this->url($deck, $card))->assertNotFound();
+        $this->actingAs($this->user())->patchJson($this->url($deck, $card), $payload)->assertNotFound();
         $this->actingAs($user)->getJson($this->url($otherDeck, $card))->assertForbidden();
         $this->actingAs($user)->patchJson($this->url($otherDeck, $card), $payload)->assertForbidden();
 

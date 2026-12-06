@@ -31,6 +31,7 @@ class CreateNewUser implements CreatesNewUsers
                     'required',
                     'string',
                     'max:'.User::NAME_MAX,
+                    'not_regex:'.User::NAME_INVISIBLE_CHARACTERS,
                     'min:'.User::NAME_MIN,
                     'unique:users',
                 ],
