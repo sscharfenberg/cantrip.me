@@ -49,6 +49,10 @@ describe("harness: jsdom environment", () => {
         expect(() => document.createElement("div").scrollIntoView()).not.toThrow();
     });
 
+    it("provides document.elementFromPoint, which vue-input-otp calls from a timer", () => {
+        expect(document.elementFromPoint(0, 0)).toBeNull();
+    });
+
     it("provides window.matchMedia, which components read for reduced motion", () => {
         expect(window.matchMedia("(prefers-reduced-motion: reduce)")).toHaveProperty("matches");
     });

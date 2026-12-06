@@ -89,6 +89,15 @@ if (hasDom && !Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = function scrollIntoView(): void {};
 }
 
+if (hasDom && !Document.prototype.elementFromPoint) {
+    // No layout, so no element sits at any point. vue-input-otp asks from a
+    // timer once its input is attached to the document (password-manager
+    // badge detection), which would otherwise throw after the test is over.
+    Document.prototype.elementFromPoint = function elementFromPoint(): Element | null {
+        return null;
+    };
+}
+
 /**
  * jsdom never runs CSS, but it does dispatch whatever a test constructs — which
  * is how a component that sequences behaviour on an animation finishing gets
