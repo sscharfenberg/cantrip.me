@@ -407,8 +407,8 @@ class DeckCardController extends Controller
      * and an optional `zone`, which moves the whole row between main deck
      * and sideboard. A row that lands where a row of the same card,
      * printing and plan already sits merges into it, as "Move to
-     * sideboard" merges ({@see moveZone}): the older row survives with the
-     * quantities summed and every claim of the merged row.
+     * sideboard" merges ({@see moveZone}): the oldest row already there
+     * survives with the quantities summed and every claim of the dragged row.
      */
     public function updateCategory(UpdateDeckCardCategoryRequest $request, Deck $deck, DeckCard $deckCard): RedirectResponse
     {

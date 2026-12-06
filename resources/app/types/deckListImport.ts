@@ -87,8 +87,10 @@ export interface DeckListCommandZone {
 export interface DeckListParseResult {
     sections: DeckListSection[];
     lines: DeckListLine[];
-    /** Maybeboard lines skipped by the parser. */
+    /** Maybeboard copies skipped by the parser. */
     dropped: number;
+    /** Token copies skipped by the parser. */
+    tokens: number;
     command_zone: DeckListCommandZone;
     rules: FormatCapabilities & { allowsCompanion: boolean };
     /** Whether the collection master switch is on (availability shown). */

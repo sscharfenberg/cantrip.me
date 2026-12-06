@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Finish;
 use App\Enums\ImportSource;
 use App\Models\CardStack;
+use App\Models\Container;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\Set;
@@ -108,6 +109,43 @@ class CollectionCsvRoundTripTest extends TestCase
     }
 
     #[Test]
+    public function a_picked_container_takes_every_row_whatever_the_file_names(): void
+    {
+        $user = User::factory()->create();
+        $printing = $this->printing(7);
+        [$named, $picked] = [$this->container($user, 'Named'), $this->container($user, 'Picked')];
+        $strangers = $this->container(User::factory()->create(), 'Theirs');
+
+        $this->import($user, ImportSource::Cantrip, [
+            self::CANTRIP_HEADER,
+            "{$printing->id},1,Forest,tst,,en,nonfoil,1,{$named->id},false",
+            "{$printing->id},1,Forest,tst,,en,foil,1,{$strangers->id},false",
+            "{$printing->id},1,Forest,tst,,en,etched,1,,false",
+        ], $picked->id);
+
+        $this->assertSame([$picked->id], CardStack::query()->distinct()->pluck('container_id')->all());
+    }
+
+    #[Test]
+    public function without_a_pick_each_row_returns_to_its_own_container_of_the_users(): void
+    {
+        $user = User::factory()->create();
+        $printing = $this->printing(7);
+        $named = $this->container($user, 'Named');
+        $strangers = $this->container(User::factory()->create(), 'Theirs');
+
+        $this->import($user, ImportSource::Cantrip, [
+            self::CANTRIP_HEADER,
+            "{$printing->id},1,Forest,tst,,en,nonfoil,1,{$named->id},false",
+            "{$printing->id},1,Forest,tst,,en,foil,1,{$strangers->id},false",
+            "{$printing->id},1,Forest,tst,,en,etched,1,,false",
+        ]);
+
+        $containers = CardStack::query()->get()->mapWithKeys(fn (CardStack $stack): array => [$stack->finish->name => $stack->container_id]);
+        $this->assertEquals(['Nonfoil' => $named->id, 'Foil' => null, 'Etched' => null], $containers->all());
+    }
+
+    #[Test]
     public function an_amount_no_stack_can_hold_is_skipped(): void
     {
         $user = User::factory()->create();
@@ -150,13 +188,18 @@ class CollectionCsvRoundTripTest extends TestCase
      * @param  list<string>  $lines
      * @return array{imported: int, merged: int, skipped: int, skipped_rows: array<int, array{row: int, name: string, reason: string}>}
      */
-    private function import(User $user, ImportSource $source, array $lines): array
+    private function import(User $user, ImportSource $source, array $lines, ?string $containerId = null): array
     {
         Storage::fake('tmp');
         $filename = Str::uuid().'.csv';
         Storage::disk('tmp')->put($filename, implode("\n", $lines)."\n");
 
-        return CsvImportService::import($user, $filename, $source, null);
+        return CsvImportService::import($user, $filename, $source, $containerId);
+    }
+
+    private function container(User $user, string $name): Container
+    {
+        return Container::create(['user_id' => $user->id, 'name' => $name, 'type' => 'binder', 'sort_order' => 1]);
     }
 
     private function stack(User $user, DefaultCard $printing, int $amount = 1, bool $proxy = false): CardStack

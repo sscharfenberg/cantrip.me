@@ -816,8 +816,8 @@
             },
             "explanations": {
                 "cantrip": {
-                    "line1": "When importing from our own import format, we will match the container according to the container id column - the 'Import to' dropdown is ignored.",
-                    "line2": "If you want to import all cards to a specific container - regardless of origin - empty the 'container id' column in the CSV file."
+                    "line1": "A container picked under 'Import to' takes every card from the file.",
+                    "line2": "Without one, each card returns to the container named in its 'container id' column, as when restoring a backup; a card without one of your containers there is imported unsorted."
                 },
                 "archidekt": {
                     "line1": "Archidekt allows you to choose the columns that you want to have exported.",
@@ -863,7 +863,7 @@
                     "line1": "Use the file produced by \"Download CSV\". A new deck will be created with the format you pick below; commanders, companion and all cards come from the file."
                 },
                 "archidekt": {
-                    "line1": "Please enable the columns Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID. Check \"Include Header line as first line\". A new deck will be created with the format you pick below; rows tagged \"Commander\" land in the command zone, and standard type categories (Creature, Artifact, …) drop into the deck's built-in groups instead of becoming custom ones."
+                    "line1": "Please enable the columns Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID. Check \"Include Header line as first line\". A new deck will be created with the format you pick below; rows tagged \"Commander\" land in the command zone (in a format without one, in the main deck), and standard type categories (Creature, Artifact, …) drop into the deck's built-in groups instead of becoming custom ones."
                 }
             },
             "results": {
@@ -880,7 +880,14 @@
                 "reasons": {
                     "card_not_found": "Card not found in database",
                     "missing_identifiers": "No Scryfall ID and no set + collector number to fall back on",
-                    "unmappable": "Row could not be parsed"
+                    "unmappable": "Row could not be parsed",
+                    "slot_taken": "Another card already holds its place in the command zone or as companion"
+                },
+                "moved": "{count} card(s) imported to the main deck instead",
+                "moved_reasons": {
+                    "no_command_zone": "The deck's format has no command zone",
+                    "no_signature_spell": "The deck's format has no signature spells",
+                    "no_companion": "The deck's format allows no companion"
                 },
                 "import_another": "Import another file",
                 "go_to_deck": "Open deck"
@@ -905,6 +912,7 @@
                 "back": "Edit deck list",
                 "summary": "Main deck: {main} cards, sideboard: {side} cards.",
                 "dropped": "{count} maybeboard card was skipped. | {count} maybeboard cards were skipped.",
+                "tokens": "{count} token was skipped. | {count} tokens were skipped.",
                 "printing_hint": "Where the list names no printing, a printing from your collection is used, otherwise the newest one - you can switch printings on the deck page.",
                 "untitled_section": "Cards",
                 "zone_guessed": "Recognised as sideboard by a blank line - correct?",

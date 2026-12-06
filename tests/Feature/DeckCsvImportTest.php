@@ -23,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -320,7 +321,7 @@ class DeckCsvImportTest extends TestCase
     public function archidekt_routes_commander_category_to_command_zone(): void
     {
         $owner = $this->makeUser();
-        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private, CardFormat::Commander);
         $atraxa = $this->makeOracleCard('Atraxa, Praetors\' Voice');
         $atraxaPrint = $this->makeDefaultCard($atraxa, 'cmr', '347');
 
@@ -374,7 +375,7 @@ class DeckCsvImportTest extends TestCase
     public function cantrip_format_round_trips_commander_companion_and_card_rows(): void
     {
         $owner = $this->makeUser();
-        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private, CardFormat::Commander);
         $atraxa = $this->makeOracleCard('Atraxa, Praetors\' Voice');
         $atraxaPrint = $this->makeDefaultCard($atraxa, 'cmr', '347');
         $lurrus = $this->makeOracleCard('Lurrus of the Dream-Den');
@@ -604,7 +605,7 @@ class DeckCsvImportTest extends TestCase
     public function cantrip_format_claims_stacks_for_the_command_zone_and_the_companion_too(): void
     {
         $owner = $this->makeUser();
-        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private, CardFormat::Commander);
         $atraxa = $this->makeOracleCard('Atraxa, Praetors\' Voice');
         $atraxaPrint = $this->makeDefaultCard($atraxa, 'cmr', '347');
         $lurrus = $this->makeOracleCard('Lurrus of the Dream-Den');
@@ -649,11 +650,74 @@ class DeckCsvImportTest extends TestCase
         $this->assertSame([$ringStack->id], $this->claimedStackIds($rows[$ring->id]));
     }
 
+    /**
+     * @return array<string, array{0: CardFormat, 1: list<string>, 2: array<string, string>}>
+     */
+    public static function rolesTheFormatLacks(): array
+    {
+        return [
+            'Legacy: no command zone, no signature spell' => [
+                CardFormat::Legacy,
+                ['commander', 'partner', 'signature_spell', 'companion'],
+                ['commander' => 'no_command_zone', 'partner' => 'no_command_zone', 'signature_spell' => 'no_signature_spell'],
+            ],
+            'Commander: no signature spell' => [
+                CardFormat::Commander,
+                ['commander', 'signature_spell', 'partner_signature_spell', 'companion'],
+                ['signature_spell' => 'no_signature_spell', 'partner_signature_spell' => 'no_signature_spell'],
+            ],
+            'Oathbreaker: no companion' => [
+                CardFormat::Oathbreaker,
+                ['commander', 'signature_spell', 'companion'],
+                ['companion' => 'no_companion'],
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $roles  One row per role, in file order.
+     * @param  array<string, string>  $moved  Role → why the format has no place for it.
+     */
+    #[Test]
+    #[DataProvider('rolesTheFormatLacks')]
+    public function a_role_the_format_lacks_imports_as_a_main_deck_card_and_is_listed(CardFormat $format, array $roles, array $moved): void
+    {
+        $deck = $this->makeDeck($this->makeUser(), ContainerVisibility::Private, $format);
+        $csv = "Role,Scryfall ID,Name,Edition,Collector Number,Count,Zone,Category,Is Partner\n";
+        $prints = [];
+        foreach ($roles as $index => $role) {
+            $prints[$role] = $this->makeDefaultCard($this->makeOracleCard("Card {$role}"), 'cmr', (string) ($index + 1));
+            // A sideboard zone on a command-zone row still lands the moved card in the main deck.
+            $csv .= "{$role},{$prints[$role]->id},Card {$role},CMR,".($index + 1).",1,side,,\n";
+        }
+
+        $results = DeckCsvImportService::import($deck, $this->stashCsv($csv), DeckImportSource::Cantrip);
+
+        $expectedRows = [];
+        foreach ($roles as $index => $role) {
+            if (isset($moved[$role])) {
+                $expectedRows[] = ['row' => $index + 2, 'name' => "Card {$role}", 'reason' => $moved[$role]];
+            }
+        }
+        $this->assertSame($expectedRows, $results['moved_rows']);
+        $this->assertSame(count($moved), $results['imported']);
+        $cards = DeckCard::query()->where('deck_id', $deck->id)->get()->keyBy('default_card_id');
+        foreach ($roles as $role) {
+            $card = $cards[$prints[$role]->id];
+            if (isset($moved[$role])) {
+                $this->assertNull($card->role, $role);
+                $this->assertSame(DeckZone::Main, $card->zone, $role);
+            } else {
+                $this->assertSame($role, $card->role?->value, $role);
+            }
+        }
+    }
+
     #[Test]
     public function a_second_commander_row_becomes_the_partner_and_a_third_is_left_out(): void
     {
         $owner = $this->makeUser();
-        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private, CardFormat::Commander);
         $prints = [];
         foreach (['Kraum, Ludevic\'s Opus', 'Tymna the Weaver', 'Thrasios, Triton Hero'] as $index => $name) {
             $prints[] = $this->makeDefaultCard($this->makeOracleCard($name), 'c16', (string) ($index + 1));
@@ -670,13 +734,40 @@ class DeckCsvImportTest extends TestCase
         $this->assertSame(DeckCardRole::Commander, $roles[$prints[0]->id]);
         $this->assertSame(DeckCardRole::Partner, $roles[$prints[1]->id]);
         $this->assertArrayNotHasKey($prints[2]->id, $roles->all());
+        $this->assertSame(1, $results['skipped']);
+        $this->assertSame([['row' => 4, 'name' => 'Card 2', 'reason' => 'slot_taken']], $results['skipped_rows']);
+    }
+
+    #[Test]
+    public function a_second_companion_and_a_partners_spell_without_a_partner_are_reported_as_left_out(): void
+    {
+        $oathbreaker = $this->makeDeck($this->makeUser(), ContainerVisibility::Private, CardFormat::Oathbreaker);
+        $commander = $this->makeDeck($this->makeUser(), ContainerVisibility::Private, CardFormat::Commander);
+        $prints = [];
+        foreach (['Walker', 'Spell', 'Partner Spell', 'Lurrus', 'Jegantha'] as $index => $name) {
+            $prints[$name] = $this->makeDefaultCard($this->makeOracleCard($name), 'cmr', (string) ($index + 1));
+        }
+        $header = "Role,Scryfall ID,Name,Edition,Collector Number,Count,Zone,Category,Is Partner\n";
+
+        $spells = DeckCsvImportService::import($oathbreaker, $this->stashCsv($header
+            ."commander,{$prints['Walker']->id},Walker,CMR,1,1,,,\n"
+            ."signature_spell,{$prints['Spell']->id},Spell,CMR,2,1,,,\n"
+            ."partner_signature_spell,{$prints['Partner Spell']->id},Partner Spell,CMR,3,1,,,\n"), DeckImportSource::Cantrip);
+        $companions = DeckCsvImportService::import($commander, $this->stashCsv($header
+            ."companion,{$prints['Lurrus']->id},Lurrus,CMR,4,1,,,\n"
+            ."companion,{$prints['Jegantha']->id},Jegantha,CMR,5,1,,,\n"), DeckImportSource::Cantrip);
+
+        $this->assertSame([['row' => 4, 'name' => 'Partner Spell', 'reason' => 'slot_taken']], $spells['skipped_rows']);
+        $this->assertSame([['row' => 3, 'name' => 'Jegantha', 'reason' => 'slot_taken']], $companions['skipped_rows']);
+        $this->assertSame(1, $companions['skipped']);
+        $this->assertSame([], $companions['moved_rows']);
     }
 
     #[Test]
     public function a_commander_row_on_a_deck_with_a_commander_becomes_its_partner(): void
     {
         $owner = $this->makeUser();
-        $deck = $this->makeDeck($owner, ContainerVisibility::Private);
+        $deck = $this->makeDeck($owner, ContainerVisibility::Private, CardFormat::Commander);
         $kraum = $this->makeDefaultCard($this->makeOracleCard('Kraum, Ludevic\'s Opus'), 'c16', '1');
         DeckCard::create([
             'deck_id' => $deck->id,
@@ -898,12 +989,12 @@ class DeckCsvImportTest extends TestCase
         return User::factory()->create();
     }
 
-    private function makeDeck(User $user, ContainerVisibility $visibility): Deck
+    private function makeDeck(User $user, ContainerVisibility $visibility, CardFormat $format = CardFormat::Legacy): Deck
     {
         return Deck::create([
             'user_id' => $user->id,
             'name' => 'Test Deck',
-            'format' => CardFormat::Legacy->value,
+            'format' => $format->value,
             'visibility' => $visibility->value,
         ]);
     }

@@ -30,6 +30,8 @@ const props = defineProps<{
         companion: number;
         skipped: number;
         skipped_rows: Array<{ row: number; name: string; reason: string }>;
+        /** Rows whose role the deck's format has no slot for, imported as main-deck cards. */
+        moved_rows: Array<{ row: number; name: string; reason: string }>;
         deck: { id: string; name: string };
     } | null;
 }>();
@@ -193,6 +195,27 @@ const canSubmit = computed(() => Boolean(uploadedFilename.value) && !isUploading
                 </tr>
             </tbody>
         </table>
+        <template v-if="results.moved_rows.length > 0">
+            <paragraph>
+                {{ $t("pages.deck_import.results.moved", { count: formatDecimals(results.moved_rows.length) }) }}
+            </paragraph>
+            <table class="dt__table">
+                <thead class="dt-head">
+                    <tr>
+                        <th>{{ $t("pages.deck_import.results.skipped_table.row") }}</th>
+                        <th>{{ $t("pages.deck_import.results.skipped_table.name") }}</th>
+                        <th>{{ $t("pages.deck_import.results.skipped_table.reason") }}</th>
+                    </tr>
+                </thead>
+                <tbody class="dt-body">
+                    <tr v-for="row in results.moved_rows" :key="row.row">
+                        <td>{{ row.row }}</td>
+                        <td>{{ row.name }}</td>
+                        <td>{{ $t(`pages.deck_import.results.moved_reasons.${row.reason}`) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </template>
         <div class="actions">
             <button class="btn-primary" @click="router.visit(`/decks/${results.deck.id}`)">
                 <icon name="deck" />

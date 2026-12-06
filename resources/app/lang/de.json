@@ -816,8 +816,8 @@
             },
             "explanations": {
                 "cantrip": {
-                    "line1": "Beim Import unseres eigenen CSV Formates versuchen wir die Karten anhand der 'container id' dem richtigen Container zuzuordnen - das 'Importieren nach' dropdown wird ignoriert wenn eine 'container id' existiert.",
-                    "line2": "Wenn du Karten in einen bestimmten Container importieren möchtest - unabhängig vom Ursprungs-Container - leere die Spalte 'container id' in der CSV Datei, dann wird der Wert des 'Importieren nach' Dropdowns verwendet."
+                    "line1": "Ein unter 'Importieren nach' gewählter Container nimmt alle Karten der Datei auf.",
+                    "line2": "Ohne Auswahl kommt jede Karte in den Container aus ihrer Spalte 'container id' zurück, wie beim Wiederherstellen einer Sicherung; eine Karte ohne einen deiner Container dort wird unsortiert importiert."
                 },
                 "archidekt": {
                     "line1": "Archidekt ermöglicht es die Spalten auszuwählen die man exportiert.",
@@ -863,7 +863,7 @@
                     "line1": "Verwende die Datei aus „CSV herunterladen“. Es wird ein neues Deck im unten gewählten Format erstellt; Kommandeure, Companion und alle Karten kommen aus der Datei."
                 },
                 "archidekt": {
-                    "line1": "Aktiviere bitte die Spalten Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID und setze „Include Header line as first line“. Es wird ein neues Deck im unten gewählten Format erstellt; Zeilen mit der Kategorie „Commander“ landen in der Kommandozone, und Standard-Typkategorien (Creature, Artifact, …) werden in die fest eingebauten Gruppen statt in eigene benutzerdefinierte Gruppen einsortiert."
+                    "line1": "Aktiviere bitte die Spalten Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID und setze „Include Header line as first line“. Es wird ein neues Deck im unten gewählten Format erstellt; Zeilen mit der Kategorie „Commander“ landen in der Kommandozone (in einem Format ohne Kommandozone im Hauptdeck), und Standard-Typkategorien (Creature, Artifact, …) werden in die fest eingebauten Gruppen statt in eigene benutzerdefinierte Gruppen einsortiert."
                 }
             },
             "results": {
@@ -880,7 +880,14 @@
                 "reasons": {
                     "card_not_found": "Karte in der Datenbank nicht gefunden",
                     "missing_identifiers": "Weder Scryfall-ID noch Set + Sammlernummer angegeben",
-                    "unmappable": "Zeile konnte nicht verarbeitet werden"
+                    "unmappable": "Zeile konnte nicht verarbeitet werden",
+                    "slot_taken": "Ihr Platz in der Kommandozone oder als Gefährte ist schon belegt"
+                },
+                "moved": "{count} Karte(n) stattdessen ins Hauptdeck importiert",
+                "moved_reasons": {
+                    "no_command_zone": "Das Format des Decks hat keine Kommandozone",
+                    "no_signature_spell": "Das Format des Decks hat keine Signaturzauber",
+                    "no_companion": "Das Format des Decks erlaubt keinen Gefährten"
                 },
                 "import_another": "Weitere Datei importieren",
                 "go_to_deck": "Deck öffnen"
@@ -905,6 +912,7 @@
                 "back": "Deckliste bearbeiten",
                 "summary": "Hauptdeck: {main} Karten, Sideboard: {side} Karten.",
                 "dropped": "{count} Maybeboard-Karte wurde übersprungen. | {count} Maybeboard-Karten wurden übersprungen.",
+                "tokens": "{count} Token wurde übersprungen. | {count} Token wurden übersprungen.",
                 "printing_hint": "Wo die Liste keine Druckversion nennt, wird eine aus deiner Sammlung verwendet, sonst die neueste - die Druckversion kannst du auf der Deckseite ändern.",
                 "untitled_section": "Karten",
                 "zone_guessed": "Wegen einer Leerzeile als Sideboard erkannt - stimmt das?",

@@ -85,6 +85,7 @@ class DeckListParserTest extends TestCase
 
         $this->assertSame($expected, $this->summarize($parsed['lines']));
         $this->assertSame($dropped, $parsed['dropped']);
+        $this->assertSame(0, $parsed['tokens']);
     }
 
     #[Test]
@@ -263,21 +264,32 @@ class DeckListParserTest extends TestCase
     }
 
     #[Test]
-    public function the_maybeboard_is_dropped_and_counted(): void
+    public function the_maybeboard_is_dropped_and_its_copies_counted(): void
     {
-        $parsed = DeckListParser::parse("1 Sol Ring\nMaybeboard\n1 Goblin Guide\n1 Goblin Lackey\nSideboard\n1 Pyroblast");
+        $parsed = DeckListParser::parse("1 Sol Ring\nMaybeboard\n1 Goblin Guide\n3 Goblin Lackey\nSideboard\n1 Pyroblast");
 
         $this->assertSame(['Sol Ring', 'Pyroblast'], array_column($parsed['lines'], 'name'));
+        $this->assertSame(4, $parsed['dropped']);
+    }
+
+    #[Test]
+    public function token_copies_are_skipped_and_counted_apart(): void
+    {
+        $parsed = DeckListParser::parse("Tokens\n1 Goblin\n2 Treasure\n\nDeck\n1 Sol Ring\n3 Clue [Token]\n2 Goblin Guide [Maybeboard]");
+
+        $this->assertSame(['Sol Ring'], array_column($parsed['lines'], 'name'));
+        $this->assertSame(6, $parsed['tokens']);
         $this->assertSame(2, $parsed['dropped']);
     }
 
     #[Test]
-    public function an_ignored_section_is_skipped_without_counting(): void
+    public function the_about_section_is_skipped_without_counting(): void
     {
-        $parsed = DeckListParser::parse("Tokens\n1 Goblin\n\nDeck\n1 Sol Ring");
+        $parsed = DeckListParser::parse("About\nName Krenko Goblins\n\nDeck\n1 Sol Ring");
 
         $this->assertSame(['Sol Ring'], array_column($parsed['lines'], 'name'));
         $this->assertSame(0, $parsed['dropped']);
+        $this->assertSame(0, $parsed['tokens']);
     }
 
     #[Test]

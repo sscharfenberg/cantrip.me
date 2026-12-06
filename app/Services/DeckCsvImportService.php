@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Contracts\DeckCsvRowMapper;
+use App\Enums\DeckCardRole;
 use App\Enums\DeckImportSource;
+use App\Formats\FormatProfile;
 use App\Jobs\CleanupTempUploads;
 use App\Models\Deck;
 use App\Models\DefaultCard;
@@ -29,6 +31,14 @@ use Illuminate\Validation\ValidationException;
  *    commanders + companion (if previously set) are intentionally
  *    preserved because Archidekt's deck export doesn't carry them.
  *
+ * A row whose role the deck's format has no slot for — a commander in a
+ * Legacy deck, a signature spell outside Oathbreaker, a companion in
+ * Oathbreaker — is imported as an ordinary main-deck card and listed in
+ * `moved_rows`, so the file's roles never put a card where the format has
+ * no place for it. A row whose slot the format has but another card already
+ * holds — a third commander, a second companion — is skipped as
+ * `slot_taken`.
+ *
  * A cantrip file's `Card Stack ID`s are the claims of the deck it was
  * exported from. They are handed on as they stand; {@see DeckCardWriter}
  * re-claims only the stacks still free to claim — the deck owner's, claimed
@@ -53,6 +63,7 @@ class DeckCsvImportService
      *     companion: int,
      *     skipped: int,
      *     skipped_rows: array<int, array{row: int, name: string, reason: string}>,
+     *     moved_rows: array<int, array{row: int, name: string, reason: string}>,
      * }
      *
      * @throws ValidationException
@@ -130,13 +141,23 @@ class DeckCsvImportService
             ->pluck('oracle_id', 'id')
             ->all();
 
+        $profile = $deck->format->rules();
         $rows = [];
+        $sourceRows = [];
+        $movedRows = [];
         foreach ($validRows as $row) {
             $oracleId = $oracleByDefault[$row['default_card_id']] ?? null;
             if (! $oracleId) {
                 continue;
             }
             $mapped = $row['mapped'];
+            $source = ['row' => $row['line'], 'name' => $mapped['name'] ?: '?'];
+            $sourceRows[] = $source;
+            $missingSlot = self::slotTheFormatLacks($profile, $mapped['role']);
+            if ($missingSlot !== null) {
+                $movedRows[] = $source + ['reason' => $missingSlot];
+                $mapped = ['role' => 'card', 'zone' => 'main', 'is_partner' => false] + $mapped;
+            }
             $rows[] = [
                 'oracle_card_id' => $oracleId,
                 'default_card_id' => $row['default_card_id'],
@@ -153,6 +174,10 @@ class DeckCsvImportService
         }
 
         $result = DeckCardWriter::write($deck, $rows);
+        foreach ($result['left_out'] as $index) {
+            $skipped++;
+            $skippedRows[] = $sourceRows[$index] + ['reason' => 'slot_taken'];
+        }
 
         DeckCardService::recalculateColors($deck);
         $deck->syncHeroImage();
@@ -165,7 +190,23 @@ class DeckCsvImportService
             'companion' => $result['companion'],
             'skipped' => $skipped,
             'skipped_rows' => $skippedRows,
+            'moved_rows' => $movedRows,
         ];
+    }
+
+    /**
+     * Why the format has no place for a row's role — `no_command_zone`,
+     * `no_signature_spell` or `no_companion` — or null when it has one (and
+     * for an ordinary card).
+     */
+    private static function slotTheFormatLacks(FormatProfile $profile, string $role): ?string
+    {
+        return match (DeckCardRole::tryFrom($role)) {
+            DeckCardRole::Commander, DeckCardRole::Partner => $profile->requiresCommander() ? null : 'no_command_zone',
+            DeckCardRole::SignatureSpell, DeckCardRole::PartnerSignatureSpell => $profile->hasSignatureSpell() ? null : 'no_signature_spell',
+            DeckCardRole::Companion => $profile->allowsCompanion() ? null : 'no_companion',
+            null => null,
+        };
     }
 
     /**

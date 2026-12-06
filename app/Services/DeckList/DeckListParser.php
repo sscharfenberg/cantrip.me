@@ -48,7 +48,10 @@ final class DeckListParser
     /** Header kind: the lines below are skipped and counted (maybeboard). */
     private const KIND_DROP = 'drop';
 
-    /** Header kind: the lines below are skipped silently (MTGA `About`, tokens). */
+    /** Header kind: the lines below are skipped and counted apart (tokens). */
+    private const KIND_TOKEN = 'token';
+
+    /** Header kind: the lines below are skipped silently (MTGA's `About` — the deck name). */
     private const KIND_IGNORE = 'ignore';
 
     /** Header kind: a card-type headline — main zone, no category. */
@@ -96,8 +99,8 @@ final class DeckListParser
         'considering' => self::KIND_DROP,
         'vielleicht' => self::KIND_DROP,
         'about' => self::KIND_IGNORE,
-        'token' => self::KIND_IGNORE,
-        'tokens' => self::KIND_IGNORE,
+        'token' => self::KIND_TOKEN,
+        'tokens' => self::KIND_TOKEN,
         'creature' => self::KIND_TYPE,
         'creatures' => self::KIND_TYPE,
         'planeswalker' => self::KIND_TYPE,
@@ -131,10 +134,14 @@ final class DeckListParser
     ];
 
     /**
+     * `dropped` and `tokens` count the copies skipped — maybeboard (and other
+     * out-of-deck) cards, and tokens: `3 Treasure` counts three.
+     *
      * @return array{
      *     sections: list<array{index: int, label: string|null, zone: string, zone_guessed: bool}>,
      *     lines: list<array{line: int, raw: string, section: int, zone: string, zone_guessed: bool, quantity: int, name: string|null, set: string|null, number: string|null, finish: string|null, category: string|null}>,
      *     dropped: int,
+     *     tokens: int,
      * }
      */
     public static function parse(string $text): array
@@ -148,6 +155,7 @@ final class DeckListParser
         $sections = [];
         $lines = [];
         $dropped = 0;
+        $tokens = 0;
         $headerSeen = false;
 
         // The section card lines are currently written into. -1 until the
@@ -192,7 +200,12 @@ final class DeckListParser
                 continue;
             }
             if ($mode === self::KIND_DROP) {
-                $dropped++;
+                $dropped += self::cardLine($line)['quantity'];
+
+                continue;
+            }
+            if ($mode === self::KIND_TOKEN) {
+                $tokens += self::cardLine($line)['quantity'];
 
                 continue;
             }
@@ -207,8 +220,13 @@ final class DeckListParser
             $blankSinceCard = false;
 
             $card = self::cardLine($line);
-            if ($card['drop']) {
-                $dropped++;
+            if ($card['skip'] === self::KIND_TOKEN) {
+                $tokens += $card['quantity'];
+
+                continue;
+            }
+            if ($card['skip'] !== null) {
+                $dropped += $card['quantity'];
 
                 continue;
             }
@@ -244,7 +262,7 @@ final class DeckListParser
             }
         }
 
-        return ['sections' => $sections, 'lines' => $lines, 'dropped' => $dropped];
+        return ['sections' => $sections, 'lines' => $lines, 'dropped' => $dropped, 'tokens' => $tokens];
     }
 
     /**
@@ -360,7 +378,7 @@ final class DeckListParser
         $kind = self::HEADER_WORDS[self::key($label)] ?? null;
 
         return match ($kind) {
-            self::KIND_DROP, self::KIND_IGNORE => [$kind, self::ZONE_MAIN, null],
+            self::KIND_DROP, self::KIND_TOKEN, self::KIND_IGNORE => [$kind, self::ZONE_MAIN, null],
             self::KIND_TYPE, self::ZONE_MAIN => [null, self::ZONE_MAIN, null],
             self::ZONE_SIDE, self::ZONE_COMPANION, self::ZONE_COMMAND => [null, $kind, null],
             default => [null, self::ZONE_MAIN, self::categoryName($label)],
@@ -379,7 +397,11 @@ final class DeckListParser
      * `finish` is `foil` / `etched` for a `*F*` / `*E*` marker, null without
      * one — the printing's own first finish then applies.
      *
-     * @return array{quantity: int, name: string|null, set: string|null, number: string|null, finish: string|null, zone: string|null, category: string|null, category_given: bool, drop: bool}
+     * `skip` says why the line is not part of the deck: `token` for a card
+     * filed under a token category (counted apart), `drop` for any other
+     * out-of-deck category (counted with the maybeboard), null for a deck card.
+     *
+     * @return array{quantity: int, name: string|null, set: string|null, number: string|null, finish: string|null, zone: string|null, category: string|null, category_given: bool, skip: string|null}
      */
     private static function cardLine(string $line): array
     {
@@ -439,11 +461,13 @@ final class DeckListParser
 
         $category = null;
         $categoryGiven = $categories !== [];
-        $drop = false;
+        $skip = null;
         if ($categoryGiven) {
             $kind = self::categoryKind($categories[0]);
-            if ($kind === self::KIND_DROP || $kind === self::KIND_IGNORE) {
-                $drop = true;
+            if ($kind === self::KIND_TOKEN) {
+                $skip = self::KIND_TOKEN;
+            } elseif ($kind === self::KIND_DROP || $kind === self::KIND_IGNORE) {
+                $skip = self::KIND_DROP;
             } elseif (in_array($kind, [self::ZONE_COMMAND, self::ZONE_SIDE, self::ZONE_COMPANION], true)) {
                 $zone ??= $kind;
             } elseif ($kind === null) {
@@ -451,7 +475,7 @@ final class DeckListParser
                 // ones (Sideboard, Maybeboard) are handled above; any other
                 // flagged category is a wishlist of cards not in the deck.
                 if ($noDeck) {
-                    $drop = true;
+                    $skip = self::KIND_DROP;
                 } else {
                     $category = self::categoryName($categories[0]);
                 }
@@ -467,7 +491,7 @@ final class DeckListParser
             'zone' => $zone,
             'category' => $category,
             'category_given' => $categoryGiven,
-            'drop' => $drop,
+            'skip' => $skip,
         ];
     }
 

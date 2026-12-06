@@ -15,8 +15,8 @@ use Illuminate\Contracts\Database\Query\Builder;
  * exists on Postgres only; elsewhere (the SQLite test database) the methods
  * fold case but not accents.
  *
- * Wildcards in a `whereContains` term are left alone, as the searches always
- * did: `_` matches any one character.
+ * A `whereContains` term matches literally: `%`, `_` and `\` in it are
+ * characters to find, not LIKE wildcards.
  */
 final class FoldedSearch
 {
@@ -54,22 +54,27 @@ final class FoldedSearch
         );
     }
 
-    /** Constrain `$column` to contain `$term`, ignoring case and accents. */
+    /**
+     * Constrain `$column` to contain `$term` literally, ignoring case and
+     * accents. On Postgres the term is escaped after `unaccent()`, which
+     * folds the fullwidth `％`, `＿` and `＼` into the very characters LIKE
+     * would read as wildcards.
+     */
     public static function whereContains(Builder $query, string $column, string $term, string $boolean = 'and'): void
     {
-        $pattern = "%{$term}%";
+        $wrapped = $query->getGrammar()->wrap($column);
 
         if ($query->getConnection()->getDriverName() === 'pgsql') {
             $query->whereRaw(
-                'unaccent('.$query->getGrammar()->wrap($column).'::text) ILIKE unaccent(?)',
-                [$pattern],
+                'unaccent('.$wrapped."::text) ILIKE '%' || replace(replace(replace(unaccent(?), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\'",
+                [$term],
                 $boolean,
             );
 
             return;
         }
 
-        $query->whereLike($column, $pattern, false, $boolean);
+        $query->whereRaw($wrapped." LIKE ? ESCAPE '\\'", ['%'.addcslashes($term, '%_\\').'%'], $boolean);
     }
 
     /** {@see whereContains()} as an OR branch. */

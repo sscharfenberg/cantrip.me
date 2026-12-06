@@ -86,6 +86,7 @@ export function makeParseResult(
         })),
         lines,
         dropped: 0,
+        tokens: 0,
         command_zone: {
             commander: null,
             partner: null,

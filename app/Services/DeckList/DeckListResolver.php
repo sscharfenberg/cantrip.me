@@ -53,11 +53,12 @@ final class DeckListResolver
     public const SEARCH_LIMIT = 20;
 
     /**
-     * @param  array{sections: list<array>, lines: list<array>, dropped: int}  $parsed  {@see DeckListParser::parse()}
+     * @param  array{sections: list<array>, lines: list<array>, dropped: int, tokens: int}  $parsed  {@see DeckListParser::parse()}
      * @return array{
      *     sections: list<array>,
      *     lines: list<array>,
      *     dropped: int,
+     *     tokens: int,
      *     command_zone: array{commander: array|null, partner: array|null, signature_spell: array|null, partner_signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>},
      *     rules: array<string, mixed>,
      *     collection: bool,
@@ -156,6 +157,7 @@ final class DeckListResolver
             'sections' => $parsed['sections'],
             'lines' => array_map(self::present(...), $resolved),
             'dropped' => $parsed['dropped'],
+            'tokens' => $parsed['tokens'],
             'command_zone' => $commandZone,
             'rules' => $profile->toArray(),
             'collection' => (bool) $user->collection_integration_enabled,

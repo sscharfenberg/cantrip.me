@@ -30,7 +30,7 @@ only in their pool, and the pivot already answers that.
 
 ```php
 $query = OracleCard::query()->legalIn(CardFormat::Pauper)->limit(20);
-FoldedSearch::whereContains($query, 'name', $term); // typed text: ignores case and accents
+FoldedSearch::whereContains($query, 'name', $term); // typed text, matched literally: ignores case and accents
 $cards = $query->get();
 ```
 

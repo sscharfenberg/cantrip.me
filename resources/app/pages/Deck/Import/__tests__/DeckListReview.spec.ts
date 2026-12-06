@@ -9,6 +9,7 @@ import {
 } from "@/test/factories/deckList.ts";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
+import { setTestMessages } from "@/test/i18n.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
 import type { DeckListParseResult } from "Types/deckListImport.ts";
 import DeckListReview from "../DeckListReview.vue";
@@ -106,9 +107,29 @@ describe("DeckListReview — the lines", () => {
     });
 
     it("reports skipped maybeboard cards", () => {
-        expect(render(makeParseResult([makeDeckListLine()], { dropped: 3 })).text()).toContain(
-            "pages.deck_list_import.review.dropped"
-        );
+        const text = render(makeParseResult([makeDeckListLine()], { dropped: 3 })).text();
+
+        expect(text).toContain("pages.deck_list_import.review.dropped");
+        expect(text).not.toContain("pages.deck_list_import.review.tokens");
+    });
+
+    it("reports skipped tokens apart from the maybeboard", () => {
+        setTestMessages({
+            de: {
+                pages: {
+                    deck_list_import: {
+                        review: {
+                            tokens: "{count} Token wurde übersprungen. | {count} Token wurden übersprungen."
+                        }
+                    }
+                }
+            }
+        });
+
+        const text = render(makeParseResult([makeDeckListLine()], { tokens: 3 })).text();
+
+        expect(text).toContain("3 Token wurden übersprungen.");
+        expect(text).not.toContain("pages.deck_list_import.review.dropped");
     });
 });
 
@@ -175,13 +196,27 @@ describe("DeckListReview — what blocks the confirm", () => {
         const missing = render(
             makeParseResult([makeDeckListLine()], {
                 rules,
-                command_zone: { commander: walker, partner: null, signature_spell: null, partner_signature_spell: null, printings: {}, finishes: {} }
+                command_zone: {
+                    commander: walker,
+                    partner: null,
+                    signature_spell: null,
+                    partner_signature_spell: null,
+                    printings: {},
+                    finishes: {}
+                }
             })
         );
         const complete = render(
             makeParseResult([makeDeckListLine()], {
                 rules,
-                command_zone: { commander: walker, partner: null, signature_spell: spell, partner_signature_spell: null, printings: {}, finishes: {} }
+                command_zone: {
+                    commander: walker,
+                    partner: null,
+                    signature_spell: spell,
+                    partner_signature_spell: null,
+                    printings: {},
+                    finishes: {}
+                }
             })
         );
 

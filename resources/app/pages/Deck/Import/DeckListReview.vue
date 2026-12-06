@@ -91,6 +91,9 @@ const commandZoneMissing = computed(
 const droppedText = computed(() =>
     t("pages.deck_list_import.review.dropped", { count: props.result.dropped }, props.result.dropped)
 );
+const tokensText = computed(() =>
+    t("pages.deck_list_import.review.tokens", { count: props.result.tokens }, props.result.tokens)
+);
 const unresolvedText = computed(() =>
     t("pages.deck_list_import.review.unresolved", { count: blocking.value.length }, blocking.value.length)
 );
@@ -194,6 +197,7 @@ const confirm = async (): Promise<void> => {
                 })
             }}
             <template v-if="result.dropped > 0"> <br />{{ droppedText }} </template>
+            <template v-if="result.tokens > 0"> <br />{{ tokensText }} </template>
             <br />{{ $t("pages.deck_list_import.review.printing_hint") }}
         </paragraph>
         <form class="form" @submit.prevent="confirm">

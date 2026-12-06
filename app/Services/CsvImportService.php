@@ -125,15 +125,14 @@ class CsvImportService
         }
         unset($row);
 
-        // Phase 3b: For cantrip.me imports, resolve per-row container IDs.
-        $ownedContainerIds = self::resolveOwnedContainers($user, $validRows);
-
-        // Assign effective container ID per row: CSV container_id (if owned) → form container → null.
+        // Phase 3b: The container picked on the form takes every row. Without
+        // one, a cantrip.me file's rows return to the containers it names —
+        // restoring a backup — where those are the user's; the rest stay unsorted.
+        $ownedContainerIds = $containerId === null ? self::resolveOwnedContainers($user, $validRows) : [];
         foreach ($validRows as &$row) {
             $csvContainerId = $row['mapped']['container_id'] ?? null;
-            $row['container_id'] = ($csvContainerId && isset($ownedContainerIds[$csvContainerId]))
-                ? $csvContainerId
-                : $containerId;
+            $row['container_id'] = $containerId
+                ?? (($csvContainerId && isset($ownedContainerIds[$csvContainerId])) ? $csvContainerId : null);
         }
         unset($row);
 

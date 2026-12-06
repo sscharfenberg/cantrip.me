@@ -558,11 +558,12 @@ class DeckListImportTest extends TestCase
     }
 
     #[Test]
-    public function the_parse_carries_the_format_rules_and_the_maybeboard_count(): void
+    public function the_parse_carries_the_format_rules_and_the_skipped_counts(): void
     {
-        $response = $this->parse($this->user(), "1 Sol Ring\nMaybeboard\n1 Goblin Guide", CardFormat::Commander)->assertOk();
+        $response = $this->parse($this->user(), "1 Sol Ring\nMaybeboard\n1 Goblin Guide\nTokens\n2 Treasure\n1 Goblin", CardFormat::Commander)->assertOk();
 
         $this->assertSame(1, $response->json('dropped'));
+        $this->assertSame(3, $response->json('tokens'));
         $this->assertTrue($response->json('rules.requiresCommander'));
         $this->assertSame(1, $response->json('rules.maxCopies'));
     }

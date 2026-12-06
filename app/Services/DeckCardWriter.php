@@ -48,11 +48,12 @@ final class DeckCardWriter
      *
      * Each special slot holds one card (`UNIQUE(deck_id, role)`), counting
      * the cards the deck already has; a row whose slot is taken is left out,
-     * as a second companion always was. Which slot a plain `commander` row
-     * takes is {@see commandZoneRoles}' call.
+     * as a second companion always was, and its index returned in
+     * `left_out`. Which slot a plain `commander` row takes is
+     * {@see commandZoneRoles}' call.
      *
      * @param  list<array{oracle_card_id: string, default_card_id: string, role: string, is_partner: bool, zone: string, quantity: int, category: string|null, card_stack_ids: list<string>, finish?: string|null, language?: string|null, proxy?: bool|null}>  $rows
-     * @return array{imported: int, commanders: int, companion: int}
+     * @return array{imported: int, commanders: int, companion: int, left_out: list<int>}
      */
     public static function write(Deck $deck, array $rows): array
     {
@@ -63,6 +64,7 @@ final class DeckCardWriter
             $imported = 0;
             $commanders = 0;
             $companion = 0;
+            $leftOut = [];
             $takenRoles = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->whereNotNull('role')
@@ -77,6 +79,8 @@ final class DeckCardWriter
                 if (array_key_exists($index, $commandZoneRoles)) {
                     $role = $commandZoneRoles[$index];
                     if ($role === null || isset($takenRoles[$role])) {
+                        $leftOut[] = $index;
+
                         continue;
                     }
                     $takenRoles[$role] = true;
@@ -97,8 +101,10 @@ final class DeckCardWriter
 
                 if ($row['role'] === 'companion') {
                     // First companion wins — the deck's own, else the
-                    // first row; duplicates silently discarded.
+                    // first row; the others are left out.
                     if (isset($takenRoles[DeckCardRole::Companion->value])) {
+                        $leftOut[] = $index;
+
                         continue;
                     }
                     $takenRoles[DeckCardRole::Companion->value] = true;
@@ -136,6 +142,7 @@ final class DeckCardWriter
                 'imported' => $imported,
                 'commanders' => $commanders,
                 'companion' => $companion,
+                'left_out' => $leftOut,
             ];
         });
     }
