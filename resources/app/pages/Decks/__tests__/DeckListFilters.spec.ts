@@ -66,7 +66,11 @@ describe("DeckListFilters — which groups show", () => {
     });
 
     it("renders nothing at all for a folder that cannot be filtered", () => {
-        expect(render([deck("built", 2, "private")]).find(".deck-filters").exists()).toBe(false);
+        expect(
+            render([deck("built", 2, "private")])
+                .find(".deck-filters")
+                .exists()
+        ).toBe(false);
     });
 
     it("offers only the brackets the decks hold, the unset one as a dash", () => {
@@ -140,9 +144,11 @@ describe("DeckListFilters — making the selection obvious", () => {
 
     it("shows how many decks remain only while filtering", () => {
         expect(render().find(".deck-filters__count").exists()).toBe(false);
-        expect(render(mixed, { ...emptyDeckFilters(), state: "built" }).get(".deck-filters__count").text()).toBe(
-            "2 / 3"
-        );
+        expect(
+            render(mixed, { ...emptyDeckFilters(), state: "built" })
+                .get(".deck-filters__count")
+                .text()
+        ).toBe("2 / 3");
     });
 });
 

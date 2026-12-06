@@ -67,7 +67,6 @@ export const useFormatting = (): UseFormattingReturn => {
      * @return Formatted currency string (e.g. "125,56 €" or "$125.56").
      */
     const formatPrice = (amount: number, currency: string = (usePage().props.currency as string) ?? "eur"): string => {
-
         return amount.toLocaleString(locale.value, {
             style: "currency",
             currency: currency.toUpperCase()

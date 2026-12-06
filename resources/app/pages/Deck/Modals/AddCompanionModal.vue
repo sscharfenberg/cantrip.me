@@ -66,7 +66,10 @@ const pickCompanion = async (card: DeckCompanion): Promise<void> => {
                 "X-CSRF-TOKEN": page.props.csrfToken as string,
                 Accept: "application/json"
             },
-            body: JSON.stringify({ oracle_card_id: card.oracle_card_id, ...(moveTo === undefined ? {} : { move_to: moveTo }) })
+            body: JSON.stringify({
+                oracle_card_id: card.oracle_card_id,
+                ...(moveTo === undefined ? {} : { move_to: moveTo })
+            })
         })
     );
     if (response === null) {

@@ -36,7 +36,9 @@ export const deckFilterValue = (deck: FilterableDeck, key: DeckFilterKey): strin
 
 /** The decks matching every active filter. */
 export const filterDecks = <T extends FilterableDeck>(decks: T[], filters: DeckFilters): T[] =>
-    decks.filter(deck => DECK_FILTER_KEYS.every(key => filters[key] === null || deckFilterValue(deck, key) === filters[key]));
+    decks.filter(deck =>
+        DECK_FILTER_KEYS.every(key => filters[key] === null || deckFilterValue(deck, key) === filters[key])
+    );
 
 /**
  * The badges one group offers: every value the folder's decks hold, in

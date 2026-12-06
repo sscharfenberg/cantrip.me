@@ -36,12 +36,7 @@ const showCommandZoneModal = ref(false);
             <icon name="add" />
             {{ $t("pages.deck.add.label") }}
         </button>
-        <button
-            v-if="deck.requires_commander"
-            type="button"
-            class="btn-default"
-            @click="showCommandZoneModal = true"
-        >
+        <button v-if="deck.requires_commander" type="button" class="btn-default" @click="showCommandZoneModal = true">
             <icon name="register" />
             {{ $t("pages.deck.command_zone.label") }}
         </button>

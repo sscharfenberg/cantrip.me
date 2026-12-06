@@ -68,7 +68,10 @@ describe("DeckCardActionsMenu — where freed copies go", () => {
         const http = installFetchMock();
         http.on(QUANTITY_URL, call =>
             (call.body as { move_to?: string }).move_to === undefined
-                ? Response.json({ reason: "freed_copies_need_a_place", count: 1, container_id: "deckbox" }, { status: 409 })
+                ? Response.json(
+                      { reason: "freed_copies_need_a_place", count: 1, container_id: "deckbox" },
+                      { status: 409 }
+                  )
                 : Response.json({ quantity: 3 })
         );
         const card = makeDeckCard({ id: "c1", name: "Forest", quantity: 4 });

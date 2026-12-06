@@ -40,7 +40,9 @@ describe("DeckCardFreedCopiesModal — where the cards go", () => {
     });
 
     it("names the cards and the deckbox they lie in", () => {
-        setTestMessages({ de: { pages: { deck: { freed_copies: { question: "{quantity}× {name} aus {container}" } } } } });
+        setTestMessages({
+            de: { pages: { deck: { freed_copies: { question: "{quantity}× {name} aus {container}" } } } }
+        });
         render();
 
         expect(document.body.textContent).toContain("2× Forest aus Elves Deckbox");

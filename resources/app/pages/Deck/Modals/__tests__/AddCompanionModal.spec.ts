@@ -10,7 +10,12 @@ import DeckCardFreedCopiesModal from "../DeckCardFreedCopiesModal.vue";
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
 
 const COMPANION_URL = "/api/decks/deck-1/companion";
-const FREED = { reason: "freed_copies_need_a_place", count: 1, container_id: "deckbox", name: "Lurrus of the Dream-Den" };
+const FREED = {
+    reason: "freed_copies_need_a_place",
+    count: 1,
+    container_id: "deckbox",
+    name: "Lurrus of the Dream-Den"
+};
 
 const jegantha = {
     oracle_card_id: "jegantha",

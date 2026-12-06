@@ -401,7 +401,9 @@ const clear = (): void => {
                             :checked-initially="value('reserved') === '1'"
                             @change="change({ reserved: $event ? '1' : null })"
                         />
-                        <label :for="`${uid}-reserved`">{{ $t("components.card_stack_filters.reserved.toggle") }}</label>
+                        <label :for="`${uid}-reserved`">{{
+                            $t("components.card_stack_filters.reserved.toggle")
+                        }}</label>
                     </div>
                 </div>
             </div>

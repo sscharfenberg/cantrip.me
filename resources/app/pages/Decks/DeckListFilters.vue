@@ -55,11 +55,21 @@ const STATE_ICONS: Record<string, string> = { planned: "planned", built: "finish
 /** One badge's looks and words, by group and value. */
 const describe = (key: DeckFilterKey, value: string): Omit<FilterBadge, "value" | "active"> => {
     if (key === "state") {
-        return { text: t(`enums.deck_state.${value}`), icon: STATE_ICONS[value] ?? "deck", type: STATE_TYPES[value] ?? "info" };
+        return {
+            text: t(`enums.deck_state.${value}`),
+            icon: STATE_ICONS[value] ?? "deck",
+            type: STATE_TYPES[value] ?? "info"
+        };
     }
     if (key === "bracket") {
         const label = t(value === NO_BRACKET ? "form.fields.deck_bracket_unset" : `form.fields.deck_bracket_${value}`);
-        return { text: value === NO_BRACKET ? "–" : value, icon: "swords", type: "info", ariaLabel: label, tooltip: label };
+        return {
+            text: value === NO_BRACKET ? "–" : value,
+            icon: "swords",
+            type: "info",
+            ariaLabel: label,
+            tooltip: label
+        };
     }
     return {
         text: t(`enums.visibility.${value}`),

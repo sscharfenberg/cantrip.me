@@ -37,7 +37,9 @@ const maxInput = (wrapper: ReturnType<typeof render>) => wrapper.get('input[id$=
 
 /** The dropdown whose group is labelled with this key (key echo: labels are i18n keys). */
 const select = (wrapper: ReturnType<typeof render>, field: string) =>
-    wrapper.findAllComponents(MonoSelect).find(component => component.element.closest(`.card-stack-filters__field--${field}`));
+    wrapper
+        .findAllComponents(MonoSelect)
+        .find(component => component.element.closest(`.card-stack-filters__field--${field}`));
 
 const selectLabels = (wrapper: ReturnType<typeof render>): string[] =>
     wrapper.findAll(".card-stack-filters__field[role=group] > .card-stack-filters__label").map(label => label.text());

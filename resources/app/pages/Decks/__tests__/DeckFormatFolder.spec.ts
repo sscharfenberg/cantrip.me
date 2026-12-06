@@ -97,9 +97,10 @@ describe("DeckFormatFolder — the body", () => {
 
         await planned.trigger("click");
 
-        expect(
-            wrapper.findAllComponents({ name: "DeckListDetailsLink" }).map(link => link.props("deck").id)
-        ).toEqual(["b", "c"]);
+        expect(wrapper.findAllComponents({ name: "DeckListDetailsLink" }).map(link => link.props("deck").id)).toEqual([
+            "b",
+            "c"
+        ]);
         expect(badges(wrapper).map(badge => badge.text())).toEqual(["2", "1"]);
     });
 

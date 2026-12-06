@@ -86,10 +86,5 @@ function onPickerClose(): void {
         @confirm="save"
         @close="onPickerClose"
     />
-    <commander-command-zone-picker-modal
-        v-else-if="!saving"
-        :format="format"
-        @confirm="save"
-        @close="onPickerClose"
-    />
+    <commander-command-zone-picker-modal v-else-if="!saving" :format="format" @confirm="save" @close="onPickerClose" />
 </template>

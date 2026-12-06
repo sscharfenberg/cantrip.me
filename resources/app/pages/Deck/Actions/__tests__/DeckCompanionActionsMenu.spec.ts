@@ -154,7 +154,8 @@ describe("DeckCompanionActionsMenu — removing the companion", () => {
                     : Response.json({ companion_oracle_card_id: null }),
             "DELETE"
         );
-    const question = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "DeckCardFreedCopiesModal" });
+    const question = (wrapper: ReturnType<typeof render>) =>
+        wrapper.findComponent({ name: "DeckCardFreedCopiesModal" });
 
     it("removes it without a body when nothing needs a place", async () => {
         http.json(COMPANION_URL, { companion_oracle_card_id: null }, 200, "DELETE");
