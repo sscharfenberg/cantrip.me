@@ -46,7 +46,7 @@ const click = async (wrapper: ReturnType<typeof render>, label: string): Promise
 };
 
 beforeEach(() => {
-    setPageProps({ csrfToken: "csrf-token" });
+    setPageProps({ csrfToken: "csrf-token", auth: { user: { collection_integration_enabled: true } } });
     // The harness already installs a no-op `hidePopover`; this shadows it with
     // a spy so the "did it close the menu" assertions have something to read.
     Object.defineProperty(HTMLElement.prototype, "hidePopover", { value: vi.fn(), configurable: true });
@@ -121,6 +121,15 @@ describe("DeckActionsMenu — what an owner sees", () => {
             "pages.deck.add_all_to_collection.link"
         );
     });
+
+    it("hides the bulk-add entry while the collection integration is switched off", () => {
+        // It claims the stacks it mints; the server refuses it with the switch off.
+        setPageProps({ csrfToken: "csrf-token", auth: { user: { collection_integration_enabled: false } } });
+
+        expect(entries(render({ ...fullyEquipped, collectionMode: "A" }))).not.toContain(
+            "pages.deck.add_all_to_collection.link"
+        );
+    });
 });
 
 describe("DeckActionsMenu — group dividers", () => {
@@ -148,6 +157,13 @@ describe("DeckActionsMenu — group dividers", () => {
         });
 
         expect(dividerCount(wrapper)).toBe(2);
+    });
+
+    it("drops the collection divider when no collection entry is left", () => {
+        // Switch off: no claim flow, no add-all — settings | groups | QR + CSV | delete.
+        setPageProps({ csrfToken: "csrf-token", auth: { user: { collection_integration_enabled: false } } });
+
+        expect(dividerCount(render({ ...fullyEquipped, collectionMode: "A", hasUnclaimedCards: false }))).toBe(3);
     });
 
     it("keeps the collection divider while an archived deck still has unclaimed cards", () => {

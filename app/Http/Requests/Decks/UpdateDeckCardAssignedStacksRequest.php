@@ -5,6 +5,7 @@ namespace App\Http\Requests\Decks;
 use App\Models\CardStack;
 use App\Models\Deck;
 use App\Models\DeckCard;
+use App\Services\DeckCollectionStatusService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -14,17 +15,27 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
 {
     /**
      * Only the deck owner may change the assignment, and the deck card
-     * must belong to the deck in the route.
+     * must belong to the deck in the route. Assigning a stack is a claim,
+     * so it needs explicit tracking (mode C, master switch on); clearing
+     * the assignment frees a claim and stays allowed in every mode, like
+     * the deck card's Unclaim.
      */
     public function authorize(): bool
     {
         $deck = $this->route('deck');
         $deckCard = $this->route('deckCard');
 
-        return $deck instanceof Deck
-            && $deckCard instanceof DeckCard
-            && $deck->user_id === $this->user()->id
-            && $deckCard->deck_id === $deck->id;
+        if (! $deck instanceof Deck
+            || ! $deckCard instanceof DeckCard
+            || $deck->user_id !== $this->user()->id
+            || $deckCard->deck_id !== $deck->id) {
+            return false;
+        }
+
+        $stackId = $this->input('card_stack_id');
+
+        return $stackId === null || $stackId === ''
+            || DeckCollectionStatusService::effectiveMode($this->user(), $deck) === DeckCollectionStatusService::MODE_C;
     }
 
     /**
@@ -45,7 +56,9 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
      *    swap the deck_card's printing first if the user wants a different
      *    one);
      *  - isn't already pivoted to a *different* deck_card (the picker is
-     *    replace-style for one deck_card only, never a steal across decks).
+     *    replace-style for one deck_card only, never a steal across decks);
+     *  - doesn't lie in another deck's deckbox, which holds it for that
+     *    deck as availability counts it.
      */
     public function withValidator(Validator $validator): void
     {
@@ -68,12 +81,12 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
             }
 
             if ($stack->user_id !== $this->user()->id) {
-                $validator->errors()->add('card_stack_id', __('pages.deck.assign_stack.errors.not_owned'));
+                $validator->errors()->add('card_stack_id', __('decks.assign_stack.errors.not_owned'));
 
                 return;
             }
             if ($stack->default_card_id !== $deckCard->default_card_id) {
-                $validator->errors()->add('card_stack_id', __('pages.deck.assign_stack.errors.wrong_printing'));
+                $validator->errors()->add('card_stack_id', __('decks.assign_stack.errors.wrong_printing'));
 
                 return;
             }
@@ -83,7 +96,15 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
                 ->where('deck_card_id', '!=', $deckCard->id)
                 ->exists();
             if ($foreignClaim) {
-                $validator->errors()->add('card_stack_id', __('pages.deck.assign_stack.errors.already_claimed'));
+                $validator->errors()->add('card_stack_id', __('decks.assign_stack.errors.already_claimed'));
+
+                return;
+            }
+
+            $holder = $stack->container_id === null ? null
+                : DeckCollectionStatusService::deckboxesOfOtherDecks($stack->user_id, $deckCard->deck_id)[$stack->container_id]['deck_name'] ?? null;
+            if ($holder !== null) {
+                $validator->errors()->add('card_stack_id', __('decks.assign_stack.errors.held_by_other_deck', ['deck' => $holder]));
             }
         });
     }

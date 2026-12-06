@@ -15,6 +15,7 @@ const cards = [
         id: "sol-ring",
         name: "Sol Ring",
         quantity: 1,
+        claimed: 0,
         set_code: "cmd",
         collector_number: "1",
         card_image_0: null,
@@ -26,6 +27,7 @@ const cards = [
         id: "forest",
         name: "Forest",
         quantity: 4,
+        claimed: 0,
         set_code: "dmu",
         collector_number: "281",
         card_image_0: null,
@@ -45,6 +47,7 @@ const cards = [
         id: "island",
         name: "Island",
         quantity: 2,
+        claimed: 0,
         set_code: "dmu",
         collector_number: "263",
         card_image_0: null,
@@ -63,7 +66,8 @@ beforeEach(() => {
                         section_exact: "exact",
                         section_alt: "alt",
                         section_new: "new",
-                        buy_new: { label_full: "all {amount}", label_partial: "{amount} more" }
+                        buy_new: { label_full: "all {amount}", label_partial: "{amount} more" },
+                        already_claimed: "{count} claimed"
                     }
                 }
             }
@@ -71,9 +75,9 @@ beforeEach(() => {
     });
 });
 
-const render = () =>
+const render = (pageCards = cards) =>
     mount(BulkClaimCardsPage, {
-        props: { deck: { id: "deck-1", name: "Elves", container_id: null }, cards, containers: [] }
+        props: { deck: { id: "deck-1", name: "Elves", container_id: null }, cards: pageCards, containers: [] }
     });
 
 type Page = ReturnType<typeof render>;
@@ -126,5 +130,15 @@ describe("BulkClaimCardsPage — add new card to collection", () => {
         expect(form.post).toHaveBeenCalledWith("/decks/deck-1/bulk-claim");
         expect(form.buy_new).toEqual({ "sol-ring": false, forest: true, island: false });
         expect(form.assignments).toEqual({ "sol-ring": ["sol-ring-stack"], forest: ["forest-stack"], island: [] });
+    });
+});
+
+describe("BulkClaimCardsPage — a partly claimed card", () => {
+    it("names the copies stacks already claim beside the open ones, and only there", () => {
+        const wrapper = render(cards.map(card => (card.id === "island" ? { ...card, claimed: 2 } : card)));
+
+        const notes = wrapper.findAll(".bulk-claim__claimed").map(note => note.text());
+        expect(notes).toEqual(["2 claimed"]);
+        expect(section(wrapper, "new").findAll("li")[2].find(".bulk-claim__claimed").text()).toBe("2 claimed");
     });
 });

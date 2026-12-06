@@ -20,6 +20,11 @@ interface AssignableStack {
      * rejects them server-side as belt-and-suspenders).
      */
     claim: { deck_id: string; deck_name: string; is_this_deck_card: boolean } | null;
+    /**
+     * Non-null when the stack lies in another deck's deckbox. That deck
+     * holds it as surely as a claim, so the picker disables the row too.
+     */
+    in_deckbox_of: { deck_id: string; deck_name: string } | null;
 }
 const emit = defineEmits<{
     close: [];
@@ -42,6 +47,11 @@ const stacks = ref<AssignableStack[]>([]);
 const hasCurrentAssignment = ref(false);
 /** AbortController so the in-flight request is cancelled if the modal is unmounted. */
 let abortController: AbortController | null = null;
+/** Whether the stack is spoken for elsewhere — claimed for another deck card, or in another deck's deckbox. */
+function isHeldElsewhere(stack: AssignableStack): boolean {
+    if (stack.currently_assigned) return false;
+    return (stack.claim !== null && !stack.claim.is_this_deck_card) || stack.in_deckbox_of !== null;
+}
 onMounted(async () => {
     abortController = new AbortController();
     try {
@@ -51,12 +61,12 @@ onMounted(async () => {
         });
         if (response.ok) {
             const data = (await response.json()) as AssignableStack[];
-            // Pin the currently-assigned stack to the top, then unclaimed stacks,
-            // then stacks claimed elsewhere. Frozen for the lifetime of the modal.
+            // Pin the currently-assigned stack to the top, then free stacks,
+            // then stacks another deck holds. Frozen for the lifetime of the modal.
             data.sort((a, b) => {
                 const score = (s: AssignableStack): number => {
                     if (s.currently_assigned) return 0;
-                    if (s.claim === null) return 1;
+                    if (!isHeldElsewhere(s)) return 1;
                     return 2;
                 };
                 return score(a) - score(b);
@@ -84,8 +94,7 @@ onBeforeUnmount(() => {
  * switch-printing modal.
  */
 function pickStack(stack: AssignableStack): void {
-    if (stack.currently_assigned) return;
-    if (stack.claim !== null && !stack.claim.is_this_deck_card) return;
+    if (stack.currently_assigned || isHeldElsewhere(stack)) return;
     emit("select", stack.id);
     emit("close");
 }
@@ -123,13 +132,13 @@ function clearAssignment(): void {
                 class="assign-stack__item"
                 :class="{
                     'assign-stack__item--current': stack.currently_assigned,
-                    'assign-stack__item--locked': stack.claim !== null && !stack.claim.is_this_deck_card
+                    'assign-stack__item--locked': isHeldElsewhere(stack)
                 }"
             >
                 <button
                     type="button"
                     class="assign-stack__button"
-                    :disabled="stack.claim !== null && !stack.claim.is_this_deck_card"
+                    :disabled="isHeldElsewhere(stack)"
                     @click="pickStack(stack)"
                 >
                     <span class="assign-stack__container">
@@ -160,6 +169,16 @@ function clearAssignment(): void {
                         {{
                             $t("pages.deck.assign_stack.claimed_by_other_deck", {
                                 deck: stack.claim.deck_name
+                            })
+                        }}
+                    </span>
+                    <span
+                        v-else-if="!stack.currently_assigned && stack.in_deckbox_of !== null"
+                        class="assign-stack__badge assign-stack__badge--locked"
+                    >
+                        {{
+                            $t("pages.deck.assign_stack.in_deckbox_of", {
+                                deck: stack.in_deckbox_of.deck_name
                             })
                         }}
                     </span>

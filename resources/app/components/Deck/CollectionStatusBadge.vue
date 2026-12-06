@@ -6,6 +6,9 @@
  * `card__game-changer`) that summarises whether the deck card is backed by a
  * physical card stack in the user's collection. Shown only in mode C — the
  * controller leaves `card.collection_status` unset for modes A and B.
+ *
+ * The tooltip carries what the icon cannot: how many of the row's copies a
+ * partial claim covers, and which deck's deckbox holds a copy.
  *****************************************************************************/
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -18,13 +21,17 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const iconName = computed(() => {
-    switch (props.status) {
+    switch (props.status.state) {
         case "claimed_for_this_deck":
             return "check";
+        case "partially_claimed":
+            return "claimed";
         case "available":
             return "edit";
         case "claimed_by_other_deck":
             return "swords";
+        case "in_other_deckbox":
+            return "storage";
         case "wrong_printing":
             return "planned";
         case "not_owned":
@@ -32,9 +39,15 @@ const iconName = computed(() => {
             return "money";
     }
 });
-const colorClass = computed(() => `collection-status--${props.status}`);
+const colorClass = computed(() => `collection-status--${props.status.state}`);
 const variantClass = computed(() => `collection-status--${props.variant ?? "inline"}`);
-const tooltip = computed(() => t(`pages.deck.collection_status.${props.status}`));
+const tooltip = computed(() =>
+    t(`pages.deck.collection_status.${props.status.state}`, {
+        claimed: props.status.claimed,
+        quantity: props.status.quantity,
+        deck: props.status.deck_name ?? ""
+    })
+);
 </script>
 
 <template>
@@ -68,7 +81,14 @@ const tooltip = computed(() => t(`pages.deck.collection_status.${props.status}`)
         border-color: map.get(c.$state, "success", "border");
     }
 
-    &--claimed_by_other_deck {
+    &--partially_claimed {
+        background-color: map.get(c.$state, "pending", "background");
+        color: map.get(c.$state, "pending", "surface");
+        border-color: map.get(c.$state, "pending", "border");
+    }
+
+    &--claimed_by_other_deck,
+    &--in_other_deckbox {
         background-color: map.get(c.$state, "warning", "background");
         color: map.get(c.$state, "warning", "surface");
         border-color: map.get(c.$state, "warning", "border");

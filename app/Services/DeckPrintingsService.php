@@ -6,6 +6,7 @@ use App\Enums\ContainerType;
 use App\Enums\Finish;
 use App\Models\CardStack;
 use App\Models\DefaultCard;
+use App\Models\Set;
 use App\Models\User;
 
 /**
@@ -63,7 +64,7 @@ final class DeckPrintingsService
             ->with(['artist:id,name'])
             ->join('sets', 'default_cards.set_id', '=', 'sets.id')
             ->where('default_cards.oracle_id', $oracleCardId)
-            ->orderBy('sets.released_at', 'desc')
+            ->orderByRaw(Set::newestFirst())
             ->orderBy('default_cards.id', 'desc')
             ->select(
                 'default_cards.*',

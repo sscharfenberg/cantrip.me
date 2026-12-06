@@ -178,25 +178,32 @@ class CardStackClaimService
      * on a card. Only this card's claims go; a stack also claimed by
      * another deck keeps that claim.
      *
-     * In the same transaction the freed stacks can move (`$moveTo`: a
-     * container id, null for unsorted, false to stay where they are) — those
-     * no other deck still claims, since a claimed stack stays where its
-     * deck has it — and
-     * the card can leave the deck (`$removeFromDeck`), the deck's colours
-     * and hero image refreshed as deleting a card on the deck page does.
+     * In the same transaction the stacks no other deck still claims — a
+     * claimed stack stays where its deck has it — can move (`$moveTo`: a
+     * container id, null for unsorted, false to stay where they are) and
+     * then fold into an unclaimed twin where they lie, as copies freed by
+     * removing them do ({@see releaseClaimedCopies}). The card can leave the
+     * deck (`$removeFromDeck`), the deck's colours and hero image refreshed
+     * as deleting a card on the deck page does.
      *
-     * @return int The number of stacks freed.
+     * @return int The number of stacks unclaimed.
      */
     public static function unclaimDeckCard(DeckCard $deckCard, string|false|null $moveTo, bool $removeFromDeck): int
     {
         return DB::transaction(function () use ($deckCard, $moveTo, $removeFromDeck): int {
-            $stackIds = $deckCard->cardStacks()->pluck('card_stacks.id')->all();
+            $stacks = $deckCard->cardStacks()->orderBy('card_stacks.created_at')->get();
             $deckCard->cardStacks()->detach();
-            if ($moveTo !== false && $stackIds !== []) {
-                CardStack::query()
-                    ->whereIn('id', $stackIds)
-                    ->whereDoesntHave('deckCards')
-                    ->update(['container_id' => $moveTo]);
+            foreach ($stacks as $stack) {
+                // An earlier stack of this loop may have folded into this
+                // one: fold what it holds now, not what it held at load.
+                $stack->refresh();
+                if ($stack->isClaimed()) {
+                    continue;
+                }
+                if ($moveTo !== false) {
+                    $stack->update(['container_id' => $moveTo]);
+                }
+                DeckCardCopiesService::foldIntoTwinStack($stack);
             }
             if ($removeFromDeck) {
                 $deck = $deckCard->deck;
@@ -205,7 +212,7 @@ class CardStackClaimService
                 $deck->syncHeroImage();
             }
 
-            return count($stackIds);
+            return $stacks->count();
         });
     }
 
@@ -245,8 +252,9 @@ class CardStackClaimService
      * to go somewhere else. Until the request names the place (`$moveTo` is
      * not false), this says how many of the deckbox's copies go, of which
      * cards and from which container, so the page can ask; null means go
-     * ahead. Freed copies lying elsewhere stay where they are without asking
-     * and are not counted.
+     * ahead. Only copies that become free count: freed copies lying
+     * elsewhere stay where they are without asking, and copies of a stack
+     * another deck card claims too stay claimed, and put, for that card.
      *
      * While the collection master switch is off, claims are invisible, so
      * nothing is asked — the claims are still freed and the copies stay put.
@@ -265,7 +273,8 @@ class CardStackClaimService
         foreach ($leaving as [$deckCard, $quantity]) {
             $fromDeckbox = array_filter(
                 self::copiesToRelease($deckCard, $quantity),
-                fn (array $release): bool => $release['stack']->container_id === $deck->container_id,
+                fn (array $release): bool => $release['stack']->container_id === $deck->container_id
+                    && ! $release['stack']->deckCards()->where('deck_cards.id', '!=', $deckCard->id)->exists(),
             );
             if ($fromDeckbox === []) {
                 continue;

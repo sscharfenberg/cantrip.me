@@ -1044,8 +1044,10 @@
             "clear_selection": "Clear all selections",
             "collection_status": {
                 "claimed_for_this_deck": "Claimed from your collection for this deck.",
+                "partially_claimed": "Claimed from your collection for this deck: {claimed} of {quantity} copies.",
                 "available": "You own a copy that is not yet claimed by any deck.",
                 "claimed_by_other_deck": "You own a copy, but it is claimed by another deck.",
+                "in_other_deckbox": "You own a copy, but it is in the deckbox of {deck}.",
                 "wrong_printing": "You own a different printing of this card.",
                 "not_owned": "You don't own this card."
             },
@@ -1136,6 +1138,7 @@
                 "stack_unsorted": "Unsorted (×{amount})",
                 "alt_stack_label": "{printing} — ×{amount} in {where}",
                 "printing_unknown": "(unknown printing)",
+                "already_claimed": "{count} already claimed",
                 "unsorted": "Unsorted",
                 "section_exact": "Exact printing available in your collection",
                 "section_alt": "A different printing available in your collection",
@@ -1385,17 +1388,13 @@
                 "no_stacks": "You don't own this printing yet.",
                 "currently_assigned": "Currently assigned",
                 "claimed_by_other_deck": "Claimed by {deck}",
+                "in_deckbox_of": "In the deckbox of {deck}",
                 "stack_label_with_container": "{container_type} - {container_name}",
                 "stack_label_unsorted": "Unsorted",
                 "amount": "×{amount}",
                 "clear": "Clear assignment",
                 "cleared_flash": "Assignment cleared.",
-                "assigned_flash": "Stack assigned to this card.",
-                "errors": {
-                    "not_owned": "This stack does not belong to you.",
-                    "wrong_printing": "This stack is a different printing of the card.",
-                    "already_claimed": "This stack is already claimed by another deck."
-                }
+                "assigned_flash": "Stack assigned to this card."
             },
             "no_categories": "No categories defined.",
             "navigation": {

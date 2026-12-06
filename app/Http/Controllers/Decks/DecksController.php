@@ -38,6 +38,7 @@ use App\Models\DeckCategory;
 use App\Models\DefaultCard;
 use App\Models\DefaultCardRelation;
 use App\Models\OracleCard;
+use App\Models\Set;
 use App\Rulebreakers\RulebreakerRegistry;
 use App\Rules\CommandZonePick;
 use App\Services\BracketSuggestionService;
@@ -294,7 +295,7 @@ class DecksController extends Controller
             : DB::table('default_cards')
                 ->join('sets', 'sets.id', '=', 'default_cards.set_id')
                 ->whereIn('default_cards.oracle_id', $rosterOracles->pluck('id'))
-                ->orderByDesc('sets.released_at')
+                ->orderByRaw(Set::newestFirst())
                 ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.card_image_0', 'default_cards.card_image_1'])
                 ->groupBy('oracle_id')
                 ->map(fn ($group) => $group->first());
@@ -744,15 +745,18 @@ class DecksController extends Controller
      * Render the BulkClaim page (route `/decks/{deck}/bulk-claim`).
      *
      * Owner-only AND gated to mode C via {@see BulkClaimRequest}. Each
-     * unclaimed deck_card row is partitioned into one of three sections:
+     * deck_card row with open copies ({@see DeckCard::openCopies}) is
+     * listed with that count as its `quantity` (`claimed` names the copies
+     * stacks already cover) and partitioned into one of three sections:
      *
      *  - §1 `exact` — the user owns at least one eligible stack of the
      *    same `default_card_id` as the deck_card.
      *  - §2 `alt`   — the user owns at least one eligible stack of a
      *    different printing of the same oracle card. Picking one swaps
-     *    `deck_cards.default_card_id` to the picked printing.
+     *    `deck_cards.default_card_id` to the picked printing. Only while
+     *    nothing is claimed: a partly claimed card keeps its printing.
      *  - §3 `missing` — the user owns no eligible stacks of any printing
-     *    of this oracle card.
+     *    of this oracle card (the printings it may take).
      *
      * "Eligible stack" = owned by the user + no pivot row in
      * `deck_card_card_stack` + not living in another deck's deckbox
@@ -761,16 +765,16 @@ class DecksController extends Controller
     public function bulkClaim(BulkClaimRequest $request, Deck $deck): Response
     {
         $deck->load([
-            'deckCards' => fn ($query) => $query->withCount('cardStacks'),
+            'deckCards.cardStacks:id,amount',
             'deckCards.oracleCard:id,name',
             'deckCards.defaultCard:id,name,card_image_0,card_image_1,collector_number,set_id,oracle_id',
             'deckCards.defaultCard.set:id,name,code',
         ]);
 
-        // Deck cards still needing a claim — already-claimed rows hide
+        // Deck cards with copies left to claim — fully claimed rows hide
         // here (they're surfaced by the per-card status badges instead).
         $unclaimedDeckCards = $deck->deckCards->filter(
-            fn (DeckCard $dc) => $dc->card_stacks_count === 0
+            fn (DeckCard $dc) => $dc->openCopies() > 0
         )->values();
 
         $oracleIds = $unclaimedDeckCards->pluck('oracle_card_id')->unique()->values();
@@ -829,7 +833,8 @@ class DecksController extends Controller
                 ->map(fn (CardStack $s) => $this->shapeExactStack($s))
                 ->values();
 
-            $altStacks = $matching
+            $claimed = (int) $dc->cardStacks->sum('amount');
+            $altStacks = $claimed > 0 ? collect() : $matching
                 ->reject(fn (CardStack $s) => $s->default_card_id === $dc->default_card_id)
                 ->map(fn (CardStack $s) => $this->shapeAltStack($s))
                 ->values();
@@ -843,7 +848,8 @@ class DecksController extends Controller
             return [
                 'id' => $dc->id,
                 'name' => $dc->oracleCard->name,
-                'quantity' => $dc->quantity,
+                'quantity' => $dc->openCopies(),
+                'claimed' => $claimed,
                 'set_code' => $dc->defaultCard?->set?->code,
                 'collector_number' => $dc->defaultCard?->collector_number,
                 'card_image_0' => $dc->defaultCard?->card_image_0,
@@ -1046,10 +1052,9 @@ class DecksController extends Controller
                     return null;
                 }
 
-                $covered = $mode === DeckCollectionStatusService::MODE_C
-                    ? (int) $dc->cardStacks->sum('amount')
-                    : (int) ($inDeckboxByPrinting[$dc->default_card_id] ?? 0);
-                $unclaimed = max(0, $needed - $covered);
+                $unclaimed = $mode === DeckCollectionStatusService::MODE_C
+                    ? $dc->openCopies()
+                    : max(0, $needed - (int) ($inDeckboxByPrinting[$dc->default_card_id] ?? 0));
                 if ($unclaimed === 0) {
                     return null;
                 }
@@ -1541,14 +1546,16 @@ class DecksController extends Controller
     }
 
     /**
-     * Bulk-add every deck card without an existing pivot row to the user's
-     * collection — owner-only "Add all cards to collection" action.
+     * Add the copies of every deck card no stack claims yet to the user's
+     * collection — the owner-only "Add all cards to collection" action,
+     * refused while the collection integration is off.
      *
-     * For each deck_card with no claimed stacks, mints a fresh card_stack
-     * (language en / nonfoil / no condition, optional container_id) and
-     * attaches it via the pivot. Pins the deck to mode C as a side effect
-     * whenever any pivot row is written. With `set_built` true, also flips
-     * planned → built.
+     * For each deck_card with open copies, mints a fresh card_stack of them
+     * as the card plans them (finish, language, proxy; no condition;
+     * optional container_id) and attaches it via the pivot
+     * ({@see DeckBulkAddCollectionService::addAll}). Pins the deck to mode C
+     * as a side effect whenever any pivot row is written. With `set_built`
+     * true, also flips planned → built.
      */
     public function addAllToCollection(AddAllToCollectionRequest $request, Deck $deck): RedirectResponse
     {

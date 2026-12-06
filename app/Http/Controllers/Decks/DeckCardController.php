@@ -28,6 +28,7 @@ use App\Services\CardStackClaimService;
 use App\Services\DeckCardAssignmentService;
 use App\Services\DeckCardCopiesService;
 use App\Services\DeckCardService;
+use App\Services\DeckCollectionStatusService;
 use App\Services\DeckPrintingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -488,6 +489,10 @@ class DeckCardController extends Controller
      *  - `claim`: `{ deck_id, deck_name, is_this_deck_card }` when the
      *    stack is pivoted *somewhere*, null otherwise. The picker uses
      *    this to grey-out stacks claimed elsewhere.
+     *  - `in_deckbox_of`: `{ deck_id, deck_name }` when the stack lies in
+     *    another deck's deckbox, null otherwise — the implicit hold of
+     *    {@see DeckCollectionStatusService::deckboxesOfOtherDecks}. The
+     *    picker greys these out too; this deck's own deckbox is no hold.
      *
      * Owner-only — same authorisation shape as {@see printings}.
      */
@@ -507,21 +512,28 @@ class DeckCardController extends Controller
 
         // One batched lookup for any current pivot rows on these stacks.
         // Joins to decks for the human-readable deck name shown when a
-        // stack is claimed elsewhere.
+        // stack is claimed elsewhere. A stack may carry several claims:
+        // `currently_assigned` asks for this card's, `claim` names another
+        // card's first, so a shared stack shows whom it is shared with.
         $claims = DB::table('deck_card_card_stack')
             ->join('deck_cards', 'deck_cards.id', '=', 'deck_card_card_stack.deck_card_id')
             ->join('decks', 'decks.id', '=', 'deck_cards.deck_id')
             ->whereIn('deck_card_card_stack.card_stack_id', $stackIds)
+            ->orderBy('decks.name')
+            ->orderBy('deck_cards.id')
             ->get([
                 'deck_card_card_stack.card_stack_id',
                 'deck_card_card_stack.deck_card_id',
                 'deck_cards.deck_id',
                 'decks.name as deck_name',
             ])
-            ->keyBy('card_stack_id');
+            ->groupBy('card_stack_id');
+        $deckboxes = DeckCollectionStatusService::deckboxesOfOtherDecks($deck->user_id, $deck->id);
 
-        $payload = $stacks->map(function (CardStack $stack) use ($claims, $deckCard): array {
-            $claim = $claims->get($stack->id);
+        $payload = $stacks->map(function (CardStack $stack) use ($claims, $deckCard, $deckboxes): array {
+            $stackClaims = $claims->get($stack->id, collect());
+            $assignedHere = $stackClaims->contains('deck_card_id', $deckCard->id);
+            $claim = $stackClaims->firstWhere('deck_card_id', '!=', $deckCard->id) ?? $stackClaims->first();
 
             return [
                 'id' => $stack->id,
@@ -534,12 +546,13 @@ class DeckCardController extends Controller
                     'name' => $stack->container->name,
                     'type' => $stack->container->type->value,
                 ] : null,
-                'currently_assigned' => $claim !== null && $claim->deck_card_id === $deckCard->id,
+                'currently_assigned' => $assignedHere,
                 'claim' => $claim === null ? null : [
                     'deck_id' => $claim->deck_id,
                     'deck_name' => $claim->deck_name,
                     'is_this_deck_card' => $claim->deck_card_id === $deckCard->id,
                 ],
+                'in_deckbox_of' => $stack->container_id === null ? null : ($deckboxes[$stack->container_id] ?? null),
             ];
         })->values()->all();
 

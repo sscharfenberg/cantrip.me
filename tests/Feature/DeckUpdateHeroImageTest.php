@@ -38,6 +38,21 @@ class DeckUpdateHeroImageTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Test]
+    public function deleting_the_hero_printing_keeps_the_deck_without_a_hero_image(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $printing = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'));
+        $deck->update(['default_card_id' => $printing->id]);
+
+        DB::table('default_cards')->where('id', $printing->id)->delete();
+
+        $kept = Deck::query()->find($deck->id);
+        $this->assertNotNull($kept);
+        $this->assertNull($kept->default_card_id);
+    }
+
     private function makeOracleCard(string $name = 'Test Card'): OracleCard
     {
         return OracleCard::create([

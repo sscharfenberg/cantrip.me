@@ -57,7 +57,10 @@ interface AltStack {
 interface BulkClaimCard {
     id: string;
     name: string;
+    /** Copies no stack claims yet — what this page covers. */
     quantity: number;
+    /** Copies stacks already claim for this card; a partly claimed card keeps its printing (no §2). */
+    claimed: number;
     set_code: string | null;
     collector_number: string | null;
     card_image_0: string | null;
@@ -220,6 +223,9 @@ function onSubmit(): void {
                             />
                             <div class="bulk-claim__needed-text">
                                 <strong>{{ card.quantity }}× {{ card.name }}</strong>
+                                <span v-if="card.claimed > 0" class="bulk-claim__claimed">
+                                    {{ $t("pages.deck.bulk_claim.already_claimed", { count: card.claimed }) }}
+                                </span>
                                 <span v-if="card.set_code" class="bulk-claim__set">
                                     {{ card.set_code.toUpperCase() }}:{{ card.collector_number }}
                                 </span>
@@ -254,6 +260,9 @@ function onSubmit(): void {
                             />
                             <div class="bulk-claim__needed-text">
                                 <strong>{{ card.quantity }}× {{ card.name }}</strong>
+                                <span v-if="card.claimed > 0" class="bulk-claim__claimed">
+                                    {{ $t("pages.deck.bulk_claim.already_claimed", { count: card.claimed }) }}
+                                </span>
                                 <span v-if="card.set_code" class="bulk-claim__set">
                                     {{ card.set_code.toUpperCase() }}:{{ card.collector_number }}
                                 </span>
@@ -288,6 +297,9 @@ function onSubmit(): void {
                             />
                             <div class="bulk-claim__needed-text">
                                 <strong>{{ card.quantity }}× {{ card.name }}</strong>
+                                <span v-if="card.claimed > 0" class="bulk-claim__claimed">
+                                    {{ $t("pages.deck.bulk_claim.already_claimed", { count: card.claimed }) }}
+                                </span>
                                 <span v-if="card.set_code" class="bulk-claim__set">
                                     {{ card.set_code.toUpperCase() }}:{{ card.collector_number }}
                                 </span>
@@ -381,7 +393,8 @@ function onSubmit(): void {
         flex-direction: column;
     }
 
-    &__set {
+    &__set,
+    &__claimed {
         opacity: 0.7;
 
         font-size: 0.875rem;

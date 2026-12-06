@@ -9,6 +9,7 @@ use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
+use App\Models\Set;
 use App\Models\User;
 use App\Rules\CommandZonePick;
 use Illuminate\Database\Eloquent\Collection;
@@ -40,15 +41,15 @@ class DeckService
     /**
      * Resolve the newest default card (printing) for an oracle card.
      *
-     * Joins through the set's released_at to pick the most recent printing.
-     * Falls back to the first default card if no set dates are available.
+     * Joins through the set's released_at to pick the most recent printing;
+     * a printing of an undated set comes last ({@see Set::newestFirst()}).
      */
     public static function newestDefaultCard(string $oracleCardId): ?DefaultCard
     {
         return DefaultCard::query()
             ->where('oracle_id', $oracleCardId)
             ->join('sets', 'sets.id', '=', 'default_cards.set_id')
-            ->orderByDesc('sets.released_at')
+            ->orderByRaw(Set::newestFirst())
             ->select('default_cards.*')
             ->first();
     }

@@ -8,6 +8,7 @@ use App\Formats\FormatProfile;
 use App\Models\Deck;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
+use App\Models\Set;
 use App\Rulebreakers\RulebreakerRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -153,7 +154,7 @@ final class DeckCardSearchService
                 's.code as set_code',
                 's.released_at',
             )
-            ->orderBy('s.released_at', 'desc')
+            ->orderByRaw(Set::newestFirst('s.released_at'))
             ->orderBy('dc.id', 'desc')
             ->get();
 

@@ -87,4 +87,18 @@ class Set extends Model
     {
         return $this->hasMany(DefaultCard::class, 'set_id', 'id');
     }
+
+    /**
+     * An ORDER BY expression for "newest set first" with undated sets
+     * (`released_at` NULL) last — for `orderByRaw()`. Spelled out because
+     * the databases disagree: a descending order puts NULLs first on
+     * Postgres and last on SQLite, so an undated printing would be a card's
+     * "newest" in production only.
+     *
+     * @param  string  $column  The column as the query names it, e.g. `s.released_at`.
+     */
+    public static function newestFirst(string $column = 'sets.released_at'): string
+    {
+        return "{$column} DESC NULLS LAST";
+    }
 }

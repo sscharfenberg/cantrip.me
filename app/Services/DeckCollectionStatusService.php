@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Deck;
 use App\Models\DeckCard;
+use App\Models\Set;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -29,12 +30,15 @@ use Illuminate\Support\Facades\DB;
  *       cascade-deletes every pivot row attached to this deck (see
  *       {@see DeckCollectionModeService::setMode}).
  *
- * The five per-card status values returned by {@see statusForDeck}
- * mirror the design-doc taxonomy. Resolution priority (highest →
- * lowest) when multiple matching stacks exist:
+ * The seven per-card states returned by {@see statusForDeck}, highest
+ * priority first:
  *
- *   claimed_for_this_deck > available > claimed_by_other_deck
- *     > wrong_printing > not_owned
+ *   claimed_for_this_deck > partially_claimed > available
+ *     > claimed_by_other_deck > in_other_deckbox > wrong_printing
+ *     > not_owned
+ *
+ * The first two follow from the card's own claims alone; the rest
+ * describe a card no stack is claimed for yet.
  *
  * {@see availabilityForDeck} sits alongside those two and answers a
  * different question for *planned* decks — "can my collection cover
@@ -46,9 +50,13 @@ class DeckCollectionStatusService
 {
     public const STATUS_CLAIMED_FOR_THIS_DECK = 'claimed_for_this_deck';
 
+    public const STATUS_PARTIALLY_CLAIMED = 'partially_claimed';
+
     public const STATUS_AVAILABLE = 'available';
 
     public const STATUS_CLAIMED_BY_OTHER_DECK = 'claimed_by_other_deck';
+
+    public const STATUS_IN_OTHER_DECKBOX = 'in_other_deckbox';
 
     public const STATUS_WRONG_PRINTING = 'wrong_printing';
 
@@ -62,7 +70,7 @@ class DeckCollectionStatusService
 
     /**
      * Planned-deck availability states. Deliberately a separate, coarser
-     * taxonomy from the five mode-C statuses above: a planned deck asks
+     * taxonomy from the mode-C statuses above: a planned deck asks
      * "can my collection cover this slot?", not "which stack backs it?".
      */
     public const AVAILABILITY_AVAILABLE = 'available';
@@ -92,12 +100,18 @@ class DeckCollectionStatusService
     /**
      * Map each deck_card on this deck to its collection status.
      *
-     * Single batched query: pulls every owned stack that matches any of
-     * the deck's `oracle_card_id`s (covers both exact-printing and
-     * wrong-printing cases) plus the deck-membership of those stacks.
-     * Status is then resolved per deck_card row in PHP.
+     * One batched read of every owned stack that matches any of the
+     * deck's `oracle_card_id`s (covers both exact-printing and
+     * wrong-printing cases) plus the deck-membership of those stacks, and
+     * one of the other decks' deckboxes. Status is then resolved per
+     * deck_card row in PHP ({@see resolveStatus}).
      *
-     * @return array<string, string> Keyed by deck_card_id.
+     * Each entry carries the `state`, the copies claimed for the row
+     * (`claimed`, at most `quantity`), the row's `quantity`, and for
+     * `in_other_deckbox` the name of the deck whose deckbox holds the
+     * copies (`deck_name`, null in every other state).
+     *
+     * @return array<string, array{state: string, claimed: int, quantity: int, deck_name: string|null}> Keyed by deck_card_id.
      */
     public static function statusForDeck(Deck $deck): array
     {
@@ -105,24 +119,26 @@ class DeckCollectionStatusService
 
         $deckCardRows = DeckCard::query()
             ->where('deck_id', $deck->id)
-            ->get(['id', 'oracle_card_id', 'default_card_id']);
+            ->get(['id', 'oracle_card_id', 'default_card_id', 'quantity']);
 
         if ($deckCardRows->isEmpty()) {
             return [];
         }
 
         $oracleIds = $deckCardRows->pluck('oracle_card_id')->unique()->values();
+        $deckboxes = self::deckboxesOfOtherDecks($userId, $deck->id);
 
         // For every owned stack matching any of the deck's oracle cards,
-        // collect: stack id, default_card_id, oracle_card_id, and the
-        // pivot target — *both* deck_id and deck_card_id. The deck_card_id
-        // is what distinguishes "claimed_for_this_deck" (stack tied to
-        // this exact deck_card row) from a sibling claim within the same
-        // deck (stack tied to a different deck_card in the same deck).
-        // The sibling case happens after partial-coverage auto-split:
-        // the claimed row carries the pivot, the leftover row doesn't,
-        // and we don't want the leftover to inherit the sibling's badge.
-        // One query, one read; status resolution happens in PHP below.
+        // collect: stack id, default_card_id, amount, container,
+        // oracle_card_id, and the pivot target — *both* deck_id and
+        // deck_card_id. The deck_card_id is what distinguishes the row's
+        // own claims (stack tied to this exact deck_card row) from a
+        // sibling claim within the same deck (stack tied to a different
+        // deck_card in the same deck). The sibling case happens after
+        // partial-coverage auto-split: the claimed row carries the pivot,
+        // the leftover row doesn't, and we don't want the leftover to
+        // inherit the sibling's badge. Status resolution happens in PHP
+        // below.
         $stacks = DB::table('card_stacks')
             ->leftJoin('default_cards', 'default_cards.id', '=', 'card_stacks.default_card_id')
             ->leftJoin('deck_card_card_stack', 'deck_card_card_stack.card_stack_id', '=', 'card_stacks.id')
@@ -132,6 +148,8 @@ class DeckCollectionStatusService
             ->get([
                 'card_stacks.id as stack_id',
                 'card_stacks.default_card_id as stack_default_card_id',
+                'card_stacks.amount as amount',
+                'card_stacks.container_id as container_id',
                 'default_cards.oracle_id as stack_oracle_card_id',
                 'deck_cards.deck_id as claimed_by_deck_id',
                 'deck_cards.id as claimed_by_deck_card_id',
@@ -153,9 +171,9 @@ class DeckCollectionStatusService
         foreach ($deckCardRows as $dc) {
             $result[$dc->id] = self::resolveStatus(
                 $byOracle[$dc->oracle_card_id] ?? [],
-                $dc->default_card_id,
-                $dc->id,
+                $dc,
                 $deck->id,
+                $deckboxes,
             );
         }
 
@@ -400,8 +418,9 @@ class DeckCollectionStatusService
      * questions: the partition needs per-printing amounts out of rows it has
      * already fetched, while this has to constrain a query *before* its
      * LIMIT so a filtered search still returns a full page. **Change one and
-     * you must change the other** — `QuickAddPrintingPreferenceTest` pins
+     * you must change the other** — `FreePrintingsConstraintTest` pins
      * them to the same answer on the same fixture for exactly that reason.
+     * The deckbox half is {@see deckboxesOfOtherDecks} as a subquery.
      *
      * A printing survives when the owner has at least one stack of it that
      * is neither pivoted to a deck_card of another deck nor sitting in a
@@ -438,6 +457,38 @@ class DeckCollectionStatusService
     }
 
     /**
+     * The owner's containers that hold another deck's cards: every
+     * container designated as a deck's deckbox (`decks.container_id`),
+     * except the deck `$deckId` itself — container id → that deck.
+     *
+     * The *implicit* hold of {@see availabilityForDeck}, shared by every
+     * reader that asks whether a stack is spoken for: the free/held
+     * partition, the mode-C status and the "Assign physical copy" picker.
+     * Any other deck counts, whatever its mode or state. Null `$deckId`
+     * excepts no deck. A container two decks share names the first of
+     * them by name.
+     *
+     * @return array<string, array{deck_id: string, deck_name: string}>
+     */
+    public static function deckboxesOfOtherDecks(string $userId, ?string $deckId): array
+    {
+        $decks = DB::table('decks')
+            ->where('user_id', $userId)
+            ->when($deckId !== null, fn (Builder $q) => $q->where('id', '!=', $deckId))
+            ->whereNotNull('container_id')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'container_id']);
+
+        $deckboxes = [];
+        foreach ($decks as $deck) {
+            $deckboxes[$deck->container_id] ??= ['deck_id' => $deck->id, 'deck_name' => $deck->name];
+        }
+
+        return $deckboxes;
+    }
+
+    /**
      * Split the owner's copies of the given oracle cards into the ones this
      * deck may use and the ones another deck holds.
      *
@@ -464,18 +515,7 @@ class DeckCollectionStatusService
      */
     private static function partitionCopies(string $userId, ?string $deckId, array $oracleIds): array
     {
-        // Containers designated as some *other* deck's deckbox. Flipped
-        // to a lookup so the per-stack test below is an isset() rather
-        // than an in_array() scan.
-        $reservedContainerIds = array_flip(
-            DB::table('decks')
-                ->where('user_id', $userId)
-                ->when($deckId !== null, fn (Builder $q) => $q->where('id', '!=', $deckId))
-                ->whereNotNull('container_id')
-                ->distinct()
-                ->pluck('container_id')
-                ->all()
-        );
+        $deckboxes = self::deckboxesOfOtherDecks($userId, $deckId);
 
         $rows = DB::table('card_stacks')
             ->join('default_cards', 'default_cards.id', '=', 'card_stacks.default_card_id')
@@ -484,7 +524,7 @@ class DeckCollectionStatusService
             ->leftJoin('deck_cards', 'deck_cards.id', '=', 'deck_card_card_stack.deck_card_id')
             ->where('card_stacks.user_id', $userId)
             ->whereIn('default_cards.oracle_id', $oracleIds)
-            ->orderByDesc('sets.released_at')
+            ->orderByRaw(Set::newestFirst())
             ->orderByDesc('default_cards.id')
             ->get([
                 'card_stacks.id as stack_id',
@@ -501,7 +541,7 @@ class DeckCollectionStatusService
                 'printing_id' => $row->printing_id,
                 'oracle_id' => $row->oracle_id,
                 'amount' => (int) $row->amount,
-                'held' => $row->container_id !== null && isset($reservedContainerIds[$row->container_id]),
+                'held' => $row->container_id !== null && isset($deckboxes[$row->container_id]),
             ];
 
             if ($row->claimed_by_deck_id !== null && $row->claimed_by_deck_id !== $deckId) {
@@ -528,10 +568,19 @@ class DeckCollectionStatusService
      * Walk the relevant stacks for one deck_card and pick the
      * highest-priority status.
      *
-     * Resolution order (per same-printing stack):
-     *  1. Pivoted to *this* deck_card → `claimed_for_this_deck`.
-     *  2. Pivoted to nothing → `available`.
-     *  3. Pivoted to a deck_card in *another* deck → `claimed_by_other_deck`.
+     * The card's own claims come first. Their copies — every stack
+     * pivoted to this deck_card, of any printing, as
+     * {@see DeckCard::openCopies} counts them — decide alone once there
+     * are any: all of the row's copies → `claimed_for_this_deck`, fewer →
+     * `partially_claimed`, whatever the rest of the collection holds.
+     *
+     * A card no stack is claimed for looks at the same-printing stacks:
+     *  1. Pivoted to nothing and not in another deck's deckbox →
+     *     `available`.
+     *  2. Pivoted to a deck_card in *another* deck → `claimed_by_other_deck`.
+     *  3. Pivoted to nothing but lying in another deck's deckbox →
+     *     `in_other_deckbox` — the implicit hold {@see availabilityForDeck}
+     *     counts too. This deck's own deckbox is no hold.
      *  4. Pivoted to a sibling deck_card in *this same* deck → silently
      *     dropped (treated as consumed). The partial-coverage auto-split
      *     case relies on this: the leftover row must not inherit the
@@ -543,58 +592,75 @@ class DeckCollectionStatusService
      * exists.
      *
      * @param  array<string, array<int, object>>  $stacksByDefault  Owned stacks of the same oracle card, grouped by default_card_id.
+     * @param  array<string, array{deck_id: string, deck_name: string}>  $deckboxes  {@see deckboxesOfOtherDecks}
+     * @return array{state: string, claimed: int, quantity: int, deck_name: string|null}
      */
-    private static function resolveStatus(array $stacksByDefault, string $defaultCardId, string $thisDeckCardId, string $thisDeckId): string
+    private static function resolveStatus(array $stacksByDefault, DeckCard $deckCard, string $thisDeckId, array $deckboxes): array
     {
-        // No owned stacks at all for this oracle card.
-        if ($stacksByDefault === []) {
-            return self::STATUS_NOT_OWNED;
-        }
+        $quantity = (int) $deckCard->quantity;
+        $status = fn (string $state, int $claimed = 0, ?string $deckName = null): array => [
+            'state' => $state,
+            'claimed' => $claimed,
+            'quantity' => $quantity,
+            'deck_name' => $deckName,
+        ];
 
-        // Same-printing stacks first — they decide between claimed-here,
-        // available, and claimed-elsewhere.
-        $samePrinting = $stacksByDefault[$defaultCardId] ?? [];
-        if ($samePrinting !== []) {
-            $claimedByThisCard = false;
-            $hasFree = false;
-            $claimedByOtherDeck = false;
-
-            foreach ($samePrinting as $row) {
-                if ($row->claimed_by_deck_id === null) {
-                    $hasFree = true;
-                } elseif ($row->claimed_by_deck_card_id === $thisDeckCardId) {
-                    $claimedByThisCard = true;
-                } elseif ($row->claimed_by_deck_id !== $thisDeckId) {
-                    $claimedByOtherDeck = true;
+        $claimed = 0;
+        foreach ($stacksByDefault as $rows) {
+            foreach ($rows as $row) {
+                if ($row->claimed_by_deck_card_id === $deckCard->id) {
+                    $claimed += (int) $row->amount;
                 }
-                // else: pivoted to a sibling deck_card in the same deck —
-                // intentionally not counted toward any positive state.
             }
-
-            if ($claimedByThisCard) {
-                return self::STATUS_CLAIMED_FOR_THIS_DECK;
-            }
-            if ($hasFree) {
-                return self::STATUS_AVAILABLE;
-            }
-            if ($claimedByOtherDeck) {
-                return self::STATUS_CLAIMED_BY_OTHER_DECK;
-            }
-            // All same-printing stacks are consumed by sibling rows in
-            // this same deck. Same-printing exists but isn't usable for
-            // this row — fall through to wrong_printing / not_owned
-            // based on what other printings the user has.
+        }
+        if ($claimed > 0) {
+            return $claimed >= $quantity
+                ? $status(self::STATUS_CLAIMED_FOR_THIS_DECK, $quantity)
+                : $status(self::STATUS_PARTIALLY_CLAIMED, $claimed);
         }
 
-        // Other-printing stacks of the same oracle card exist? Then
-        // wrong_printing is the actionable hint (swap the printing).
-        // Otherwise the user has nothing left to back this row → not_owned.
+        // Same-printing stacks first — they decide between available,
+        // claimed-elsewhere and another deck's deckbox.
+        $samePrinting = $stacksByDefault[$deckCard->default_card_id] ?? [];
+        $hasFree = false;
+        $claimedByOtherDeck = false;
+        $heldByDeckbox = null;
+
+        foreach ($samePrinting as $row) {
+            if ($row->claimed_by_deck_id === null) {
+                $deckbox = $row->container_id === null ? null : ($deckboxes[$row->container_id] ?? null);
+                if ($deckbox === null) {
+                    $hasFree = true;
+                } else {
+                    $heldByDeckbox ??= $deckbox['deck_name'];
+                }
+            } elseif ($row->claimed_by_deck_id !== $thisDeckId) {
+                $claimedByOtherDeck = true;
+            }
+            // else: pivoted to a sibling deck_card in the same deck —
+            // intentionally not counted toward any positive state.
+        }
+
+        if ($hasFree) {
+            return $status(self::STATUS_AVAILABLE);
+        }
+        if ($claimedByOtherDeck) {
+            return $status(self::STATUS_CLAIMED_BY_OTHER_DECK);
+        }
+        if ($heldByDeckbox !== null) {
+            return $status(self::STATUS_IN_OTHER_DECKBOX, deckName: $heldByDeckbox);
+        }
+
+        // No usable same-printing stack. Other-printing stacks of the
+        // same oracle card exist? Then wrong_printing is the actionable
+        // hint (swap the printing). Otherwise the user has nothing left
+        // to back this row → not_owned.
         foreach ($stacksByDefault as $printingId => $rows) {
-            if ($printingId !== $defaultCardId && $rows !== []) {
-                return self::STATUS_WRONG_PRINTING;
+            if ($printingId !== $deckCard->default_card_id && $rows !== []) {
+                return $status(self::STATUS_WRONG_PRINTING);
             }
         }
 
-        return self::STATUS_NOT_OWNED;
+        return $status(self::STATUS_NOT_OWNED);
     }
 }

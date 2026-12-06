@@ -175,6 +175,16 @@ class DeckCard extends Model
     }
 
     /**
+     * Copies no stack claims yet: the quantity less every copy of the
+     * stacks this card claims, never below 0. Reads `cardStacks` (loaded
+     * on first use), so a caller that just changed the claims reloads it.
+     */
+    public function openCopies(): int
+    {
+        return max(0, (int) $this->quantity - (int) $this->cardStacks->sum('amount'));
+    }
+
+    /**
      * The user-defined category this card is assigned to, if any.
      *
      * @return BelongsTo<DeckCategory, DeckCard>

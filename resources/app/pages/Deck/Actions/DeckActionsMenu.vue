@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import { hasDeletableContent } from "@/utils/deleteDeck.ts";
@@ -116,6 +116,20 @@ const showAddAllToCollectionModal = ref(false);
 const showUnavailableCardsModal = ref(false);
 /** Whether there is a shopping list worth offering. See the prop's doc. */
 const hasUnavailableCards = computed(() => (props.unavailableCards?.length ?? 0) > 0);
+const page = usePage();
+/**
+ * "Add all to collection" claims the stacks it mints, so it needs the
+ * collection integration's master switch on — the deck's own mode is no
+ * gate, the action switches it to explicit tracking itself.
+ */
+const canAddAllToCollection = computed(
+    () =>
+        props.isOwner &&
+        !props.isArchived &&
+        props.containers !== undefined &&
+        (page.props.auth as { user?: { collection_integration_enabled?: boolean } } | undefined)?.user
+            ?.collection_integration_enabled === true
+);
 const showGroupActions = computed(
     () => props.cards !== undefined && props.categories !== undefined && props.categoryNameMax !== undefined
 );
@@ -133,7 +147,8 @@ const showGroup2 = computed(() => props.isOwner && !props.isArchived && showGrou
 const showGroup3 = computed(
     () =>
         props.isOwner &&
-        (!props.isArchived ||
+        ((!props.isArchived && props.collectionMode === "C") ||
+            canAddAllToCollection.value ||
             hasUnavailableCards.value ||
             (props.hasUnclaimedCards && (props.collectionMode === "B" || props.collectionMode === "C")))
 );
@@ -326,7 +341,7 @@ function onDeleteClick(): void {
                     {{ $t("pages.deck.unavailable.link") }}
                 </button>
             </li>
-            <li v-if="isOwner && !isArchived && containers !== undefined">
+            <li v-if="canAddAllToCollection">
                 <button class="popover-list-item" @click.prevent="openAddAllToCollection">
                     <icon name="add-all" :size="1" />
                     {{ $t("pages.deck.add_all_to_collection.link") }}

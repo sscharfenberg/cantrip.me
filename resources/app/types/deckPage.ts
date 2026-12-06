@@ -233,13 +233,36 @@ export interface DeckMeta {
 }
 
 /**
+ * The state of a mode-C card, highest priority first. The first two
+ * follow from the card's own claims alone (all copies / some of them);
+ * the rest describe a card no stack is claimed for yet: a free copy, one
+ * another deck claims, one lying in another deck's deckbox, another
+ * printing only, nothing at all.
+ */
+export type CollectionStatusState =
+    | "claimed_for_this_deck"
+    | "partially_claimed"
+    | "available"
+    | "claimed_by_other_deck"
+    | "in_other_deckbox"
+    | "wrong_printing"
+    | "not_owned";
+
+/**
  * Per-deck-card collection-integration status. Computed by
  * `DeckCollectionStatusService::statusForDeck` and rendered by
  * `CollectionStatusBadge`. Null on `DeckCardRow.collection_status`
  * outside mode C — see the field-level doc.
  */
-export type CollectionStatus =
-    "claimed_for_this_deck" | "available" | "claimed_by_other_deck" | "wrong_printing" | "not_owned";
+export interface CollectionStatus {
+    state: CollectionStatusState;
+    /** Copies claimed for this row, at most `quantity`. */
+    claimed: number;
+    /** Copies the deck row asks for (`deck_cards.quantity`). */
+    quantity: number;
+    /** The deck whose deckbox holds the copies — set for `in_other_deckbox` only. */
+    deck_name: string | null;
+}
 
 /**
  * Mode-B "implicit deckbox" counts. Computed by
@@ -342,15 +365,14 @@ export interface DeckCardRow {
     quantity: number;
     category_id: string | null;
     /**
-     * Per-card collection status, computed only for owners in mode C
-     * (the deck has at least one claimed stack). Null in modes A and B
-     * and for non-owners.
+     * Per-card collection status, computed only for owners of a deck in
+     * effective mode C. Null in modes A and B and for non-owners.
      */
     collection_status: CollectionStatus | null;
     /**
      * Per-card "implicit deckbox" counts, computed only for owners in
-     * mode B (the deck has a `container_id` but no pivot rows yet).
-     * Null in modes A and C and for non-owners.
+     * effective mode B whose deck has a `container_id`. Null in modes A
+     * and C and for non-owners.
      */
     collection_implicit_status: CollectionImplicitStatus | null;
     /**

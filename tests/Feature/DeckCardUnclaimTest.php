@@ -120,6 +120,72 @@ class DeckCardUnclaimTest extends TestCase
     }
 
     #[Test]
+    public function a_freed_stack_folds_into_an_unclaimed_twin_where_it_lands(): void
+    {
+        [$user, $deck, $deckCard, $stack] = $this->claimedCard();
+        $binder = $this->container($user, 'Binder');
+        $twin = CardStack::create([
+            'user_id' => $user->id,
+            'default_card_id' => $deckCard->default_card_id,
+            'container_id' => $binder->id,
+            'amount' => 3,
+            'finish' => 1,
+            'language' => 'en',
+        ]);
+
+        $this->actingAs($user)->deleteJson($this->url($deck, $deckCard), ['move_to' => $binder->id])->assertOk();
+
+        $this->assertNull($stack->fresh());
+        $this->assertSame(4, $twin->fresh()->amount);
+    }
+
+    #[Test]
+    public function a_stack_staying_put_folds_into_its_twin_there(): void
+    {
+        [$user, $deck, $deckCard, $stack, $deckbox] = $this->claimedCard();
+        $twin = CardStack::create([
+            'user_id' => $user->id,
+            'default_card_id' => $deckCard->default_card_id,
+            'container_id' => $deckbox->id,
+            'amount' => 1,
+            'finish' => 1,
+            'language' => 'en',
+        ]);
+
+        $this->actingAs($user)->deleteJson($this->url($deck, $deckCard))->assertOk();
+
+        $this->assertSame(1, CardStack::query()->count());
+        $this->assertSame(2, CardStack::query()->sole()->amount);
+        $this->assertSame($twin->id, CardStack::query()->sole()->id);
+        $this->assertNull($stack->fresh());
+    }
+
+    #[Test]
+    public function freed_stacks_folding_into_each_other_keep_every_copy(): void
+    {
+        // A folds into B, the oldest twin; B, now holding A's copies too,
+        // folds into C. Folding B as it was loaded would lose A's copies.
+        [$user, $deck, $deckCard, $older, $deckbox] = $this->claimedCard();
+        $older->update(['amount' => 3]);
+        $newer = $older->replicate();
+        $newer->amount = 2;
+        $newer->save();
+        $deckCard->cardStacks()->attach($newer->id);
+        $twin = $older->replicate();
+        $twin->amount = 1;
+        $twin->save();
+        foreach ([[$older, 3], [$newer, 2], [$twin, 1]] as [$stack, $minutesAgo]) {
+            CardStack::query()->whereKey($stack->id)->update(['created_at' => now()->subMinutes($minutesAgo)]);
+        }
+
+        $this->actingAs($user)->deleteJson($this->url($deck, $deckCard))->assertOk();
+
+        $this->assertSame(1, CardStack::query()->count());
+        $this->assertSame(6, CardStack::query()->sole()->amount);
+        $this->assertSame($deckbox->id, CardStack::query()->sole()->container_id);
+    }
+
+    #[Test]
     public function the_card_can_leave_the_deck_too(): void
     {
         [$user, $deck, $deckCard, $stack] = $this->claimedCard();

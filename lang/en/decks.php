@@ -65,6 +65,15 @@ return [
         ],
     ],
 
+    'assign_stack' => [
+        'errors' => [
+            'not_owned' => 'This stack does not belong to you.',
+            'wrong_printing' => 'This stack is a different printing of the card.',
+            'already_claimed' => 'This stack is already claimed by another deck.',
+            'held_by_other_deck' => 'This stack is in the deckbox of ":deck".',
+        ],
+    ],
+
     'copies' => [
         'errors' => [
             'not_claimed' => "That stack isn't in your collection for this card.",

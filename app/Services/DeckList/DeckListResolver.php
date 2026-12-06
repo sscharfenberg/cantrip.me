@@ -7,6 +7,7 @@ use App\Enums\CardLegality;
 use App\Formats\FormatProfile;
 use App\Models\OracleCard;
 use App\Models\OracleCardFace;
+use App\Models\Set;
 use App\Models\User;
 use App\Services\CardNameNormalizer;
 use App\Services\CommandZoneService;
@@ -398,7 +399,7 @@ final class DeckListResolver
         DB::table('default_cards')
             ->join('sets', 'sets.id', '=', 'default_cards.set_id')
             ->whereIn('default_cards.oracle_id', $oracleIds)
-            ->orderByDesc('sets.released_at')
+            ->orderByRaw(Set::newestFirst())
             ->orderByDesc('default_cards.id')
             ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.card_image_0', 'sets.code', 'sets.name', 'sets.path'])
             ->each(function (object $row) use (&$printings): void {

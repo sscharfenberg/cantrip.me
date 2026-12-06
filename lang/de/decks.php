@@ -65,6 +65,15 @@ return [
         ],
     ],
 
+    'assign_stack' => [
+        'errors' => [
+            'not_owned' => 'Dieser Stapel gehört nicht dir.',
+            'wrong_printing' => 'Dieser Stapel ist ein anderer Druck der Karte.',
+            'already_claimed' => 'Dieser Stapel ist bereits einem anderen Deck zugeordnet.',
+            'held_by_other_deck' => 'Dieser Stapel liegt in der Deckbox von „:deck“.',
+        ],
+    ],
+
     'copies' => [
         'errors' => [
             'not_claimed' => 'Dieser Stapel ist nicht für diese Karte in deiner Sammlung.',

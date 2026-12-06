@@ -24,8 +24,9 @@ use Tests\TestCase;
  *
  *  - effectiveMode returns the deck's stored `collection_mode`, with the
  *    user-level master switch overriding to A while it is off.
- *  - statusForDeck resolves each of the five status values.
- *  - statusForDeck issues a single batched join per call (perf smoke).
+ *  - statusForDeck resolves each status, counts the card's own claims
+ *    and treats another deck's deckbox as a hold.
+ *  - statusForDeck issues a bounded number of queries per call (perf smoke).
  */
 class DeckCollectionStatusServiceTest extends TestCase
 {
@@ -174,7 +175,7 @@ class DeckCollectionStatusServiceTest extends TestCase
     // ── statusForDeck ──────────────────────────────────────────────────────
 
     #[Test]
-    public function status_for_deck_returns_each_of_the_five_states(): void
+    public function status_for_deck_returns_each_unclaimed_and_claimed_state(): void
     {
         $user = User::factory()->create();
         $deck = $this->makeDeck($user);
@@ -216,11 +217,11 @@ class DeckCollectionStatusServiceTest extends TestCase
 
         $statuses = DeckCollectionStatusService::statusForDeck($deck);
 
-        $this->assertSame('claimed_for_this_deck', $statuses[$deckCardA->id]);
-        $this->assertSame('available', $statuses[$deckCardB->id]);
-        $this->assertSame('claimed_by_other_deck', $statuses[$deckCardC->id]);
-        $this->assertSame('wrong_printing', $statuses[$deckCardD->id]);
-        $this->assertSame('not_owned', $statuses[$deckCardE->id]);
+        $this->assertSame('claimed_for_this_deck', $statuses[$deckCardA->id]['state']);
+        $this->assertSame('available', $statuses[$deckCardB->id]['state']);
+        $this->assertSame('claimed_by_other_deck', $statuses[$deckCardC->id]['state']);
+        $this->assertSame('wrong_printing', $statuses[$deckCardD->id]['state']);
+        $this->assertSame('not_owned', $statuses[$deckCardE->id]['state']);
     }
 
     #[Test]
@@ -244,8 +245,8 @@ class DeckCollectionStatusServiceTest extends TestCase
 
         $statuses = DeckCollectionStatusService::statusForDeck($deck);
 
-        $this->assertSame('claimed_for_this_deck', $statuses[$claimedRow->id]);
-        $this->assertSame('not_owned', $statuses[$leftoverRow->id]);
+        $this->assertSame('claimed_for_this_deck', $statuses[$claimedRow->id]['state']);
+        $this->assertSame('not_owned', $statuses[$leftoverRow->id]['state']);
     }
 
     #[Test]
@@ -270,8 +271,194 @@ class DeckCollectionStatusServiceTest extends TestCase
 
         $statuses = DeckCollectionStatusService::statusForDeck($deck);
 
-        $this->assertSame('claimed_for_this_deck', $statuses[$claimedRow->id]);
-        $this->assertSame('wrong_printing', $statuses[$leftoverRow->id]);
+        $this->assertSame('claimed_for_this_deck', $statuses[$claimedRow->id]['state']);
+        $this->assertSame('wrong_printing', $statuses[$leftoverRow->id]['state']);
+    }
+
+    #[Test]
+    public function a_card_with_some_copies_claimed_is_partially_claimed_with_the_count(): void
+    {
+        // One of four copies claimed, three more free in the collection.
+        // The claim decides — not the free copies, which would read green.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $oracle = $this->makeOracleCard('Brainstorm');
+        $default = $this->makeDefaultCard($oracle);
+        $claimed = $this->makeCardStack($user, $default, amount: 1);
+        $this->makeCardStack($user, $default, amount: 3);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $default, quantity: 4);
+        $deckCard->cardStacks()->attach($claimed->id);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck);
+
+        $this->assertSame(
+            ['state' => 'partially_claimed', 'claimed' => 1, 'quantity' => 4, 'deck_name' => null],
+            $statuses[$deckCard->id]
+        );
+    }
+
+    #[Test]
+    public function claims_that_together_cover_every_copy_are_claimed_for_this_deck(): void
+    {
+        // Two stacks of two, neither enough alone: it is their sum that
+        // covers the 4-of. A stack bigger than the row reports the row's
+        // quantity as claimed, never more.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $set = $this->makeSet();
+
+        $split = $this->makeOracleCard('Split Claims');
+        $splitPrinting = $this->makeDefaultCard($split, $set);
+        $first = $this->makeCardStack($user, $splitPrinting, amount: 2);
+        $second = $this->makeCardStack($user, $splitPrinting, amount: 2);
+        $splitRow = $this->makeDeckCard($deck, $split, $splitPrinting, quantity: 4);
+        $splitRow->cardStacks()->attach([$first->id, $second->id]);
+
+        $oversized = $this->makeOracleCard('Oversized Claim');
+        $oversizedPrinting = $this->makeDefaultCard($oversized, $set);
+        $big = $this->makeCardStack($user, $oversizedPrinting, amount: 3);
+        $oversizedRow = $this->makeDeckCard($deck, $oversized, $oversizedPrinting, quantity: 2);
+        $oversizedRow->cardStacks()->attach($big->id);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck);
+
+        $this->assertSame(
+            ['state' => 'claimed_for_this_deck', 'claimed' => 4, 'quantity' => 4, 'deck_name' => null],
+            $statuses[$splitRow->id]
+        );
+        $this->assertSame(
+            ['state' => 'claimed_for_this_deck', 'claimed' => 2, 'quantity' => 2, 'deck_name' => null],
+            $statuses[$oversizedRow->id]
+        );
+    }
+
+    #[Test]
+    public function a_claimed_stack_of_another_printing_counts_as_a_claim(): void
+    {
+        // "Switch printing" leaves a stack that was already another
+        // printing claimed. It still backs the copy — the Unclaimed page
+        // does not list it — so the badge must not ask for a printing swap.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $set = $this->makeSet();
+        $oracle = $this->makeOracleCard('Reprinted Card');
+        $wanted = $this->makeDefaultCard($oracle, $set);
+        $other = $this->makeDefaultCard($oracle, $set);
+        $stack = $this->makeCardStack($user, $other, amount: 1);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $wanted, quantity: 1);
+        $deckCard->cardStacks()->attach($stack->id);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck);
+
+        $this->assertSame('claimed_for_this_deck', $statuses[$deckCard->id]['state']);
+        $this->assertSame(1, $statuses[$deckCard->id]['claimed']);
+    }
+
+    #[Test]
+    public function a_copy_in_another_decks_deckbox_is_held_by_that_deck(): void
+    {
+        // No pivot row anywhere, but the only copy lies in the deckbox of
+        // another deck: that deck holds it, as planned-deck availability
+        // says too. The status names the deck — the one whose box it is,
+        // not just any deck with a deckbox.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $elsewhere = $this->makeDeck($user);
+        $elsewhere->update(['name' => 'Elsewhere', 'container_id' => $this->makeContainer($user, 'Elsewhere box')->id]);
+        $holder = $this->makeDeck($user);
+        $holderBox = $this->makeContainer($user, 'Holder box');
+        $holder->update(['name' => 'Krenko Goblins', 'container_id' => $holderBox->id]);
+        $oracle = $this->makeOracleCard('Goblin Bombardment');
+        $default = $this->makeDefaultCard($oracle);
+        $this->makeCardStack($user, $default, $holderBox, amount: 2);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $default, quantity: 1);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck);
+
+        $this->assertSame(
+            ['state' => 'in_other_deckbox', 'claimed' => 0, 'quantity' => 1, 'deck_name' => 'Krenko Goblins'],
+            $statuses[$deckCard->id]
+        );
+    }
+
+    #[Test]
+    public function a_copy_in_this_decks_own_deckbox_stays_available(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $ownBox = $this->makeContainer($user, 'Own box');
+        $deck->update(['container_id' => $ownBox->id]);
+        $oracle = $this->makeOracleCard('Own Box Card');
+        $default = $this->makeDefaultCard($oracle);
+        $this->makeCardStack($user, $default, $ownBox, amount: 1);
+        $deckCard = $this->makeDeckCard($deck, $oracle, $default, quantity: 1);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck->fresh());
+
+        $this->assertSame('available', $statuses[$deckCard->id]['state']);
+    }
+
+    #[Test]
+    public function free_copies_and_explicit_claims_outrank_another_decks_deckbox(): void
+    {
+        // A free copy beside a boxed one is still available; a copy
+        // claimed by another deck beside a boxed one names the claim.
+        // A claim of this card beats the box it lies in.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $otherDeck = $this->makeDeck($user);
+        $otherBox = $this->makeContainer($user, 'Other box');
+        $otherDeck->update(['container_id' => $otherBox->id]);
+        $set = $this->makeSet();
+
+        $freeToo = $this->makeOracleCard('Free Too');
+        $freeTooPrinting = $this->makeDefaultCard($freeToo, $set);
+        $this->makeCardStack($user, $freeTooPrinting, $otherBox);
+        $this->makeCardStack($user, $freeTooPrinting);
+        $freeTooRow = $this->makeDeckCard($deck, $freeToo, $freeTooPrinting);
+
+        $claimedToo = $this->makeOracleCard('Claimed Too');
+        $claimedTooPrinting = $this->makeDefaultCard($claimedToo, $set);
+        $this->makeCardStack($user, $claimedTooPrinting, $otherBox);
+        $claimedElsewhere = $this->makeCardStack($user, $claimedTooPrinting);
+        $this->makeDeckCard($otherDeck, $claimedToo, $claimedTooPrinting)->cardStacks()->attach($claimedElsewhere->id);
+        $claimedTooRow = $this->makeDeckCard($deck, $claimedToo, $claimedTooPrinting);
+
+        $boxedClaim = $this->makeOracleCard('Boxed Claim');
+        $boxedClaimPrinting = $this->makeDefaultCard($boxedClaim, $set);
+        $boxedStack = $this->makeCardStack($user, $boxedClaimPrinting, $otherBox);
+        $boxedClaimRow = $this->makeDeckCard($deck, $boxedClaim, $boxedClaimPrinting);
+        $boxedClaimRow->cardStacks()->attach($boxedStack->id);
+
+        $statuses = DeckCollectionStatusService::statusForDeck($deck);
+
+        $this->assertSame('available', $statuses[$freeTooRow->id]['state']);
+        $this->assertSame('claimed_by_other_deck', $statuses[$claimedTooRow->id]['state']);
+        $this->assertSame('claimed_for_this_deck', $statuses[$boxedClaimRow->id]['state']);
+    }
+
+    #[Test]
+    public function deckboxes_of_other_decks_names_each_box_by_its_deck(): void
+    {
+        // The implicit hold every reader shares: another deck's box maps
+        // to that deck, the excepted deck's own box is absent, and a box
+        // two decks share names the first of them by name.
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $ownBox = $this->makeContainer($user, 'Own');
+        $deck->update(['container_id' => $ownBox->id]);
+        $sharedBox = $this->makeContainer($user, 'Shared');
+        $zed = $this->makeDeck($user);
+        $zed->update(['name' => 'Zed', 'container_id' => $sharedBox->id]);
+        $alpha = $this->makeDeck($user);
+        $alpha->update(['name' => 'Alpha', 'container_id' => $sharedBox->id]);
+        $this->makeDeck($user);
+
+        $this->assertSame(
+            [$sharedBox->id => ['deck_id' => $alpha->id, 'deck_name' => 'Alpha']],
+            DeckCollectionStatusService::deckboxesOfOtherDecks($user->id, $deck->id)
+        );
+        $this->assertArrayHasKey($ownBox->id, DeckCollectionStatusService::deckboxesOfOtherDecks($user->id, null));
     }
 
     // ── implicitStatusForDeck ─────────────────────────────────────────────
@@ -470,9 +657,10 @@ class DeckCollectionStatusServiceTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 
-        // Two queries: deck_cards lookup + the joined stacks query.
-        // Asserting <= 3 to allow connection-level chatter on some drivers.
-        $this->assertLessThanOrEqual(3, count($queries));
+        // Three queries: deck_cards lookup, the other decks' deckboxes and
+        // the joined stacks query. Asserting <= 4 to allow connection-level
+        // chatter on some drivers.
+        $this->assertLessThanOrEqual(4, count($queries));
     }
 
     // ── availabilityForDeck ───────────────────────────────────────────────

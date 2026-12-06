@@ -224,6 +224,25 @@ class DeckCardRemoveClaimedCopiesTest extends TestCase
     }
 
     #[Test]
+    public function copies_another_deck_still_claims_are_not_asked_about(): void
+    {
+        [$user, $deck, $deckCard, $stack, $deckbox] = $this->claimedCard(quantity: 3, claimed: 3, inDeckbox: true);
+        DeckCard::create([
+            'deck_id' => $this->deck($user, 'Other')->id,
+            'oracle_card_id' => $deckCard->oracle_card_id,
+            'default_card_id' => $deckCard->default_card_id,
+            'zone' => DeckZone::Main->value,
+            'quantity' => 3,
+        ])->cardStacks()->attach($stack->id);
+
+        $this->actingAs($user)->deleteJson($this->cardUrl($deck, $deckCard))->assertNoContent();
+
+        $this->assertNull($deckCard->fresh());
+        $this->assertSame($deckbox->id, $stack->fresh()->container_id);
+        $this->assertTrue($stack->fresh()->isClaimed());
+    }
+
+    #[Test]
     public function another_users_container_is_refused_and_nothing_changes(): void
     {
         [$user, $deck, $deckCard, $stack] = $this->claimedCard(quantity: 2, claimed: 2, inDeckbox: true);

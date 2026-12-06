@@ -57,6 +57,21 @@ $state: (
                 color.adjust(map.get(c.$state, "dark", "error", "color"), $lightness: 20%)
             )
     ),
+    "pending": (
+        "background": hsl(
+                from
+                    light-dark(
+                        map.get(c.$state, "dark", "pending", "color"),
+                        map.get(c.$state, "light", "pending", "color")
+                    )
+                    h s l / 50%
+            ),
+        "surface": light-dark(#000, #fff),
+        "border": light-dark(
+                color.adjust(map.get(c.$state, "light", "pending", "color"), $lightness: -10%),
+                color.adjust(map.get(c.$state, "dark", "pending", "color"), $lightness: 10%)
+            )
+    ),
     "info": (
         "background": hsl(from light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "bunker")) h s l / 25%),
         "surface": light-dark(#000, #fff),

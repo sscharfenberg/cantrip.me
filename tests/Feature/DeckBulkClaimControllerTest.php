@@ -663,4 +663,63 @@ class DeckBulkClaimControllerTest extends TestCase
         $this->assertSame(1, $leftover->quantity);
         $this->assertFalse($leftover->cardStacks()->exists());
     }
+
+    #[Test]
+    public function bulk_claim_page_lists_the_open_copies_of_a_partly_claimed_card_in_its_own_printing(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $oracle = $this->makeOracleCard('Lightning Bolt');
+        $default = $this->makeDefaultCard($oracle);
+        $alternate = $this->makeDefaultCard($oracle);
+        $partly = $this->makeDeckCard($deck, $oracle, $default, quantity: 4);
+        $partly->cardStacks()->attach($this->makeCardStack($user, $default)->id);
+        $this->makeCardStack($user, $alternate, amount: 2);
+        $ringOracle = $this->makeOracleCard('Sol Ring');
+        $ring = $this->makeDefaultCard($ringOracle);
+        $whole = $this->makeDeckCard($deck, $ringOracle, $ring, quantity: 2);
+        $whole->cardStacks()->attach($this->makeCardStack($user, $ring, amount: 2)->id);
+
+        $this->actingAs($user)->get("/decks/{$deck->id}/bulk-claim")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('cards', 1)
+                ->where('cards.0.id', $partly->id)
+                ->where('cards.0.quantity', 3)
+                ->where('cards.0.claimed', 1)
+                ->where('cards.0.section', 'missing')
+                ->has('cards.0.alt_stacks', 0)
+            );
+    }
+
+    #[Test]
+    public function bulk_claim_page_offers_another_printing_while_nothing_is_claimed(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck($user);
+        $oracle = $this->makeOracleCard('Lightning Bolt');
+        $default = $this->makeDefaultCard($oracle);
+        $alternate = $this->makeDefaultCard($oracle);
+        $this->makeDeckCard($deck, $oracle, $default, quantity: 4);
+        $this->makeCardStack($user, $alternate, amount: 2);
+
+        $this->actingAs($user)->get("/decks/{$deck->id}/bulk-claim")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('cards.0.quantity', 4)
+                ->where('cards.0.claimed', 0)
+                ->where('cards.0.section', 'alt')
+                ->has('cards.0.alt_stacks', 1)
+            );
+    }
+
+    #[Test]
+    public function bulk_claim_is_refused_while_the_collection_integration_is_off(): void
+    {
+        $user = User::factory()->create(['collection_integration_enabled' => false]);
+        $deck = $this->makeDeck($user);
+
+        $this->actingAs($user)->get("/decks/{$deck->id}/bulk-claim")->assertForbidden();
+        $this->actingAs($user)->post("/decks/{$deck->id}/bulk-claim", [])->assertForbidden();
+    }
 }

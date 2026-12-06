@@ -155,7 +155,7 @@ class DeckShowAvailabilityTest extends TestCase
         $this->actingAs($user)
             ->get(route('decks.show', $deck))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('cards.0.collection_status', 'available')
+                ->where('cards.0.collection_status.state', 'available')
                 ->where('cards.0.collection_availability', null)
             );
     }
