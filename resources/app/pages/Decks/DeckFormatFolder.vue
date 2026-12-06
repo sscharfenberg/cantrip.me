@@ -5,7 +5,6 @@ import DeckListDetailsLink from "@/pages/Decks/DeckListDetailsLink.vue";
 import DeckListFilters from "@/pages/Decks/DeckListFilters.vue";
 import type { DeckRow } from "@/pages/Decks/DecksPage.vue";
 import { type DeckFilters, emptyDeckFilters, filterDecks } from "@/utils/deckListFilters.ts";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- component used in template
 import Accordion from "Components/UI/Accordion.vue";
 import Badge from "Components/UI/Badge.vue";
 

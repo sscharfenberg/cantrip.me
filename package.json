@@ -65,7 +65,7 @@
         "lightningcss": "^1.33.0",
         "minimist": "^1.2.8",
         "npm-run-all2": "^9.0.4",
-        "prettier": "3.10.1",
+        "prettier": "3.10.2",
         "sass-embedded": "^1.106.1",
         "sharp": "^0.35.5",
         "start-server-and-test": "^3.0.13",
