@@ -90,8 +90,15 @@ const openMenu = async (page: Page, trigger: string, scope: Page | Locator = pag
 /** A card's row in the text view, which the seeded account uses. */
 const cardRow = (page: Page, name: string): Locator => page.locator("li.card").filter({ hasText: name });
 
+/** The accessible name of a card's actions menu — deck card, commander or companion — which names the card. */
+const actionsFor = (card: string): string => `Aktionen für ${card}`;
+
+/** The seeded command-zone cards. */
+const LURRUS = "Lurrus of the Dream-Den";
+const ATRAXA = "Atraxa, Praetors' Voice";
+
 /** The card actions menu of one deck card. */
-const cardMenu = (page: Page, name: string): Promise<Locator> => openMenu(page, "Actions", cardRow(page, name));
+const cardMenu = (page: Page, name: string): Promise<Locator> => openMenu(page, actionsFor(name), cardRow(page, name));
 
 /**
  * Pick a printing in the open switch-printing modal.
@@ -144,7 +151,7 @@ test.describe("switching a printing", () => {
         await expect(worth(page)).toContainText("1,52");
         await expect(unclaimedEntry(page)).toHaveCount(0);
 
-        await (await openMenu(page, "Commander actions")).getByRole("button", { name: "Edition wechseln" }).click();
+        await (await openMenu(page, actionsFor(LURRUS))).getByRole("button", { name: "Edition wechseln" }).click();
         await pickPrinting(page, { cn: "355" });
 
         await expect(worth(page)).toContainText("3,50");
@@ -157,7 +164,7 @@ test.describe("switching a printing", () => {
         await expect(worth(page)).toContainText("19,92");
         await expect(unclaimedEntry(page)).toHaveCount(0);
 
-        await (await openMenu(page, "Companion actions")).getByRole("button", { name: "Edition wechseln" }).click();
+        await (await openMenu(page, actionsFor(LURRUS))).getByRole("button", { name: "Edition wechseln" }).click();
         await pickPrinting(page, { cn: "355" });
 
         await expect(worth(page)).toContainText("21,90");
@@ -282,7 +289,7 @@ test.describe("the open-cards entry follows", () => {
         await expect(unclaimedEntry(page)).toHaveCount(1);
 
         await (
-            await openMenu(page, "Commander actions")
+            await openMenu(page, actionsFor(ATRAXA))
         )
             .getByRole("button", { name: "Physisches Exemplar zuordnen" })
             .click();
@@ -290,7 +297,7 @@ test.describe("the open-cards entry follows", () => {
         await expect(unclaimedEntry(page)).toHaveCount(0);
 
         await (
-            await openMenu(page, "Commander actions")
+            await openMenu(page, actionsFor(ATRAXA))
         )
             .getByRole("button", { name: "Physisches Exemplar zuordnen" })
             .click();
@@ -303,7 +310,7 @@ test.describe("the open-cards entry follows", () => {
         await expect(unclaimedEntry(page)).toHaveCount(1);
 
         await (
-            await openMenu(page, "Companion actions")
+            await openMenu(page, actionsFor(LURRUS))
         )
             .getByRole("button", { name: "Physisches Exemplar zuordnen" })
             .click();
@@ -317,7 +324,7 @@ test.describe("the open-cards entry follows", () => {
         await openDeck(page, DECKS.commandZone);
         await expect(unclaimedEntry(page)).toHaveCount(0);
 
-        await (await openMenu(page, "Commander actions")).getByRole("button", { name: "Kommandozone ändern" }).click();
+        await (await openMenu(page, actionsFor(ATRAXA))).getByRole("button", { name: "Kommandozone ändern" }).click();
         await page.locator("#commander_id").fill("Krenko");
         await page.locator(".commander-picker__commander").filter({ hasText: "Krenko, Mob Boss" }).click();
         await page.getByRole("button", { name: "Command Zone bestätigen" }).click();
@@ -333,7 +340,7 @@ test.describe("the open-cards entry follows", () => {
         await page.locator(".companion-picker__tile").filter({ hasText: "Lurrus of the Dream-Den" }).click();
         await expect(unclaimedEntry(page)).toHaveCount(1);
 
-        await (await openMenu(page, "Companion actions")).getByRole("button", { name: "Entfernen" }).click();
+        await (await openMenu(page, actionsFor(LURRUS))).getByRole("button", { name: "Entfernen" }).click();
         await expect(unclaimedEntry(page)).toHaveCount(0);
     });
 

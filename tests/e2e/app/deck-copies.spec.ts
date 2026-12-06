@@ -51,9 +51,12 @@ const openMenu = async (page: Page, trigger: string, scope: Locator): Promise<Lo
     return menu;
 };
 
-/** Open "Edit copies" from a row's menu and return the dialog. */
-const editCopies = async (page: Page, row: Locator, trigger = "Actions"): Promise<Locator> => {
-    await (await openMenu(page, trigger, row)).getByRole("button", { name: "Exemplare bearbeiten" }).click();
+/** The accessible name of a card's actions menu, which names the card. */
+const actionsFor = (card: string): string => `Aktionen für ${card}`;
+
+/** Open "Edit copies" from the menu of `card` in `row` and return the dialog. */
+const editCopies = async (page: Page, row: Locator, card: string): Promise<Locator> => {
+    await (await openMenu(page, actionsFor(card), row)).getByRole("button", { name: "Exemplare bearbeiten" }).click();
     const dialog = page.locator("dialog.modal-dialog[open]");
     await expect(dialog.locator("#deck-card-copies-form")).toBeVisible();
 
@@ -66,7 +69,7 @@ test("re-planning some copies foil splits them off and re-prices the deck", asyn
     await expect(cardRows(page, "Rhystic Study")).toHaveCount(1);
     await expect(cardRows(page, "Rhystic Study").locator(".deck-copies")).toHaveCount(0);
 
-    const dialog = await editCopies(page, cardRows(page, "Rhystic Study"));
+    const dialog = await editCopies(page, cardRows(page, "Rhystic Study"), "Rhystic Study");
     await dialog.locator("#deck-card-copies-count").fill("1");
     await dialog.locator("#deck-card-copies-count").press("Tab");
     await dialog.locator('label[for="finish-foil"]').click();
@@ -111,7 +114,7 @@ test("a foil-only commander is planned and priced as foil, and its language can 
     await expect(commander.locator(".deck-copies__marker--foil")).toBeVisible();
     await expect(worth(page)).toContainText("18,40");
 
-    const dialog = await editCopies(page, commander, "Commander actions");
+    const dialog = await editCopies(page, commander, "Atraxa, Praetors' Voice");
     await expect(dialog.locator("#finish-nonfoil")).toHaveCount(0);
     await expect(dialog.locator("#deck-card-copies-count")).toHaveCount(0);
     await dialog.locator('label[for="language-ja"]').click();
@@ -128,7 +131,7 @@ test("editing one claimed copy foil splits its stack in the collection and re-pr
     const row = cardRows(page, "Evolving Wilds");
     await expect(row.locator(".deck-copies")).toHaveCount(0);
 
-    const dialog = await editCopies(page, row);
+    const dialog = await editCopies(page, row, "Evolving Wilds");
     /* The stack is the card's only group, so the dialog opens on it — the collection's cards. */
     await expect(dialog.getByText("Das sind Karten aus deiner Sammlung", { exact: false })).toBeVisible();
     await dialog.locator("#deck-card-copies-count").fill("1");
