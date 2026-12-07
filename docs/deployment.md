@@ -287,9 +287,10 @@ its users get 403s.
   (`docs/self-hosting/files/waf-report`), with cantrip's entry in `/etc/waf-report/apps.json`. A refusal counts as a
   visitor's, almost certainly the app's own and so a false positive, when it carried cantrip's session cookie,
   tripped more than the scanner file-name rules (920440, 930130, 920500), and came from a client that made no such
-  file-name probe in the window: a scanner keeps the cookie from its first response, so the cookie alone is not
-  enough. Those are reported through `notify` to cantrip's channels (see [Alerts](#alerts)): path, rule, and the
-  request field the rule matched in, never the value or the client. Everything else is only counted. The full list
-  is in `journalctl -u waf-report`, with each entry's audit-log id; the window's end is
-  `/var/lib/waf-report/cantrip.window-end`. No fail2ban jail acts on WAF refusals: the request is refused either way,
-  and a jail would turn a false positive into a ban of a real user.
+  file-name probe in the window — neither in the audit log nor, for the dotfile probes nginx refuses before PHP and
+  the WAF, in cantrip's access log (`access_logs` in that entry): a scanner keeps the cookie from its first response,
+  so the cookie alone is not enough. Those are reported through `notify` to cantrip's channels (see
+  [Alerts](#alerts)): path, rule, and the request field the rule matched in, never the value or the client.
+  Everything else is only counted. The full list is in `journalctl -u waf-report`, with each entry's audit-log id;
+  the window's end is `/var/lib/waf-report/cantrip.window-end`. No fail2ban jail acts on WAF refusals: the request
+  is refused either way, and a jail would turn a false positive into a ban of a real user.
