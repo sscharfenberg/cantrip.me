@@ -1,0 +1,20 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+$search-tokens: (
+    "border": light-dark(
+            color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+            color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+        ),
+    "background": (
+        "odd": light-dark(
+                color.adjust(map.get(c.$grey, "white"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "black"), $alpha: -0.5)
+            ),
+        "even": light-dark(
+                color.adjust(map.get(c.$grey, "infra"), $alpha: -0.35),
+                color.adjust(map.get(c.$grey, "bunker"), $alpha: -0.25)
+            )
+    )
+);

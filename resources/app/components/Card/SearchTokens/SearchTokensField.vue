@@ -24,13 +24,13 @@ import SearchTokensHelp from "./SearchTokensHelp.vue";
 
     :deep(input) {
         width: 100%;
-        padding-inline-end: 2.25rem;
+        padding-inline-end: 2.5rem;
     }
 
     &__help {
         display: flex;
         position: absolute;
-        inset: 0 0.4rem 0 auto;
+        inset: 0 0.75rem 0 auto;
         align-items: center;
     }
 }

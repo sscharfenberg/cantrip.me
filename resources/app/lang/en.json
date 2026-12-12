@@ -182,7 +182,7 @@
             "intro": "While building a new deck, you want to add a specific card. You know that you own the card - somewhere in your 10+ binders/boxes/whatever. After searching for half an hour, you give up and buy a new copy. Sounds familiar? cantrip.me is for you.",
             "lookup": {
                 "placeholder": "Oracle card lookup",
-                "label": "Oracle card lookup — search by name or with search tokens",
+                "label": "Oracle card lookup — search by name or with filters",
                 "no_results": "No cards found.",
                 "truncated": "Showing the first {count} cards — narrow the search to see the rest."
             },
@@ -1756,13 +1756,13 @@
                 "enter": "Enter",
                 "recall": "When the search field is empty, press {tab_key} to repeat the last search.",
                 "tab_key": "Tab",
-                "tokens": "More search tokens — type line, rules text, mana value, rarity, colours — are explained behind the {icon} in the search box."
+                "tokens": "More search filters — type line, rules text, mana value, rarity, colours — are explained behind the {icon} in the search box."
             },
             "change_selection": "Change selection",
             "tokens": {
                 "open": "Search syntax",
                 "title": "Search syntax",
-                "intro": "Type words of a card's name, search tokens, or both: every word and every token must match. Put a value with spaces in double quotes.",
+                "intro": "Type words of a card's name, filters, or both: every word and every filter must match. Put a value with spaces in double quotes.",
                 "name_label": "Name",
                 "rows": {
                     "name": "Every word appears in the card's name — in English or in a translation.",
@@ -1774,9 +1774,9 @@
                     "identity": "Colour identity: id: fits a commander of these colours, = exactly these.",
                     "set": "Printings of a set, by its code.",
                     "number": "Printings with this collector number.",
-                    "negate": "A minus before a token leaves out what it finds."
+                    "negate": "A minus before a filter leaves out what it finds."
                 },
-                "ignored": "A token that means nothing in a box is ignored there — set and collector number, for instance, in the commander picker, which picks a card whatever its printing."
+                "ignored": "A filter that means nothing in a box is ignored there — set and collector number, for instance, in the commander picker, which picks a card whatever its printing."
             }
         }
     },

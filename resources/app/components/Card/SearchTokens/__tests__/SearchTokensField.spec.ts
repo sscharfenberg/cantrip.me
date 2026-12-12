@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import SearchTokensField from "../SearchTokensField.vue";
 
 describe("SearchTokensField", () => {
@@ -30,15 +31,16 @@ describe("SearchTokensField", () => {
         expect(wrapper.find("button").attributes("type")).toBe("button");
     });
 
-    it("opens a popup explaining every token", async () => {
+    it("opens a modal explaining every token", async () => {
         const wrapper = mountField();
-        const popup = wrapper.find("dialog[popover]");
-        const toggle = vi.spyOn(popup.element as HTMLElement, "togglePopover");
+        expect(document.querySelector("dialog.modal-dialog")).toBeNull();
 
         await wrapper.find("button").trigger("click");
 
-        expect(toggle).toHaveBeenCalled();
-        const text = popup.text();
+        const modal = document.querySelector<HTMLDialogElement>("dialog.modal-dialog");
+        expect(modal?.open).toBe(true);
+        expect(modal?.querySelector(".modal-dialog__title")?.textContent).toContain("card.search.tokens.title");
+        const text = modal?.textContent ?? "";
         for (const token of ["t:", "o:", "mv", "r:", "c:", "id:", "set:", "cn:", "-"]) {
             expect(text).toContain(token);
         }
@@ -46,5 +48,16 @@ describe("SearchTokensField", () => {
             expect(text).toContain(`card.search.tokens.rows.${row}`);
         }
         expect(wrapper.vm.submitted).toBe(false);
+    });
+
+    it("removes the modal once it closes", async () => {
+        vi.stubGlobal("matchMedia", () => ({ matches: true, media: "", addEventListener: () => {} }));
+        const wrapper = mountField();
+        await wrapper.find("button").trigger("click");
+
+        document.querySelector<HTMLButtonElement>("dialog.modal-dialog .btn-close")?.click();
+        await nextTick();
+
+        expect(document.querySelector("dialog.modal-dialog")).toBeNull();
     });
 });
