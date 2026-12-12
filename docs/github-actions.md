@@ -1,6 +1,6 @@
 # GitHub Actions workflows
 
-One workflow lives in `.github/workflows/`: `ci.yml`. Nothing on GitHub touches a server — deploys are started from
+Two workflows live in `.github/workflows/`: `ci.yml` and `codeql.yml`. Nothing on GitHub touches a server — deploys are started from
 the workstation, see [docs/deployment.md](deployment.md).
 
 ## Versioning
@@ -30,6 +30,14 @@ On the next deploy `php artisan config:cache` re-reads `package.json` and the ne
 - **Publish test badges** — refreshes the README badges; runs on `main` only and is skipped on pull requests.
 
 CI must pass before deploying: the deploy script refuses a commit whose six required checks are not green on GitHub (see [docs/deployment.md](deployment.md#deploying-production)). Nothing in this workflow touches any server.
+
+## `codeql.yml` — code scanning
+
+**Trigger:** every push to `main`, every pull request, and Mondays at 04:23 UTC, so new queries reach unchanged code.
+
+**Purpose:** CodeQL's advanced setup, one job per language: `actions` (the workflows) and `javascript-typescript` (the Vue and TypeScript frontend, the Node build scripts, the end-to-end specs), both without a build. CodeQL reads no PHP, so the Laravel backend is not analysed. Alerts appear under Security → Code scanning. The checks are not required for a merge or a deploy.
+
+The repository's CodeQL default setup stays off, since GitHub runs only one of the two. AI Scan and agentic autofix stay off as well: they spend Code Security AI credits, even on a public repository.
 
 ## Branch rules on `main`
 

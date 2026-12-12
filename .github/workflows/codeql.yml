@@ -1,0 +1,45 @@
+name: CodeQL
+
+# CodeQL's advanced setup; the repository's default setup stays off, as GitHub
+# runs only one of the two. CodeQL reads no PHP: this analyses the Vue and
+# TypeScript frontend, the Node build scripts, the end-to-end specs and the
+# workflows, not the Laravel backend. Its alerts land under Security → Code
+# scanning; the check is not among the ones a merge or a deploy requires.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly as well, so new queries reach code that has not changed.
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Uploading the results is the only write.
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v7
+
+      # Neither language is compiled, so CodeQL reads the sources as they are.
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
