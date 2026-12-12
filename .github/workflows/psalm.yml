@@ -46,9 +46,11 @@ jobs:
           php artisan key:generate
 
       # Exit code 2 means "issues found", true of every run while type issues
-      # stand; any other failure is Psalm's own and fails the job.
+      # stand; any other failure is Psalm's own and fails the job. Compact
+      # output, because on GitHub Psalm would otherwise turn every type issue
+      # into an error annotation on the run and on a pull request's lines.
       - name: Run Psalm
-        run: vendor/bin/psalm --no-progress --report=psalm.sarif || [ $? -eq 2 ]
+        run: vendor/bin/psalm --no-progress --output-format=compact --report=psalm.sarif || [ $? -eq 2 ]
 
       # Psalm marks its security findings Tainted…, plus WeakHash for md5 and sha1.
       - name: Keep only the security findings
