@@ -1,10 +1,13 @@
 import { default as vitePluginVue } from "@vitejs/plugin-vue";
 import laravelPlugin from "laravel-vite-plugin";
 import { Features } from "lightningcss";
-import { defineConfig, loadEnv } from "vite";
+import { defaultAllowedOrigins, defineConfig, loadEnv } from "vite";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import vitePluginVueDevtools from "vite-plugin-vue-devtools";
 import { aliases } from "./resources/build/aliases.ts";
+
+/** Staging, whose pages can load the frontend from the dev server on this machine. */
+const STAGING_ORIGIN = "https://cantrip.local";
 
 /*
  * https://vite.dev/config/
@@ -143,11 +146,21 @@ export default defineConfig(({ mode }) => {
             emptyOutDir: true
         },
 
+        /*
+         * https://vite.dev/config/server-options.html
+         * Staging loads its frontend from this server too (docs/development.md
+         * § "Vite dev server for staging"): its DEV_SERVER_URL names
+         * http://localhost:5173, so the port must not move to the next free one,
+         * and its origin may fetch from here. No other site may: a page that
+         * can fetch from the dev server can read the source it serves.
+         */
         server: {
-            // When VITE_SERVER_ORIGIN is set, Vite advertises that URL in
-            // public/hot so Laravel generates correct HTTPS asset URLs.
-            origin: env.VITE_SERVER_ORIGIN || undefined,
-            cors: true,
+            host: "localhost",
+            port: 5173,
+            strictPort: true,
+            cors: {
+                origin: [defaultAllowedOrigins, ...(env.APP_URL ? [env.APP_URL] : []), STAGING_ORIGIN]
+            },
             watch: {
                 ignored: [
                     "**/vendor/**",

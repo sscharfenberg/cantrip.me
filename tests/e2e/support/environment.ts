@@ -278,17 +278,12 @@ export const restoreHotFile = (): void => {
 /**
  * Deal with `public/hot`, which decides where the app loads its assets from.
  *
- * The file is written by `npm run dev` and is NOT removed when that server
- * stops, so it very often outlives it. While it exists, `@vite` points every
- * asset at the URL it names and ignores the built manifest entirely — so a stale
- * one means a run against a page with no CSS and no JavaScript, which presents
- * as every selector timing out.
- *
- * This repo has a second, sharper version of the trap: development happens on
- * the staging server, and a `public/hot` written for a dev server there names a
- * remote host. If such a file ever lands locally, the assertions run against a
- * page pulling its bundle from a host that may not even be serving — which is
- * why PhpStorm excludes `public/hot` from deployment.
+ * `npm run dev` writes the file and removes it when it exits or is
+ * interrupted, but a dev server that is killed outright or crashes leaves it
+ * behind. While it exists, `@vite` points every asset at the URL it names and
+ * ignores the built manifest entirely — so a stale one means a run against a
+ * page with no CSS and no JavaScript, which presents as every selector timing
+ * out.
  *
  * A LIVE dev server is left alone: it serves assets perfectly well, and stealing
  * the marker out from under a running `npm run dev` would be worse than the

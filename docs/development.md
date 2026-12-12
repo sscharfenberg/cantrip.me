@@ -2,9 +2,11 @@
 
 ## Running the dev environment
 
+Development runs against staging (`https://cantrip.local`, LAN only): its PHP is the working tree, uploaded to debbie ([deployment.md](deployment.md#staging)), and a browser on the workstation loads the frontend from `npm run dev` on the workstation ([Vite dev server for staging](#vite-dev-server-for-staging)). Staging stays up between sessions.
+
 ### `composer dev`
 
-Starts all development services in parallel (via `concurrently`):
+Runs the whole app on the workstation instead, all services in parallel (via `concurrently`):
 
 * `php artisan serve` — Laravel dev server
 * `php artisan queue:listen` — Queue worker
@@ -26,6 +28,18 @@ Starts all development services in parallel (via `concurrently`):
 ### Vite dev server
 
 Ensure `.env` has `APP_ENV=local`, `APP_DEBUG=true`, and `APP_URL` pointing to the correct host. The `public/hot` file must be present for Vite HMR to work.
+
+### Vite dev server for staging
+
+Staging can load its frontend from the Vite dev server on the workstation. A change to Vue, TypeScript, SCSS or `resources/app/lang` then shows in the browser at once (HMR), without a build and an upload of `public/build`. PHP, Blade, `lang/*.php`, the icon sprite and everything else under `public/` still come from staging, and still need an upload.
+
+Staging's `.env` sets `DEV_SERVER_URL=http://localhost:5173`. A browser that opens any page with `?dev-server=on` gets a cookie for 30 days, and for that browser `@vite` points at the dev server instead of `public/build` (`App\Http\Middleware\UseLocalDevServer`). The browser resolves `localhost` to its own machine, so the dev server is never reachable from the LAN, and debbie needs no port, proxy or firewall rule for it. Other browsers and devices keep the built bundle. Production ignores the setting.
+
+1. Run `npm run dev` on the workstation. It listens on `localhost:5173` only, refuses to move to another port while that one is taken, and answers CORS for `https://cantrip.local` (`vite.config.ts`).
+2. Open `https://cantrip.local/?dev-server=on`. A page served over HTTPS may load `http://localhost`, since a loopback address is not mixed content. Chrome may ask once whether cantrip.local may access other apps and services on this device: allow it.
+3. From then on every staging page in that browser loads from the dev server, across browser restarts, until `?dev-server=off` switches back to the built bundle or the cookie runs out 30 days after the last `?dev-server=on`.
+
+While the dev server is on, staging sends no Content-Security-Policy (as with `public/hot`), so a CSP violation shows only with the built bundle and in the Playwright suite. A blank page with the cookie set means the dev server is not running: start `npm run dev`, or open `?dev-server=off`.
 
 ### Production build
 

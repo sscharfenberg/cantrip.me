@@ -19,6 +19,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Local dev server
+    |--------------------------------------------------------------------------
+    |
+    | Staging only: the URL of the Vite dev server on the developer's machine
+    | (`http://localhost:5173`). A browser that opts in with `?dev-server=on`
+    | loads the frontend from there; see App\Http\Middleware\UseLocalDevServer
+    | and docs/development.md. Unset everywhere else; production ignores it.
+    |
+    */
+    'dev_server' => [
+        'url' => env('DEV_SERVER_URL'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | CSV import settings
     |--------------------------------------------------------------------------
     */

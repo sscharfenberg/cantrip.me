@@ -36,10 +36,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * the policy is then report-only, violations are reported and show in the
  * browser console, and nothing is blocked.
  *
- * Skipped while Vite's dev server runs (`public/hot`), whose scripts and
- * websocket come from another origin, and for the exception page in debug
- * mode, which renders with inline scripts. The prerendered maintenance page
- * never reaches the app, so it has no policy.
+ * Skipped while Vite's dev server runs (`public/hot`, or a browser that
+ * switched {@see UseLocalDevServer} on), whose scripts and websocket come
+ * from another origin, and for the exception page in debug mode, which
+ * renders with inline scripts. The prerendered maintenance page never
+ * reaches the app, so it has no policy.
  */
 class ContentSecurityPolicy
 {

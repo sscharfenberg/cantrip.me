@@ -3,6 +3,7 @@
 use App\Http\Middleware\ConfigureLocale;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\UseLocalDevServer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, so error pages (a 404 never reaches the web group) carry it too.
-        $middleware->append(ContentSecurityPolicy::class);
+        // UseLocalDevServer first: the policy is left out while Vite runs hot.
+        $middleware->append([UseLocalDevServer::class, ContentSecurityPolicy::class]);
+        $middleware->encryptCookies(except: [UseLocalDevServer::NAME]);
         $middleware->web(append: [
             ConfigureLocale::class, // determine the correct locale
             HandleInertiaRequests::class, // handle inertia requests

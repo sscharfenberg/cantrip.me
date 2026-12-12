@@ -232,10 +232,12 @@ steps inside a run, which no unit sees.
 
 ## Staging
 
-Staging is the remote development server. Code reaches it as an upload of the working tree, with `vendor/` and
-`public/build` (plus the icon sprite) built on the workstation; exclude `public/hot`, `.env` and `storage/`. No Vite
-dev server runs there. `ct artisan …` runs artisan on staging; Scryfall syncs there are started by hand
-(`ct artisan scryfall:update`).
+Staging is the remote development server. It stays up, not in maintenance mode: nginx serves it to the LAN only. Code
+reaches it as an upload of the working tree, with `vendor/` and `public/build` (plus the icon sprite) built on the
+workstation; exclude `public/hot`, `.env` and `storage/`. No Vite dev server runs there; a browser on the workstation
+can load the frontend from the workstation's `npm run dev` instead
+([development.md](development.md#vite-dev-server-for-staging)). `ct artisan …` runs artisan on staging; Scryfall syncs
+there are started by hand (`ct artisan scryfall:update`).
 
 ## The workstation tool `ct`
 

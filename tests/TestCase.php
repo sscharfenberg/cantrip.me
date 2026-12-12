@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\DB;
 use PDOException;
 
@@ -16,7 +17,22 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        $this->ignoreDevServer();
         $this->withoutVite();
+        $this->ignoreDevServer();
+    }
+
+    /**
+     * Points Vite at a hot file that never exists, so an `npm run dev` running
+     * on the workstation (its `public/hot`) cannot switch tests to the dev
+     * server and the Content-Security-Policy off. Called for the real instance,
+     * which `withVite()` restores, and for the fake `withoutVite()` installs,
+     * whose `useHotFile()` does nothing — hence the bound closure.
+     */
+    private function ignoreDevServer(): void
+    {
+        $path = storage_path('framework/no-dev-server-in-tests.hot');
+        \Closure::bind(fn () => $this->hotFile = $path, app(Vite::class), Vite::class)();
     }
 
     /**
