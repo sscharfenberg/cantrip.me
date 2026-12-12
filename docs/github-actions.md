@@ -1,6 +1,6 @@
 # GitHub Actions workflows
 
-Two workflows live in `.github/workflows/`: `ci.yml` and `codeql.yml`. Nothing on GitHub touches a server — deploys are started from
+Three workflows live in `.github/workflows/`: `ci.yml`, `codeql.yml` and `psalm.yml`. Nothing on GitHub touches a server — deploys are started from
 the workstation, see [docs/deployment.md](deployment.md).
 
 ## Versioning
@@ -38,6 +38,14 @@ CI must pass before deploying: the deploy script refuses a commit whose six requ
 **Purpose:** CodeQL's advanced setup, one job per language: `actions` (the workflows) and `javascript-typescript` (the Vue and TypeScript frontend, the Node build scripts, the end-to-end specs), both without a build. CodeQL reads no PHP, so the Laravel backend is not analysed. Alerts appear under Security → Code scanning. The checks are not required for a merge or a deploy.
 
 The repository's CodeQL default setup stays off, since GitHub runs only one of the two. AI Scan and agentic autofix stay off as well: they spend Code Security AI credits, even on a public repository.
+
+## `psalm.yml` — taint analysis of the backend
+
+**Trigger:** every push to `main`, every pull request, and Mondays at 04:41 UTC, so a Psalm or plugin update reaches unchanged code.
+
+**Purpose:** the PHP that CodeQL cannot read. Psalm with the Laravel plugin (`psalm.xml`) follows request input through the backend into SQL, HTML, shell commands, file paths, redirects and outgoing requests. Psalm 7 reports type issues in the same run; the workflow keeps only the security findings (`Tainted…` and `WeakHash`) and uploads them to Security → Code scanning under the category `psalm`. Psalm exits with 2 whenever it reports anything, which the job accepts; any other failure fails it. The check is not required for a merge or a deploy.
+
+`vendor/bin/psalm` runs the same analysis locally and prints every finding, type issues included.
 
 ## Branch rules on `main`
 

@@ -45,6 +45,7 @@ composer test:pgsql                        # Staging suite against Postgres — 
 composer test:pgsql -- --filter=DeckTest   # filtered on staging
 composer test:postgres                     # Postgres suite against the throwaway e2e Postgres (npm run e2e:db:up first)
 php artisan tinker
+vendor/bin/psalm                           # Psalm: types and taint analysis (CI uploads only the security findings)
 
 # Full setup from scratch
 composer setup        # composer install + .env.production + key + migrate + npm install + build

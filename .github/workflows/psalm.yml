@@ -1,0 +1,65 @@
+name: Psalm
+
+# Psalm's taint analysis (psalm.xml) follows request input through the Laravel
+# backend into SQL, HTML, shell commands, file paths, redirects and outgoing
+# requests — the PHP that CodeQL cannot read (codeql.yml). Psalm 7 reports type
+# issues in the same run; only the security findings reach code scanning. The
+# check is not among the ones a merge or a deploy requires.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly as well, so a Psalm or plugin update reaches code that has not changed.
+  schedule:
+    - cron: "41 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  taint-analysis:
+    name: Psalm taint analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Uploading the results is the only write.
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      # The Laravel plugin boots the application to read its container.
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Exit code 2 means "issues found", true of every run while type issues
+      # stand; any other failure is Psalm's own and fails the job.
+      - name: Run Psalm
+        run: vendor/bin/psalm --no-progress --report=psalm.sarif || [ $? -eq 2 ]
+
+      # Psalm marks its security findings Tainted…, plus WeakHash for md5 and sha1.
+      - name: Keep only the security findings
+        run: >
+          jq 'def security: startswith("Tainted") or . == "WeakHash";
+          .runs[] |= (.results |= map(select(.ruleId | security))
+          | .tool.driver.rules |= map(select(.id | security)))'
+          psalm.sarif > psalm-security.sarif
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: psalm-security.sarif
+          category: psalm
