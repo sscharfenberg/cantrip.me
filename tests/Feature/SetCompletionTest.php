@@ -36,6 +36,7 @@ class SetCompletionTest extends TestCase
                 'released_at' => '2020-01-01',
                 'set' => null,
                 'master' => ['owned' => 1, 'total' => 2],
+                'value' => 0.0,
             ],
             [
                 'code' => 'tst',
@@ -43,8 +44,9 @@ class SetCompletionTest extends TestCase
                 'path' => '/storage/set/tst.svg',
                 'set_type' => 'expansion',
                 'released_at' => '2020-01-01',
-                'set' => ['owned' => 2, 'total' => 3],
-                'master' => ['owned' => 3, 'total' => 6],
+                'set' => ['owned' => 3, 'total' => 5],
+                'master' => ['owned' => 5, 'total' => 9],
+                'value' => 4.9,
             ],
         ], SetCompletionService::setsOf($this->user));
     }
@@ -54,16 +56,18 @@ class SetCompletionTest extends TestCase
     {
         $completion = SetCompletionService::forSet($this->user, Set::where('code', 'tst')->sole());
 
-        $this->assertSame(['owned' => 2, 'total' => 3], $completion['progress']['set']);
-        $this->assertSame(['owned' => 3, 'total' => 6], $completion['progress']['master']);
-        $this->assertSame(3, $completion['set']['printed_size']);
+        $this->assertSame(['owned' => 3, 'total' => 5], $completion['progress']['set']);
+        $this->assertSame(['owned' => 5, 'total' => 9], $completion['progress']['master']);
         $this->assertSame(
             [
                 ['1', 2, 0, true, false],
                 ['2', 0, 0, true, true],
+                ['2XM-1', 0, 0, true, true],
+                ['2s', 1, 0, false, false],
                 ['3a', 0, 0, true, false],
                 ['3b', 1, 0, true, false],
                 ['4', 0, 1, false, false],
+                ['S1', 1, 0, true, false],
                 ['★2', 1, 0, false, false],
             ],
             array_map(fn (array $printing): array => [
@@ -74,6 +78,8 @@ class SetCompletionTest extends TestCase
                 $printing['missing_in_set'],
             ], $completion['printings']),
         );
+        $this->assertSame(['image.jpg', 'back.jpg'], [$completion['printings'][0]['image'], $completion['printings'][0]['image_back']]);
+        $this->assertNull($completion['printings'][1]['image_back']);
     }
 
     #[Test]
@@ -84,15 +90,15 @@ class SetCompletionTest extends TestCase
         $this->get('/collection/sets/tst/missing')
             ->assertOk()
             ->assertHeader('Content-Disposition', 'attachment; filename="tst-missing-set.txt"')
-            ->assertSeeText("1 Llanowar Elves (TST) 2\n", false);
+            ->assertSeeText("1 Llanowar Elves (TST) 2\n1 Llanowar Elves (TST) 2XM-1\n", false);
         $this->assertSame(
-            "1 Llanowar Elves (TST) 2\n1 Llanowar Elves (TST) 3a\n1 Llanowar Elves (TST) 4\n",
+            "1 Llanowar Elves (TST) 2\n1 Llanowar Elves (TST) 2XM-1\n1 Llanowar Elves (TST) 3a\n1 Llanowar Elves (TST) 4\n",
             $this->get('/collection/sets/tst/missing?view=master')->getContent(),
         );
         $this->assertSame(
             "1 Llanowar Elves (NOS) 1\n",
             $this->get('/collection/sets/nos/missing?view=set')->getContent(),
-            'a set without a printed size lists its master set',
+            'a set without a main set lists its master set',
         );
         $this->get('/collection/sets/tst/missing?view=everything')->assertSessionHasErrors('view');
     }
@@ -112,8 +118,8 @@ class SetCompletionTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Collection/Sets/SetPage')
                 ->where('set.code', 'tst')
-                ->where('progress.set.owned', 2)
-                ->has('printings', 6)
+                ->where('progress.set.owned', 3)
+                ->has('printings', 9)
             );
         $this->get('/collection/sets/emp')
             ->assertInertia(fn (AssertableInertia $page) => $page

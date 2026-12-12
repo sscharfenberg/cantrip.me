@@ -77,6 +77,7 @@ class DefaultCard extends Model
         'price_eur_foil',
         'price_eur_etched',
         'digital',
+        'main_set',
         'rarity',
         'artist_id',
         'set_id',
@@ -102,6 +103,7 @@ class DefaultCard extends Model
         'price_eur_foil' => 'decimal:2',
         'price_eur_etched' => 'decimal:2',
         'digital' => 'boolean',
+        'main_set' => 'boolean',
     ];
 
     /**

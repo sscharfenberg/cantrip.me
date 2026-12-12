@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import SetCompletionMeter from "@/pages/Collection/Sets/SetCompletionMeter.vue";
+import SetCompletionPanel from "@/pages/Collection/Sets/SetCompletionPanel.vue";
 import SetCompletionViewSwitch from "@/pages/Collection/Sets/SetCompletionViewSwitch.vue";
-import { progressOf, sortSets } from "@/utils/setCompletion.ts";
+import { filterSets, progressOf, SET_COMPLETION_SORTS, setsInView, sortSets } from "@/utils/setCompletion.ts";
 import type { SetCompletionSort } from "@/utils/setCompletion.ts";
-import RadioButtonGroup from "Components/Form/Radio/RadioButtonGroup.vue";
+import MonoSelect from "Components/Form/Select/MonoSelect.vue";
+import Badge from "Components/UI/Badge.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
@@ -18,16 +21,14 @@ const props = defineProps<{
     sets: SetCompletionRow[];
 }>();
 
-const { view, sort, setSort } = useSetCompletionView();
-const { formatDate } = useFormatting();
+const { view, sort, query, setSort } = useSetCompletionView();
+const { formatDate, formatPrice } = useFormatting();
+const { t } = useI18n();
 
-const sortedSets = computed(() => sortSets(props.sets, sort.value, view.value));
+const listedSets = computed(() => setsInView(props.sets, view.value));
+const shownSets = computed(() => sortSets(filterSets(listedSets.value, query.value), sort.value, view.value));
 const sortOptions = computed(() =>
-    (["completion", "released", "name"] as const).map(value => ({
-        value,
-        label: `pages.sets.sort.${value}`,
-        checked: sort.value === value
-    }))
+    SET_COMPLETION_SORTS.map(value => ({ value, label: t(`pages.sets.sort.${value}`) }))
 );
 
 const { setBreadcrumbs } = useBreadcrumbs();
@@ -48,19 +49,35 @@ setBreadcrumbs([
     <paragraph>{{ $t("pages.sets.explanation") }}</paragraph>
     <template v-if="sets.length">
         <div class="sets-toolbar">
-            <set-completion-view-switch />
-            <fieldset class="sets-toolbar__sort">
-                <legend class="sets-toolbar__legend">{{ $t("pages.sets.sort.label") }}</legend>
-                <radio-button-group
-                    name="set_completion_sort"
-                    layout="row"
-                    :radio-buttons="sortOptions"
-                    @change="setSort(($event.target as HTMLInputElement).value as SetCompletionSort)"
+            <set-completion-panel :legend="$t('pages.sets.search.label')" class="sets-toolbar__search">
+                <div class="form-group sets-search">
+                    <div class="form-group__addon"><icon name="search" /></div>
+                    <input
+                        v-model="query"
+                        type="search"
+                        class="form-input"
+                        :placeholder="$t('pages.sets.search.placeholder')"
+                        :aria-label="$t('pages.sets.search.placeholder')"
+                    />
+                </div>
+            </set-completion-panel>
+            <set-completion-view-switch class="sets-toolbar__view" />
+            <set-completion-panel :legend="$t('pages.sets.sort.label')" class="sets-toolbar__sort">
+                <mono-select
+                    class="sets-sort"
+                    :options="sortOptions"
+                    :selected="sort"
+                    :sort="false"
+                    :clearable="false"
+                    addon-icon="sort"
+                    @change="setSort($event as SetCompletionSort)"
                 />
-            </fieldset>
+            </set-completion-panel>
         </div>
-        <ul class="sets">
-            <li v-for="set in sortedSets" :key="set.code" class="sets__row">
+        <paragraph v-if="listedSets.length === 0">{{ $t("pages.sets.none_in_view") }}</paragraph>
+        <paragraph v-else-if="shownSets.length === 0">{{ $t("pages.sets.search.none", { query }) }}</paragraph>
+        <ul v-else class="sets">
+            <li v-for="set in shownSets" :key="set.code" class="sets__row">
                 <img v-if="set.path" :src="set.path" alt="" class="sets__icon" />
                 <span v-else class="sets__icon" />
                 <span class="sets__name">
@@ -69,9 +86,16 @@ setBreadcrumbs([
                         {{ set.code.toUpperCase() }}
                         <template v-if="set.released_at"> · {{ formatDate(set.released_at) }}</template>
                         · {{ $t(`pages.sets.type.${set.set_type}`) }}
-                        <template v-if="view === 'set' && set.set === null">
-                            · {{ $t("pages.sets.master_only") }}
-                        </template>
+                        <span v-if="set.value > 0" class="sets__value">· {{ formatPrice(set.value) }}</span>
+                        <badge
+                            v-if="view === 'set' && set.set === null"
+                            v-tooltip="$t('pages.sets.master_only.explanation')"
+                            type="info"
+                            tabindex="0"
+                            class="sets__badge"
+                        >
+                            {{ $t("pages.sets.master_only.label") }}
+                        </badge>
                     </span>
                 </span>
                 <set-completion-meter class="sets__meter" :progress="progressOf(set, view)" />
@@ -94,23 +118,36 @@ setBreadcrumbs([
 
 .sets-toolbar {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
     flex-wrap: wrap;
 
     margin: map.get(s.$pages, "sets", "toolbar-margin");
-    gap: 1rem 2rem;
+    gap: map.get(s.$pages, "sets", "toolbar-gap");
 
-    &__sort {
-        padding: 0;
-        border: 0;
-        margin: 0;
+    &__search {
+        flex: 1 1 16rem;
     }
 
-    &__legend {
-        padding: 0;
+    &__view {
+        flex: 1 1 20rem;
+    }
 
-        font-weight: 600;
+    // A size of its own: sized by its content, the panel would shrink to the
+    // label picked, and the dropdown's list, as wide as the select, cut the
+    // longer ones off.
+    &__sort {
+        flex: 1 1 16rem;
+    }
+}
+
+.sets-search {
+    flex-wrap: nowrap;
+
+    gap: 0;
+
+    .form-input {
+        min-width: 0;
+
+        flex: 1;
     }
 }
 
@@ -125,6 +162,7 @@ setBreadcrumbs([
 
     &__row {
         display: grid;
+        position: relative;
         align-items: center;
         grid-template-columns: auto minmax(0, 1fr) minmax(10rem, 20rem);
 
@@ -137,6 +175,11 @@ setBreadcrumbs([
 
         &:nth-child(even) {
             background-color: map.get(c.$pages, "sets", "row", "background", "even");
+        }
+
+        &:hover,
+        &:focus-within {
+            background-color: map.get(c.$pages, "sets", "row", "background", "hover");
         }
 
         &:first-child {
@@ -166,10 +209,35 @@ setBreadcrumbs([
         flex-direction: column;
     }
 
+    // The whole row is the set's link: the link's box stretches over it.
+    &__link::after {
+        position: absolute;
+        inset: 0;
+
+        content: "";
+    }
+
     &__meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+
+        gap: 0 0.5ch;
+
         color: map.get(c.$pages, "sets", "row", "muted");
 
         font-size: 0.875em;
+    }
+
+    // Above the row's stretched link, so its tooltip opens on hover.
+    &__badge {
+        position: relative;
+        z-index: 1;
+
+        padding: map.get(s.$pages, "sets", "badge", "padding");
+
+        font-size: 0.875em;
+        font-weight: 600;
     }
 
     &__meter {

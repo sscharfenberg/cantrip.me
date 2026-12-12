@@ -9,10 +9,10 @@ describe("useSetCompletionView", () => {
 
     const load = async () => (await import("Composables/useSetCompletionView.ts")).useSetCompletionView;
 
-    it("starts on the set as printed, most complete first", async () => {
+    it("starts on the main set, most unique cards owned first", async () => {
         const { view, sort } = (await load())();
         expect(view.value).toBe("set");
-        expect(sort.value).toBe("completion");
+        expect(sort.value).toBe("owned");
     });
 
     it("restores the stored choices and ignores unknown ones", async () => {
@@ -20,7 +20,16 @@ describe("useSetCompletionView", () => {
         localStorage.setItem("cantrip:set-completion:sort", "price");
         const { view, sort } = (await load())();
         expect(view.value).toBe("master");
-        expect(sort.value).toBe("completion");
+        expect(sort.value).toBe("owned");
+    });
+
+    it("restores each order the dropdown offers", async () => {
+        for (const stored of ["completion", "value"]) {
+            localStorage.setItem("cantrip:set-completion:sort", stored);
+            vi.resetModules();
+            const { sort } = (await load())();
+            expect(sort.value).toBe(stored);
+        }
     });
 
     it("shares one state between callers and stores each change", async () => {

@@ -3,6 +3,15 @@
 @use "../../global-color-tokens" as c;
 
 $sets: (
+    "panel": (
+        "background": light-dark(color.adjust(#fff, $alpha: -0.25), color.adjust(#000, $alpha: -0.25)),
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+            ),
+        "legend": light-dark(map.get(c.$grey, "black"), map.get(c.$grey, "white")),
+        "muted": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron"))
+    ),
     "row": (
         "border": light-dark(
                 color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
@@ -16,17 +25,28 @@ $sets: (
             "odd": light-dark(
                     color.adjust(map.get(c.$grey, "astral"), $alpha: -0.5),
                     color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.5)
+                ),
+            "hover": light-dark(
+                    color.adjust(map.get(c.$grey, "fog"), $alpha: -0.4),
+                    color.adjust(map.get(c.$grey, "abbey"), $alpha: -0.4)
                 )
         ),
         "muted": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron"))
     ),
     "meter": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+            ),
         "track": light-dark(
                 color.adjust(map.get(c.$grey, "mystic"), $alpha: -0.25),
                 color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.05)
             ),
         "bar": light-dark(map.get(c.$state, "light", "pending", "color"), map.get(c.$state, "dark", "pending", "color")),
-        "complete": light-dark(map.get(c.$state, "light", "success", "color"), map.get(c.$state, "dark", "success", "color"))
+        "complete": light-dark(
+                map.get(c.$state, "light", "success", "color"),
+                map.get(c.$state, "dark", "success", "color")
+            )
     ),
     "printing": (
         "missing-border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "abbey"))

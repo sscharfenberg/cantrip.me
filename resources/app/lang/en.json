@@ -1576,24 +1576,45 @@
             "link": "Set completion",
             "explanation": "Every paper set you own a card of — tokens and promos count as sets of their own — and how many of its cards you own. Any finish and language counts; proxies do not.",
             "none": "No card in your collection counts toward a set yet. Proxies, digital cards and memorabilia don't count.",
+            "none_in_view": "None of your cards is part of a main set. “Master set” lists every set you own a card of.",
             "progress": "{owned} of {total} ({percent}%)",
             "view": {
                 "label": "Show",
-                "set": "Set",
+                "set": "Main set",
                 "master": "Master set",
-                "set_explanation": "The set as printed: collector numbers 1 to the set's size. Variants of one number count once.",
-                "master_explanation": "Every paper printing of the set, showcase, borderless and extended-art variants included."
+                "set_explanation": "The set's regular cards, without promos and special versions such as showcase, borderless or extended art. Variants of one collector number count once.",
+                "master_explanation": "Every paper printing of the set, showcase, borderless and extended-art versions included."
             },
             "sort": {
                 "label": "Sort by",
-                "completion": "Completion",
+                "completion": "Completion (%)",
+                "owned": "Unique cards owned",
                 "released": "Release date",
-                "name": "Name"
+                "name": "Name",
+                "value": "Value"
             },
-            "master_only": "master set only",
-            "master_only_explanation": "Scryfall knows no printed size for this set, so the set view shows the master set.",
-            "printed_size": "{size} cards as printed",
-            "only_missing": "Only missing cards",
+            "search": {
+                "label": "Search",
+                "placeholder": "Set name or code",
+                "none": "No set matches “{query}”."
+            },
+            "master_only": {
+                "label": "Master set",
+                "explanation": "This set has no regular cards of its own — only promos or special versions — so the main set view counts its master set."
+            },
+            "filter": {
+                "label": "Cards",
+                "all": "All cards",
+                "missing": "Only missing",
+                "collected": "Only collected"
+            },
+            "summary": {
+                "label": "Completion",
+                "percent": "{percent}%",
+                "owned": "{owned} of {total} cards owned",
+                "missing": "{count} missing"
+            },
+            "none_collected": "You own none of these cards yet.",
             "download_missing": "Download the missing card | Download {count} missing cards",
             "add_cards": "Add cards from this set",
             "owned": "{count} owned",

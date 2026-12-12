@@ -10,13 +10,15 @@ use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
- * Sets for set completion: "Test Set" is printed with three numbers, the
- * third in two variants (3a, 3b), plus #4 beyond its printed size, a #★2
- * outside it too and a digital #5; "No Size Set" has no printed size;
- * "Empty Set" one printing nobody owns; a memorabilia and a digital set.
- * The user owns #1 twice, #3b, #★2, #4 only as a proxy, the digital #5,
- * No Size Set's #2 and a card of the memorabilia and the digital set;
- * someone else owns #2.
+ * Sets for set completion: "Test Set"'s main set is #1 (double-faced), #2,
+ * #2XM-1 (a number of its own), #3 in two variants (3a, 3b) and #S1; #2s,
+ * #4 and #★2 are special versions outside it, #5 a digital printing.
+ * "No Size Set" — a promo set — has no main set;
+ * "Empty Set" one main printing nobody owns; a memorabilia and a digital
+ * set. The user owns #1 twice, #2s, #3b, #S1, #★2, #4 only as a proxy, the
+ * digital #5, No Size Set's #2 and a card of the memorabilia and the
+ * digital set; someone else owns #2. #1 costs 2.25 €, #2s 0.40 €, the
+ * proxied #4 100 € and the digital #5 50 €; nothing else has a price.
  */
 trait BuildsSetCompletionFixture
 {
@@ -43,14 +45,20 @@ trait BuildsSetCompletionFixture
             'scryfall_uri' => 'https://example.com/elves',
         ]);
 
-        $this->set('tst', 'Test Set', 3, 'expansion', false, ['1', '2', '3a', '3b', '4', '5' => true, '★2']);
-        $this->set('nos', 'No Size Set', 0, 'promo', false, ['1', '2']);
-        $this->set('mem', 'Memorabilia Set', 0, 'memorabilia', false, ['1']);
-        $this->set('dig', 'Digital Set', 0, 'alchemy', true, ['1']);
-        $this->set('emp', 'Empty Set', 10, 'expansion', false, ['1']);
+        $this->set('tst', 'Test Set', 'expansion', false, ['1', '2', '2s', '2XM-1', '3a', '3b', '4', '5', 'S1', '★2'], main: ['1', '2', '2XM-1', '3a', '3b', 'S1'], digitalPrintings: ['5']);
+        $this->set('nos', 'No Size Set', 'promo', false, ['1', '2']);
+        $this->set('mem', 'Memorabilia Set', 'memorabilia', false, ['1'], main: ['1']);
+        $this->set('dig', 'Digital Set', 'alchemy', true, ['1']);
+        $this->set('emp', 'Empty Set', 'expansion', false, ['1'], main: ['1']);
+        $this->printings['tst #1']->update(['card_image_1' => 'back.jpg', 'price_eur' => 2.25]);
+        $this->printings['tst #2s']->update(['price_eur' => 0.40]);
+        $this->printings['tst #4']->update(['price_eur' => 100]);
+        $this->printings['tst #5']->update(['price_eur' => 50]);
 
         $this->own('tst #1', 2);
+        $this->own('tst #2s', 1);
         $this->own('tst #3b', 1);
+        $this->own('tst #S1', 1);
         $this->own('tst #★2', 1);
         $this->own('tst #4', 1, proxy: true);
         $this->own('tst #5', 1);
@@ -61,15 +69,16 @@ trait BuildsSetCompletionFixture
     }
 
     /**
-     * @param  array<int|string, string|bool>  $numbers  collector numbers; `number => true` is a digital printing
+     * @param  list<string>  $numbers  collector numbers
+     * @param  list<string>  $main  the numbers that are part of the main set
+     * @param  list<string>  $digitalPrintings  the numbers printed only digitally
      */
-    private function set(string $code, string $name, int $printedSize, string $type, bool $digital, array $numbers): void
+    private function set(string $code, string $name, string $type, bool $digital, array $numbers, array $main = [], array $digitalPrintings = []): void
     {
         $set = Set::create([
             'id' => (string) Str::uuid(),
             'code' => $code,
             'name' => $name,
-            'printed_size' => $printedSize,
             'card_count' => count($numbers),
             'set_type' => $type,
             'digital' => $digital,
@@ -77,8 +86,7 @@ trait BuildsSetCompletionFixture
             'scryfall_uri' => 'https://example.com/set',
             'path' => "/storage/set/{$code}.svg",
         ]);
-        foreach ($numbers as $key => $value) {
-            $number = is_string($value) ? $value : (string) $key;
+        foreach ($numbers as $number) {
             $this->printings["{$code} #{$number}"] = DefaultCard::create([
                 'id' => (string) Str::uuid(),
                 'name' => 'Llanowar Elves',
@@ -89,7 +97,8 @@ trait BuildsSetCompletionFixture
                 'finishes' => 1,
                 'games' => 1,
                 'rarity' => 'common',
-                'digital' => $digital || $value === true,
+                'digital' => $digital || in_array($number, $digitalPrintings, true),
+                'main_set' => in_array($number, $main, true),
                 'set_id' => $set->id,
                 'oracle_id' => $this->oracleId,
                 'card_image_0' => 'image.jpg',

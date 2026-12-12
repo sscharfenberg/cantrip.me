@@ -72,12 +72,16 @@ class DefaultCardsService extends ScryfallService
     /** Printings whose insert failed during the current walk. */
     private int $insertFailures = 0;
 
+    /** The current walk's printings, to work out each set's main set once all are in. */
+    private MainSetResolver $mainSet;
+
     public function __construct()
     {
         $this->imageService = new ScryfallImageService;
         $this->artistsService = new ArtistsService;
         $this->formatService = new FormatService;
         $this->bulkdataService = new BulkdataService;
+        $this->mainSet = new MainSetResolver;
     }
 
     /**
@@ -304,10 +308,12 @@ class DefaultCardsService extends ScryfallService
     {
         $start = now();
         $this->insertFailures = 0;
+        $this->mainSet = new MainSetResolver;
         Log::channel('scryfall')->notice("begin streaming default_cards bulk from '$downloadUri'.");
         $count = $this->streamJsonl($downloadUri, function (array $card): void {
             $this->insertCard($card);
             $this->bufferRelations($card);
+            $this->mainSet->add($card);
         });
         // A printing that failed to insert is missing from the dataset: fail
         // the step rather than swap in a partial one and report success.
@@ -315,12 +321,33 @@ class DefaultCardsService extends ScryfallService
             throw new RuntimeException("{$this->insertFailures} of {$count} printings could not be inserted — see the scryfall log.");
         }
         $this->flushRelationsBuffer();
+        $this->markMainSetPrintings();
         ScryfallRunStats::$relationsSkippedComponent += $this->relationsSkippedComponent;
         $ms = $start->diffInMilliseconds(now());
         $numCards = number_format($count, 0, ',', '.');
         $numRelations = number_format($this->relationsInserted, 0, ',', '.');
         $numSkipped = number_format($this->relationsSkippedComponent, 0, ',', '.');
         Log::channel('scryfall')->notice("finished inserting $numCards cards and $numRelations relations into database in ".$this->formatService->formatMs($ms)." (skipped $numSkipped relations for unknown component).");
+    }
+
+    /**
+     * Mark the printings that are part of their set's main set
+     * ({@see MainSetResolver}), now that every printing of every set is in;
+     * the sets step ran before, so each set's printed size and type are
+     * there to read.
+     */
+    private function markMainSetPrintings(): void
+    {
+        $sets = DB::table($this->tableName('sets', $this->shadow))
+            ->get(['id', 'printed_size', 'set_type'])
+            ->mapWithKeys(fn (object $set): array => [(string) $set->id => ['printed_size' => (int) $set->printed_size, 'set_type' => (string) $set->set_type]])
+            ->all();
+        $ids = $this->mainSet->mainPrintingIds($sets);
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            DB::table($this->defaultCardsTable)->whereIn('id', $chunk)->update(['main_set' => true]);
+        }
+        $this->mainSet = new MainSetResolver;
+        Log::channel('scryfall')->notice('marked '.number_format(count($ids), 0, ',', '.').' printings as part of their main set.');
     }
 
     /**

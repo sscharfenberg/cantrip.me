@@ -1576,24 +1576,45 @@
             "link": "Set-Vervollständigung",
             "explanation": "Jedes Papier-Set, von dem du eine Karte besitzt — Tokens und Promos zählen als eigene Sets — und wie viele seiner Karten du besitzt. Jedes Finish und jede Sprache zählt, Proxies nicht.",
             "none": "Noch zählt keine Karte deiner Sammlung zu einem Set. Proxies, digitale Karten und Memorabilia zählen nicht.",
+            "none_in_view": "Keine deiner Karten gehört zu einem Hauptset. „Master-Set“ listet jedes Set, von dem du eine Karte besitzt.",
             "progress": "{owned} von {total} ({percent} %)",
             "view": {
                 "label": "Anzeigen",
-                "set": "Set",
+                "set": "Hauptset",
                 "master": "Master-Set",
-                "set_explanation": "Das Set wie gedruckt: Sammlernummern 1 bis zur Größe des Sets. Varianten einer Nummer zählen einmal.",
-                "master_explanation": "Jede Papier-Version des Sets, Showcase-, randlose und Extended-Art-Varianten eingeschlossen."
+                "set_explanation": "Die regulären Karten des Sets, ohne Promos und Sonderversionen wie Showcase, randlos oder Extended Art. Varianten einer Sammlernummer zählen einmal.",
+                "master_explanation": "Jede Papier-Version des Sets, Showcase-, randlose und Extended-Art-Versionen eingeschlossen."
             },
             "sort": {
                 "label": "Sortieren nach",
-                "completion": "Vollständigkeit",
+                "completion": "Vollständigkeit (%)",
+                "owned": "Verschiedene Karten",
                 "released": "Erscheinungsdatum",
-                "name": "Name"
+                "name": "Name",
+                "value": "Wert"
             },
-            "master_only": "nur Master-Set",
-            "master_only_explanation": "Scryfall kennt keine gedruckte Größe für dieses Set, deshalb zeigt die Set-Ansicht das Master-Set.",
-            "printed_size": "{size} Karten wie gedruckt",
-            "only_missing": "Nur fehlende Karten",
+            "search": {
+                "label": "Suchen",
+                "placeholder": "Name oder Code des Sets",
+                "none": "Kein Set passt zu „{query}“."
+            },
+            "master_only": {
+                "label": "Master-Set",
+                "explanation": "Dieses Set hat keine eigenen regulären Karten — nur Promos oder Sonderversionen —, deshalb zählt die Hauptset-Ansicht sein Master-Set."
+            },
+            "filter": {
+                "label": "Karten",
+                "all": "Alle Karten",
+                "missing": "Nur fehlende",
+                "collected": "Nur gesammelte"
+            },
+            "summary": {
+                "label": "Vollständigkeit",
+                "percent": "{percent} %",
+                "owned": "{owned} von {total} Karten im Besitz",
+                "missing": "{count} fehlt | {count} fehlen"
+            },
+            "none_collected": "Du besitzt noch keine dieser Karten.",
             "download_missing": "Fehlende Karte herunterladen | {count} fehlende Karten herunterladen",
             "add_cards": "Karten aus diesem Set hinzufügen",
             "owned": "{count} im Besitz",

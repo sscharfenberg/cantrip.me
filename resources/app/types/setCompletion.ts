@@ -14,9 +14,11 @@ export type SetCompletionRow = {
     path: string | null;
     set_type: string;
     released_at: string | null;
-    /** Null when Scryfall knows no printed size: the set view is then the master set. */
+    /** Null when the set has no main set: the main set view is then the master set. */
     set: SetProgress | null;
     master: SetProgress;
+    /** What the user's copies of the set are worth, in their currency; proxies count 0. */
+    value: number;
 };
 
 /** One printing on a set's completion page (`SetCompletionService::forSet`). */
@@ -26,12 +28,14 @@ export type SetCompletionPrinting = {
     collector_number: string;
     rarity: string;
     image: string | null;
+    /** The back face of a double-faced card. */
+    image_back: string | null;
     /** Copies the user owns, proxies excluded. */
     owned: number;
     proxies: number;
-    /** Whether the printing is part of the set as printed. */
+    /** Whether the printing is part of the main set. */
     in_set: boolean;
-    /** Part of the set as printed, and no printing of its number is owned. */
+    /** Part of the main set, and no printing of its number is owned. */
     missing_in_set: boolean;
 };
 
@@ -42,5 +46,4 @@ export type SetCompletionSet = {
     path: string | null;
     set_type: string;
     released_at: string | null;
-    printed_size: number | null;
 };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import SetCompletionPanel from "@/pages/Collection/Sets/SetCompletionPanel.vue";
 import RadioButtonGroup from "Components/Form/Radio/RadioButtonGroup.vue";
 import { useSetCompletionView } from "Composables/useSetCompletionView.ts";
 import type { SetCompletionView } from "Types/setCompletion";
@@ -16,8 +17,7 @@ const options = computed(() =>
 </script>
 
 <template>
-    <fieldset class="set-view">
-        <legend class="set-view__legend">{{ $t("pages.sets.view.label") }}</legend>
+    <set-completion-panel :legend="$t('pages.sets.view.label')">
         <radio-button-group
             name="set_completion_view"
             layout="row"
@@ -25,25 +25,18 @@ const options = computed(() =>
             @change="setView(($event.target as HTMLInputElement).value as SetCompletionView)"
         />
         <p class="set-view__explanation">{{ $t(`pages.sets.view.${view}_explanation`) }}</p>
-    </fieldset>
+    </set-completion-panel>
 </template>
 
 <style lang="scss" scoped>
-.set-view {
-    padding: 0;
-    border: 0;
+@use "sass:map";
+@use "Abstracts/colors" as c;
+
+.set-view__explanation {
     margin: 0;
 
-    &__legend {
-        padding: 0;
+    color: map.get(c.$pages, "sets", "panel", "muted");
 
-        font-weight: 600;
-    }
-
-    &__explanation {
-        margin: 0;
-
-        font-size: 0.875em;
-    }
+    font-size: 0.875em;
 }
 </style>
