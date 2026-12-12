@@ -132,6 +132,8 @@ class ShadowTableServiceTest extends TestCase
         DB::statement('ALTER TABLE _shadow_test_a ADD CONSTRAINT _shadow_test_a_primary PRIMARY KEY (id)');
         DB::statement('ALTER TABLE _shadow_test_a ADD CONSTRAINT _shadow_test_a_code_unique UNIQUE (code)');
         DB::statement('CREATE INDEX _shadow_test_a_label_index ON _shadow_test_a (label)');
+        // An expression index, like the card search's trigram indexes.
+        DB::statement('CREATE INDEX _shadow_test_a_label_trigram_index ON _shadow_test_a USING gin (cantrip_fold(label) gin_trgm_ops)');
         $before = $this->indexNames('_shadow_test_a');
 
         foreach ([1, 2] as $run) {

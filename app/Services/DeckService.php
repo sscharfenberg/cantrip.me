@@ -24,7 +24,7 @@ class DeckService
      * `normalized_name_segments` list, so the oracle name must go through
      * the same normalizer that {@see CardSearchParser} uses for user queries.
      *
-     * @return array{name_segments: string[], normalized_name_segments: string[], set_code: null, collector_number: null}
+     * @return array{name_segments: string[], normalized_name_segments: string[], set_code: null, collector_number: null, filters: list<never>}
      */
     private static function parsedForCardName(string $name): array
     {
@@ -35,6 +35,7 @@ class DeckService
             'normalized_name_segments' => $normalized === '' ? [] : explode(' ', $normalized),
             'set_code' => null,
             'collector_number' => null,
+            'filters' => [],
         ];
     }
 

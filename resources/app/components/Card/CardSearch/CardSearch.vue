@@ -4,6 +4,7 @@ import { nextTick, toRef, useTemplateRef } from "vue";
 import CurrentSelection from "Components/Card/CardSearch/CurrentSelection.vue";
 import Results from "Components/Card/CardSearch/Results.vue";
 import SearchSyntax from "Components/Card/SearchSyntax.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import { useCardSearch } from "Composables/useCardSearch.ts";
 const props = withDefaults(
@@ -131,15 +132,17 @@ defineExpose({ focus });
             <slot name="selected" :card="selectedCard as T" />
         </current-selection>
         <template v-else>
-            <input
-                ref="searchInput"
-                type="text"
-                class="form-input"
-                :id="refId"
-                :placeholder="$t(placeholder)"
-                v-model="searchQuery"
-                @keydown.tab.exact="onSearchKeydown"
-            />
+            <search-tokens-field>
+                <input
+                    ref="searchInput"
+                    type="text"
+                    class="form-input"
+                    :id="refId"
+                    :placeholder="$t(placeholder)"
+                    v-model="searchQuery"
+                    @keydown.tab.exact="onSearchKeydown"
+                />
+            </search-tokens-field>
         </template>
         <input type="hidden" :name="refId" :value="refValue" />
         <template v-if="!selectedCard && results.length === 0" #text>

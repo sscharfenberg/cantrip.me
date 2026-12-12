@@ -12,6 +12,7 @@
  *****************************************************************************/
 import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import SearchSyntax from "Components/Card/SearchSyntax.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import type { CommanderResult } from "Components/Deck/ShowCommanderOverview.vue";
 import ShowCommanderOverview from "Components/Deck/ShowCommanderOverview.vue";
 import Checkbox from "Components/Form/Checkbox.vue";
@@ -328,15 +329,17 @@ const onConfirm = () => {
                     addon-icon="register"
                     for-id="oathbreaker_pw"
                 >
-                    <input
-                        ref="planeswalkerInput"
-                        v-model="pwQuery"
-                        type="text"
-                        name="oathbreaker_pw"
-                        id="oathbreaker_pw"
-                        class="form-input"
-                        autocomplete="off"
-                    />
+                    <search-tokens-field>
+                        <input
+                            ref="planeswalkerInput"
+                            v-model="pwQuery"
+                            type="text"
+                            name="oathbreaker_pw"
+                            id="oathbreaker_pw"
+                            class="form-input"
+                            autocomplete="off"
+                        />
+                    </search-tokens-field>
                 </form-group>
                 <form-group>
                     <label class="rule0" for="include_rule0">
@@ -434,14 +437,16 @@ const onConfirm = () => {
                         addon-icon="spell"
                         :for-id="section.step.id"
                     >
-                        <input
-                            v-model="section.step.query"
-                            type="text"
-                            :name="section.step.id"
-                            :id="section.step.id"
-                            class="form-input"
-                            autocomplete="off"
-                        />
+                        <search-tokens-field>
+                            <input
+                                v-model="section.step.query"
+                                type="text"
+                                :name="section.step.id"
+                                :id="section.step.id"
+                                class="form-input"
+                                autocomplete="off"
+                            />
+                        </search-tokens-field>
                     </form-group>
                     <nav v-if="availableSpells(section.step).length" class="commander-picker__wrapper">
                         <button

@@ -21,6 +21,14 @@ use Illuminate\Contracts\Database\Query\Builder;
 final class FoldedSearch
 {
     /**
+     * The immutable Postgres function behind {@see whereContainsIndexed}:
+     * lower case without accents. The migration
+     * `add_trigram_indexes_for_card_search` creates it and builds trigram
+     * indexes on it.
+     */
+    public const FOLD_FUNCTION = 'cantrip_fold';
+
+    /**
      * Constrain `$column` to equal `$value`, ignoring case — for a value typed
      * by hand that is stored in a fixed case, like a collector number (`S3`,
      * `WAR-158`). `lower()` on both sides works on both drivers; SQLite's folds
@@ -75,6 +83,28 @@ final class FoldedSearch
         }
 
         $query->whereRaw($wrapped." LIKE ? ESCAPE '\\'", ['%'.addcslashes($term, '%_\\').'%'], $boolean);
+    }
+
+    /**
+     * {@see whereContains()} through {@see FOLD_FUNCTION}, so that Postgres
+     * can use a trigram index built on `FOLD_FUNCTION(column)` — the type
+     * line and rules text the card search's `t:` and `o:` tokens read. The
+     * same folding otherwise: case and accents ignored, the term matched
+     * literally.
+     */
+    public static function whereContainsIndexed(Builder $query, string $column, string $term): void
+    {
+        if ($query->getConnection()->getDriverName() !== 'pgsql') {
+            self::whereContains($query, $column, $term);
+
+            return;
+        }
+
+        $fold = self::FOLD_FUNCTION;
+        $query->whereRaw(
+            $fold.'('.$query->getGrammar()->wrap($column).") LIKE '%' || replace(replace(replace({$fold}(?), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\'",
+            [$term],
+        );
     }
 
     /** {@see whereContains()} as an OR branch. */

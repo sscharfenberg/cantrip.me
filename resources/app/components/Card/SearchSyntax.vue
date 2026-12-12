@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import FormLegend from "Components/Form/FormLegend.vue";
+import Icon from "Components/UI/Icon.vue";
 const props = withDefaults(
     defineProps<{
         /**
@@ -20,6 +21,7 @@ const items = computed(() => [
     { slot: "set", icon: "collection" },
     { slot: "number", icon: "star" },
     { slot: "combined", icon: "deck" },
+    { slot: "tokens", icon: "info-circle" },
     ...(props.keyboardShortcuts
         ? [
               { slot: "amount", icon: "add" },
@@ -76,6 +78,11 @@ const items = computed(() => [
                 <template #combined_result
                     ><strong>{{ $t("card.search.tips.combined_result") }}</strong></template
                 >
+            </i18n-t>
+        </template>
+        <template #tokens>
+            <i18n-t keypath="card.search.tips.tokens" scope="global">
+                <template #icon><icon name="info-circle" :size="0" /></template>
             </i18n-t>
         </template>
         <template v-if="keyboardShortcuts" #amount>

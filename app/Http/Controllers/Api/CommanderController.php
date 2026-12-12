@@ -73,6 +73,7 @@ class CommanderController extends Controller
             'normalized_name_segments' => [],
             'set_code' => null,
             'collector_number' => null,
+            'filters' => [],
         ];
 
         return response()->json(CommandZoneService::searchCommanders($format, $parsed, $filters));

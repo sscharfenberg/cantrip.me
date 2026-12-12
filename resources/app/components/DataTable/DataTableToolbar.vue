@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import Icon from "Components/UI/Icon.vue";
 const props = defineProps<{
     /** Current search query from the server response, synced to the input. */
@@ -87,14 +88,16 @@ watch(
     <div class="dt-toolbar">
         <div class="form-group">
             <div class="form-group__addon"><icon name="search" /></div>
-            <input
-                v-model="query"
-                type="search"
-                :placeholder="$t('components.datatable.search_placeholder')"
-                :aria-label="$t('components.datatable.search')"
-                class="form-input"
-                @keydown.enter="onEnter"
-            />
+            <search-tokens-field>
+                <input
+                    v-model="query"
+                    type="search"
+                    :placeholder="$t('components.datatable.search_placeholder')"
+                    :aria-label="$t('components.datatable.search')"
+                    class="form-input"
+                    @keydown.enter="onEnter"
+                />
+            </search-tokens-field>
         </div>
         <span v-if="selectedCount > 0" class="dt-toolbar__selection">
             {{ $t("components.datatable.items_selected", { count: selectedCount }) }}

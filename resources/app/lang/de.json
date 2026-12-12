@@ -182,7 +182,7 @@
             "intro": "Du baust ein neues Deck und willst eine bestimmte Karte hinzufügen. Du weißt, das du die Karte besitzt - irgendwo in deinen 10+ Ordnern / Kartons / Displays o.ä.. Nachdem du eine halbe Stunde suchst, gibst du auf und kaufst eine neue Kopie der Karte. Klingt bekannt? cantrip.me ist für dich.",
             "lookup": {
                 "placeholder": "Oracle-Karten nachschlagen",
-                "label": "Oracle-Karten nachschlagen — Suche nach Name, oder mit set: und number:",
+                "label": "Oracle-Karten nachschlagen – Suche nach Name oder mit Suchbegriffen",
                 "no_results": "Keine Karten gefunden.",
                 "truncated": "Die ersten {count} Karten werden angezeigt — verfeinere die Suche, um weitere zu sehen."
             },
@@ -1699,9 +1699,29 @@
                 "save_add": "Drücke {enter}, um zu speichern und weitere Karten hinzuzufügen.",
                 "enter": "Enter",
                 "recall": "Wenn das Suchfeld leer ist, drücke {tab_key}, um die letzte Suche zu wiederholen.",
-                "tab_key": "Tab"
+                "tab_key": "Tab",
+                "tokens": "Weitere Suchbegriffe – Typzeile, Regeltext, Manawert, Seltenheit, Farben – erklärt das {icon} im Suchfeld."
             },
-            "change_selection": "Auswahl ändern"
+            "change_selection": "Auswahl ändern",
+            "tokens": {
+                "open": "Suchsyntax",
+                "title": "Suchsyntax",
+                "intro": "Gib Wörter aus dem Kartennamen ein, Suchbegriffe oder beides: Jedes Wort und jeder Suchbegriff muss passen. Einen Wert mit Leerzeichen setzt du in doppelte Anführungszeichen.",
+                "name_label": "Name",
+                "rows": {
+                    "name": "Jedes Wort steht im Kartennamen – auf Englisch oder in einer Übersetzung.",
+                    "type": "Die Typzeile enthält diesen Text. Mehrere grenzen weiter ein.",
+                    "oracle": "Der Regeltext einer der Seiten enthält diesen Text (auf Englisch).",
+                    "mv": "Manawert, verglichen mit = != < <= > >=.",
+                    "rarity": "Seltenheit – common, uncommon, rare, special, mythic, bonus oder ihr Anfangsbuchstabe –, verglichen wie der Manawert.",
+                    "color": "Farben: c: mindestens diese, = genau diese, <= höchstens diese; c:m mehrfarbig, c:c farblos. Buchstaben (wubrg), englische Farbwörter oder Gildennamen wie red, izzet oder esper.",
+                    "identity": "Farbidentität: id: passt zu einem Commander dieser Farben, = genau diese.",
+                    "set": "Drucke einer Edition, nach ihrem Kürzel.",
+                    "number": "Drucke mit dieser Sammlernummer.",
+                    "negate": "Ein Minus vor einem Suchbegriff schließt aus, was er findet."
+                },
+                "ignored": "Ein Suchbegriff, der in einem Feld keinen Sinn ergibt, wird dort übergangen – Edition und Sammlernummer etwa in der Commander-Auswahl, die eine Karte wählt, gleich welchen Druck."
+            }
         }
     },
     "components": {

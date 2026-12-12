@@ -27,6 +27,7 @@ function toggle(): void {
 <template>
     <div class="popover">
         <button
+            type="button"
             :popovertarget="props.reference"
             :aria-label="ariaLabel || $t('components.popover.open')"
             class="popover-button"

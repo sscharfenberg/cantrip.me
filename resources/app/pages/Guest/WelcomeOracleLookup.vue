@@ -15,6 +15,7 @@ import { useI18n } from "vue-i18n";
 import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import type { OracleLookupCard, OracleLookupResponse } from "Types/oracleLookup.ts";
@@ -138,15 +139,17 @@ onUnmounted(() => {
                 <div class="form-group__slot">
                     <div class="form-group__addon" aria-hidden="true"><icon name="search" /></div>
                     <div class="form-group__field">
-                        <input
-                            ref="inputRef"
-                            v-model="query"
-                            type="search"
-                            class="form-input"
-                            :placeholder="t('pages.welcome.lookup.placeholder')"
-                            :aria-label="t('pages.welcome.lookup.label')"
-                            @focus="openPopover"
-                        />
+                        <search-tokens-field>
+                            <input
+                                ref="inputRef"
+                                v-model="query"
+                                type="search"
+                                class="form-input"
+                                :placeholder="t('pages.welcome.lookup.placeholder')"
+                                :aria-label="t('pages.welcome.lookup.label')"
+                                @focus="openPopover"
+                            />
+                        </search-tokens-field>
                     </div>
                     <loading-spinner v-if="processing" class="form-group--validating colored" :size="1.5" />
                 </div>

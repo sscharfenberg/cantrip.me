@@ -30,4 +30,17 @@ enum ScryfallCardLayout: string
     case ReversibleCard = 'reversible_card';
     case Prepare = 'prepare';
     case FrontCard = 'front_card';
+
+    /**
+     * Layouts with two physical faces, each carrying its own colours. Every
+     * other layout with several faces (split, flip, adventure, prepare)
+     * keeps its colours on the card, and Scryfall's faces have none.
+     */
+    public const DOUBLE_FACED = [
+        self::Transform->value,
+        self::ModalDfc->value,
+        self::Meld->value,
+        self::ReversibleCard->value,
+        self::DoubleFacedToken->value,
+    ];
 }

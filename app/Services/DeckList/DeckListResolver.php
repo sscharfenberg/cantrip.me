@@ -10,6 +10,8 @@ use App\Models\OracleCardFace;
 use App\Models\Set;
 use App\Models\User;
 use App\Services\CardNameNormalizer;
+use App\Services\CardSearchFilters;
+use App\Services\CardSearchParser;
 use App\Services\CommandZoneService;
 use App\Services\DeckCardSearchService;
 use App\Services\DeckCollectionStatusService;
@@ -46,6 +48,8 @@ use Illuminate\Support\Facades\DB;
  * The command zone is pre-filled from the lines the paste put there, when
  * they pass the picker's own eligibility rules; anything else in the command
  * zone falls back to the main deck with a `not_commander` notice.
+ *
+ * @phpstan-import-type CardFilter from CardSearchParser
  */
 final class DeckListResolver
 {
@@ -168,7 +172,9 @@ final class DeckListResolver
      * Name search for the review page's "replace this line" field, which
      * opens pre-filled with the pasted name.
      *
-     * Every word must match, as in the other card searches. When that finds
+     * Every word must match, as in the other card searches, and the card
+     * tokens ({@see CardSearchParser}) apply; `set:` and `cn:` do not — the
+     * line's printing is picked apart from the card. When that finds
      * nothing it retries one word at a time, longest first — a typo in one
      * word ("Lightnig Bolt") would otherwise sink the whole pre-filled query,
      * while "bolt" alone still finds the card. Not limited to the format's
@@ -179,17 +185,19 @@ final class DeckListResolver
      */
     public static function search(User $user, CardFormat $format, string $query, int $quantity): array
     {
-        $segments = self::segments($query);
-        if ($segments === []) {
+        $parsed = CardSearchParser::parse($query);
+        $segments = $parsed['normalized_name_segments'] ?? [];
+        $filters = $parsed['filters'] ?? [];
+        if ($segments === [] && $filters === []) {
             return [];
         }
 
-        $ids = self::nameSearch($segments);
+        $ids = self::nameSearch($segments, $filters);
         if ($ids === [] && count($segments) > 1) {
             $words = array_filter(array_unique($segments), fn (string $word): bool => strlen($word) >= 3);
             usort($words, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
             foreach ($words as $word) {
-                $ids = self::nameSearch([$word]);
+                $ids = self::nameSearch([$word], $filters);
                 if ($ids !== []) {
                     break;
                 }
@@ -349,23 +357,17 @@ final class DeckListResolver
      * Oracle ids whose name matches every segment, best match first.
      *
      * @param  list<string>  $segments
+     * @param  list<CardFilter>  $filters
      * @return list<string>
      */
-    private static function nameSearch(array $segments): array
+    private static function nameSearch(array $segments, array $filters = []): array
     {
         $query = OracleCard::query()->select('oracle_cards.id');
         OracleNameSearch::applyMultiTableNameSegments($query, $segments);
+        CardSearchFilters::apply($query, $filters, 'oracle_cards.id');
         OracleNameSearch::applyNameRanking($query, $segments);
 
         return $query->limit(self::SEARCH_LIMIT)->pluck('id')->all();
-    }
-
-    /** @return list<string> */
-    private static function segments(string $text): array
-    {
-        $normalized = CardNameNormalizer::normalize($text);
-
-        return $normalized === '' ? [] : explode(' ', $normalized);
     }
 
     /**

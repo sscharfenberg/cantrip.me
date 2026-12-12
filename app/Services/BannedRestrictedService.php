@@ -69,18 +69,6 @@ class BannedRestrictedService
     ];
 
     /**
-     * Layouts with two physical faces: only the front decides colour, as it
-     * does in every zone but the battlefield.
-     */
-    private const DOUBLE_FACED_LAYOUTS = [
-        ScryfallCardLayout::Transform->value,
-        ScryfallCardLayout::ModalDfc->value,
-        ScryfallCardLayout::Meld->value,
-        ScryfallCardLayout::ReversibleCard->value,
-        ScryfallCardLayout::DoubleFacedToken->value,
-    ];
-
-    /**
      * Payload for the B&R page.
      *
      * @return array{
@@ -157,7 +145,7 @@ class BannedRestrictedService
             return 'land';
         }
 
-        $counted = in_array($layout, self::DOUBLE_FACED_LAYOUTS, true) ? [$faces[0]] : $faces;
+        $counted = in_array($layout, ScryfallCardLayout::DOUBLE_FACED, true) ? [$faces[0]] : $faces;
         $colors = implode('', array_map(fn (array $face): string => (string) $face['colors'], $counted));
         if ($colors === '' && count($counted) > 1) {
             $colors = implode('', array_map(fn (array $face): string => (string) $face['mana_cost'], $counted));

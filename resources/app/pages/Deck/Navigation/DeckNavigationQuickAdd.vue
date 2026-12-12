@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import { markRecentlyAdded } from "Composables/useRecentlyAdded.ts";
@@ -195,14 +196,16 @@ onUnmounted(() => {
             <div class="form-group__input">
                 <div class="form-group__slot">
                     <div class="form-group__field">
-                        <input
-                            ref="inputRef"
-                            v-model="quickAddQuery"
-                            type="text"
-                            class="form-input"
-                            :placeholder="$t('pages.deck.quick_add.label')"
-                            @focus="onInputFocus"
-                        />
+                        <search-tokens-field>
+                            <input
+                                ref="inputRef"
+                                v-model="quickAddQuery"
+                                type="text"
+                                class="form-input"
+                                :placeholder="$t('pages.deck.quick_add.label')"
+                                @focus="onInputFocus"
+                            />
+                        </search-tokens-field>
                     </div>
                     <loading-spinner v-if="processing" class="form-group--validating colored" :size="1.5" />
                 </div>

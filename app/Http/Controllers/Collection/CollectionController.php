@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Collection;
 use App\Http\Controllers\Controller;
 use App\Models\CardStack;
 use App\Models\Container;
+use App\Services\CardSearchFilters;
 use App\Services\CardSearchParser;
 use App\Services\CardStackClaimService;
 use App\Services\CardStackFilterService;
@@ -94,6 +95,8 @@ class CollectionController extends Controller
                 if ($parsed['collector_number']) {
                     FoldedSearch::whereEqualsIgnoringCase($q, 'default_cards.collector_number', $parsed['collector_number']);
                 }
+
+                CardSearchFilters::apply($q, $parsed['filters'], 'default_cards.oracle_id', 'default_cards');
 
                 // DataTable search keeps raw-segment / raw-column matching so
                 // the compound "card OR set OR container name" semantics stay

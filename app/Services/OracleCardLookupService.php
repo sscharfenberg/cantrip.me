@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\OracleCard;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The welcome page's Oracle card lookup: find oracle cards by name (English
@@ -57,15 +56,10 @@ final class OracleCardLookupService
 
         $query = OracleCard::query()->whereNotIn('oracle_cards.layout', self::NON_CARD_LAYOUTS);
         OracleNameSearch::applyMultiTableNameSegments($query, $parsed['normalized_name_segments']);
-        // One printing has to match both tokens: `set:mh2 number:189` means
-        // MH2 #189, not "printed in MH2, and #189 in some other set".
-        if ($parsed['set_code'] || $parsed['collector_number']) {
-            $query->whereHas('defaults', fn (Builder $printing) => FirstPrintingService::narrow(
-                $printing,
-                $parsed['set_code'],
-                $parsed['collector_number'],
-            ));
-        }
+        // One printing has to match every printing token: `set:mh2 cn:189`
+        // means MH2 #189, not "printed in MH2, and #189 in some other set".
+        $filters = CardSearchFilters::of($parsed);
+        CardSearchFilters::apply($query, $filters, 'oracle_cards.id');
         OracleNameSearch::applyNameRanking($query, $parsed['normalized_name_segments']);
 
         $cards = $query
@@ -77,7 +71,7 @@ final class OracleCardLookupService
 
         $truncated = $cards->count() > self::RESULT_LIMIT;
         $cards = $cards->take(self::RESULT_LIMIT);
-        $printings = FirstPrintingService::forOracles($cards->pluck('id')->all(), $parsed['set_code'], $parsed['collector_number']);
+        $printings = FirstPrintingService::forOracles($cards->pluck('id')->all(), $filters);
 
         return [
             'cards' => $cards->map(fn (OracleCard $card): array => [

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\DefaultCard;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Picks the printing that pictures an oracle card where no printing is
@@ -17,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
  * MTGO promos are dated 2002 and so predate most cards' first paper
  * printing, and store promos or serialized cards are often the oldest of a
  * set's printings.
+ *
+ * @phpstan-import-type CardFilter from CardSearchParser
  */
 final class FirstPrintingService
 {
@@ -42,13 +43,15 @@ final class FirstPrintingService
 
     /**
      * Each oracle card's first printing by {@see self::compare()}, among
-     * the printings a `set:` / `number:` search names when it names any.
+     * the printings a search's printing tokens let through when it has any
+     * ({@see CardSearchFilters::of}: `set:`, `cn:`, `r:`, negated or not).
      * Cards without a (matching) printing are absent.
      *
      * @param  list<string>  $oracleIds
+     * @param  list<CardFilter>  $filters
      * @return array<string, array{id: string, image: string|null}> Oracle id → printing.
      */
-    public static function forOracles(array $oracleIds, ?string $setCode = null, ?string $collectorNumber = null): array
+    public static function forOracles(array $oracleIds, array $filters = []): array
     {
         if ($oracleIds === []) {
             return [];
@@ -57,7 +60,7 @@ final class FirstPrintingService
         $query = DefaultCard::query()
             ->join('sets', 'sets.id', '=', 'default_cards.set_id')
             ->whereIn('default_cards.oracle_id', $oracleIds);
-        self::narrow($query, $setCode, $collectorNumber);
+        CardSearchFilters::applyPrinting($query, $filters, 'default_cards');
 
         $first = [];
         foreach ($query->toBase()->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.digital', 'default_cards.card_image_0', 'sets.set_type', 'sets.released_at']) as $row) {
@@ -97,22 +100,6 @@ final class FirstPrintingService
     {
         return [self::kindRank($a), $a['released_at'] ?? '9999-12-31', ...self::numberRank($a['collector_number']), $a['id']]
             <=> [self::kindRank($b), $b['released_at'] ?? '9999-12-31', ...self::numberRank($b['collector_number']), $b['id']];
-    }
-
-    /**
-     * Restrict a printings query (rooted at `default_cards`) to the given
-     * set and/or collector number.
-     *
-     * @param  Builder<DefaultCard>  $query
-     */
-    public static function narrow(Builder $query, ?string $setCode, ?string $collectorNumber): void
-    {
-        if ($setCode) {
-            $query->whereHas('set', fn (Builder $set) => $set->where('code', $setCode));
-        }
-        if ($collectorNumber) {
-            FoldedSearch::whereEqualsIgnoringCase($query, 'default_cards.collector_number', $collectorNumber);
-        }
     }
 
     /**

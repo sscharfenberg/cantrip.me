@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * @phpstan-import-type ParsedSearch from CardSearchParser
+ */
 class CommandZoneService
 {
     /**
@@ -43,7 +46,7 @@ class CommandZoneService
      * generic terms (~620ms for "the"). Doing those checks once in PHP on
      * the already-loaded faces collection is consistently fast.
      *
-     * @param  array{name_segments: string[], normalized_name_segments: string[], set_code: string|null, collector_number: string|null}  $parsed
+     * @param  ParsedSearch  $parsed
      * @param  array{rule0: bool, partner: bool, friends_forever: bool, doctors_companion: bool, time_lord_doctor?: bool, background: bool, partner_type: string|null, exclude: string|null}  $filters
      */
     public static function searchCommanders(CardFormat $format, array $parsed, array $filters): Collection
@@ -65,6 +68,7 @@ class CommandZoneService
         }
 
         OracleNameSearch::applyMultiTableNameSegments($query, $parsed['normalized_name_segments']);
+        CardSearchFilters::apply($query, $parsed['filters'], 'oracle_cards.id');
 
         if ($filters['exclude']) {
             $query->where('id', '!=', $filters['exclude']);
@@ -458,7 +462,7 @@ class CommandZoneService
      * never with Rule 0, and without a name the whole pool — partner
      * planeswalkers are few enough to list.
      *
-     * @param  array{name_segments: string[], normalized_name_segments: string[], set_code: string|null, collector_number: string|null}|null  $parsed
+     * @param  ParsedSearch|null  $parsed
      */
     public static function searchOathbreaker(
         CardFormat $format,
@@ -478,7 +482,7 @@ class CommandZoneService
                 return collect();
             }
             $rule0 = false;
-            $parsed ??= ['name_segments' => [], 'normalized_name_segments' => [], 'set_code' => null, 'collector_number' => null];
+            $parsed ??= ['name_segments' => [], 'normalized_name_segments' => [], 'set_code' => null, 'collector_number' => null, 'filters' => []];
         }
         if (! $parsed) {
             return collect();
@@ -501,6 +505,7 @@ class CommandZoneService
         }
 
         OracleNameSearch::applyMultiTableNameSegments($query, $parsed['normalized_name_segments']);
+        CardSearchFilters::apply($query, $parsed['filters'], 'oracle_cards.id');
 
         if ($exclude) {
             $query->where('id', '!=', $exclude);

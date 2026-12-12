@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
 import SearchSyntax from "Components/Card/SearchSyntax.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import Switch from "Components/Form/Switch.vue";
 import Modal from "Components/Modal/Modal.vue";
@@ -160,15 +161,17 @@ onMounted(() => searchInput.value?.focus());
                 addon-icon="search"
                 for-id="card_add_query"
             >
-                <input
-                    ref="searchInput"
-                    v-model="query"
-                    type="text"
-                    name="card_add_query"
-                    id="card_add_query"
-                    class="form-input"
-                    autocomplete="off"
-                />
+                <search-tokens-field>
+                    <input
+                        ref="searchInput"
+                        v-model="query"
+                        type="text"
+                        name="card_add_query"
+                        id="card_add_query"
+                        class="form-input"
+                        autocomplete="off"
+                    />
+                </search-tokens-field>
             </form-group>
             <form-group for-id="card_add_include_non_legal" :label="$t('pages.deck.add.include_non_legal')">
                 <template #addon>

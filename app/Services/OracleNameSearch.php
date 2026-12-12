@@ -325,6 +325,9 @@ final class OracleNameSearch
      *   2  prefix match on the first segment alone
      *   3  everything else — matched by the WHERE, unranked
      *
+     * then shorter names first. A search without a name segment is ordered
+     * by name alone.
+     *
      * Tier 2 exists because segments are AND-ed as order-independent
      * `%segment%`: "urza tower" matches Urza's Tower, whose searchable_name is
      * "urzas tower" and is therefore neither equal to nor prefixed by the
@@ -348,42 +351,49 @@ final class OracleNameSearch
         ?string $nameColumn = 'oracle_cards.name',
         bool $withTranslations = true,
     ): void {
-        if ($segments !== []) {
-            // The WHOLE normalized query, not just the first segment: for
-            // "lightning bolt" only the full string can ever be an exact
-            // match, so a first-segment-only form could never fire on a
-            // multi-word name.
-            $full = implode(' ', $segments);
-            $first = $segments[0];
+        // Without a name — a search by tokens alone — nothing ranks: the
+        // cards come alphabetically, a prefilter slice included, so that it
+        // holds the first cards of the order its second phase sorts by.
+        if ($segments === []) {
+            $query->orderBy($nameColumn ?? $searchableColumn);
 
-            $exactTier = "{$searchableColumn} = ?";
-            $prefixTier = "{$searchableColumn} LIKE ?";
-            $bindings = [$full];
-
-            if ($withTranslations) {
-                $exactTier .= ' OR '.self::translationMatchesSql('=');
-                $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full));
-            }
-
-            $bindings[] = $full.'%';
-
-            if ($withTranslations) {
-                $prefixTier .= ' OR '.self::translationMatchesSql('LIKE');
-                $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full.'%'));
-            }
-
-            $bindings[] = $first.'%';
-
-            $query->orderByRaw(
-                "CASE
-                    WHEN {$exactTier} THEN 0
-                    WHEN {$prefixTier} THEN 1
-                    WHEN {$searchableColumn} LIKE ? THEN 2
-                    ELSE 3
-                END",
-                $bindings
-            );
+            return;
         }
+
+        // The WHOLE normalized query, not just the first segment: for
+        // "lightning bolt" only the full string can ever be an exact
+        // match, so a first-segment-only form could never fire on a
+        // multi-word name.
+        $full = implode(' ', $segments);
+        $first = $segments[0];
+
+        $exactTier = "{$searchableColumn} = ?";
+        $prefixTier = "{$searchableColumn} LIKE ?";
+        $bindings = [$full];
+
+        if ($withTranslations) {
+            $exactTier .= ' OR '.self::translationMatchesSql('=');
+            $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full));
+        }
+
+        $bindings[] = $full.'%';
+
+        if ($withTranslations) {
+            $prefixTier .= ' OR '.self::translationMatchesSql('LIKE');
+            $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full.'%'));
+        }
+
+        $bindings[] = $first.'%';
+
+        $query->orderByRaw(
+            "CASE
+                WHEN {$exactTier} THEN 0
+                WHEN {$prefixTier} THEN 1
+                WHEN {$searchableColumn} LIKE ? THEN 2
+                ELSE 3
+            END",
+            $bindings
+        );
 
         if ($nameColumn !== null) {
             $query->orderByRaw("CHAR_LENGTH({$nameColumn})")->orderBy($nameColumn);

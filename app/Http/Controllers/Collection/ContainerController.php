@@ -17,6 +17,7 @@ use App\Http\Requests\Collection\UpdateContainerRequest;
 use App\Models\CardStack;
 use App\Models\Container;
 use App\Models\DefaultCard;
+use App\Services\CardSearchFilters;
 use App\Services\CardSearchParser;
 use App\Services\CardStackClaimService;
 use App\Services\CardStackFilterService;
@@ -292,6 +293,8 @@ class ContainerController extends Controller
                 if ($parsed['collector_number']) {
                     FoldedSearch::whereEqualsIgnoringCase($q, 'default_cards.collector_number', $parsed['collector_number']);
                 }
+
+                CardSearchFilters::apply($q, $parsed['filters'], 'default_cards.oracle_id', 'default_cards');
 
                 foreach ($parsed['name_segments'] as $segment) {
                     $q->where(function ($q) use ($segment) {

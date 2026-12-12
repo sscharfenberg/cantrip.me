@@ -8,6 +8,7 @@
  * use and its availability, so picking one needs no second request.
  *****************************************************************************/
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import type { DeckListCandidate } from "Types/deckListImport.ts";
 import DeckListCandidateList from "./DeckListCandidateList.vue";
@@ -74,14 +75,16 @@ onBeforeUnmount(() => {
 <template>
     <div class="line-search">
         <form-group class="line-search__field" addon-icon="search" :validating="searching">
-            <input
-                v-model="query"
-                type="search"
-                class="form-input"
-                :aria-label="$t('pages.deck_list_import.search.label')"
-                :placeholder="$t('pages.deck_list_import.search.placeholder')"
-                @input="onInput"
-            />
+            <search-tokens-field>
+                <input
+                    v-model="query"
+                    type="search"
+                    class="form-input"
+                    :aria-label="$t('pages.deck_list_import.search.label')"
+                    :placeholder="$t('pages.deck_list_import.search.placeholder')"
+                    @input="onInput"
+                />
+            </search-tokens-field>
         </form-group>
         <deck-list-candidate-list v-if="results.length" :candidates="results" @pick="emit('pick', $event)" />
         <p v-else-if="searched && !searching" class="line-search__empty">

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { isCompanionCard } from "@/utils/companionNames.ts";
 import SearchSyntax from "Components/Card/SearchSyntax.vue";
+import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import type { CommanderResult } from "Components/Deck/ShowCommanderOverview.vue";
 import ShowCommanderOverview from "Components/Deck/ShowCommanderOverview.vue";
 import Checkbox from "Components/Form/Checkbox.vue";
@@ -318,15 +319,17 @@ const onConfirm = () => {
                             :addon-icon="selected.companion_type === 'background' ? 'background' : 'partner'"
                             for-id="companion_id"
                         >
-                            <input
-                                ref="companionInput"
-                                v-model="companionQuery"
-                                type="text"
-                                name="companion_id"
-                                id="companion_id"
-                                class="form-input"
-                                autocomplete="off"
-                            />
+                            <search-tokens-field>
+                                <input
+                                    ref="companionInput"
+                                    v-model="companionQuery"
+                                    type="text"
+                                    name="companion_id"
+                                    id="companion_id"
+                                    class="form-input"
+                                    autocomplete="off"
+                                />
+                            </search-tokens-field>
                         </form-group>
                         <nav v-if="companionResults.length" class="commander-picker__wrapper">
                             <button
@@ -352,15 +355,17 @@ const onConfirm = () => {
                     addon-icon="register"
                     for-id="commander_id"
                 >
-                    <input
-                        ref="searchInput"
-                        v-model="query"
-                        type="text"
-                        name="commander_id"
-                        id="commander_id"
-                        class="form-input"
-                        autocomplete="off"
-                    />
+                    <search-tokens-field>
+                        <input
+                            ref="searchInput"
+                            v-model="query"
+                            type="text"
+                            name="commander_id"
+                            id="commander_id"
+                            class="form-input"
+                            autocomplete="off"
+                        />
+                    </search-tokens-field>
                 </form-group>
                 <form-group>
                     <label class="rule0" for="include_rule0">

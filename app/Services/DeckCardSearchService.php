@@ -20,11 +20,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Two public entry points, same response shape, different use cases:
  *
- *  - {@see searchOracleForDeck} — oracle-level search. Ignores any
- *    `set:` / `cn:` tokens and returns distinct oracle cards with their
- *    newest printing auto-resolved. Used by the quick-add input so the
- *    user types a name and picks an oracle card without worrying about
- *    which printing to show.
+ *  - {@see searchOracleForDeck} — oracle-level search. Ignores
+ *    `set:` / `cn:` tokens (a negated one counts, like `r:`) and returns
+ *    distinct oracle cards with their newest printing auto-resolved, so
+ *    the user types a name and picks an oracle card without worrying
+ *    about which printing to show. Quick Add's own search is
+ *    {@see searchOracleCardsForDeck}, which honors every token.
  *  - {@see searchPrintingsForDeck} — printing-level search. Honors
  *    `set:` / `cn:` tokens and can return multiple printings of the
  *    same oracle card. Used by the full card-add modal where the user
@@ -40,6 +41,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Legality is applied unconditionally in the oracle path and conditionally
  * in the printings path.
+ *
+ * @phpstan-import-type CardFilter from CardSearchParser
  */
 final class DeckCardSearchService
 {
@@ -70,7 +73,9 @@ final class DeckCardSearchService
      * each with its newest printing resolved.
      *
      * Any `set:` / `cn:` tokens in the query are ignored; this path is
-     * about picking a card by name, not a specific printing.
+     * about picking a card, not a specific printing. The card tokens
+     * ({@see CardSearchFilters}) apply, the printing tokens (`r:`, a
+     * negated `set:` / `cn:`) as "a printing of the card".
      *
      * The newest printing is fetched in a single batched query rather than
      * via an Eloquent `hasOneOfMany` relationship, because Laravel's
@@ -102,6 +107,7 @@ final class DeckCardSearchService
 
         self::applyColorIdentityFilter($query, $deck);
         OracleNameSearch::applyMultiTableNameSegments($query, $parsed['normalized_name_segments']);
+        CardSearchFilters::apply($query, $parsed['filters'], 'oracle_cards.id');
         OracleNameSearch::applyNameRanking($query, $parsed['normalized_name_segments']);
 
         $oracleCards = $query
@@ -113,7 +119,7 @@ final class DeckCardSearchService
             return [];
         }
 
-        $newestPrintings = self::fetchNewestPrintings($oracleCards->pluck('id')->all());
+        $newestPrintings = self::fetchNewestPrintings($oracleCards->pluck('id')->all(), $parsed['filters']);
 
         return $oracleCards
             ->map(fn (OracleCard $card): array => [
@@ -127,16 +133,18 @@ final class DeckCardSearchService
     }
 
     /**
-     * Batch-fetch the newest printing for each given oracle card id.
+     * Batch-fetch the newest printing for each given oracle card id, among
+     * those the search's printing tokens let through.
      *
      * "Newest" is decided by `sets.released_at` (desc), with `default_cards.id`
      * as a deterministic tie-breaker. Returns a map keyed by oracle_id so the
      * caller can look up each printing in O(1) when assembling results.
      *
      * @param  string[]  $oracleIds
+     * @param  list<CardFilter>  $filters
      * @return array<string, array{id: string, card_image_0: string|null, card_image_1: string|null, set_code: string, collector_number: string}>
      */
-    private static function fetchNewestPrintings(array $oracleIds): array
+    private static function fetchNewestPrintings(array $oracleIds, array $filters = []): array
     {
         if ($oracleIds === []) {
             return [];
@@ -155,8 +163,9 @@ final class DeckCardSearchService
                 's.released_at',
             )
             ->orderByRaw(Set::newestFirst('s.released_at'))
-            ->orderBy('dc.id', 'desc')
-            ->get();
+            ->orderBy('dc.id', 'desc');
+        CardSearchFilters::applyPrinting($rows, $filters, 'dc');
+        $rows = $rows->get();
 
         $printings = [];
         foreach ($rows as $row) {
@@ -172,6 +181,29 @@ final class DeckCardSearchService
         }
 
         return $printings;
+    }
+
+    /**
+     * Narrow the free copies of each card to the printings the search's
+     * printing tokens let through.
+     *
+     * @param  array<string, array<string, int>>  $freeCopies  Oracle id → printing id → free copies.
+     * @param  list<string>  $oracleIds
+     * @param  list<CardFilter>  $filters
+     * @return array<string, array<string, int>>
+     */
+    private static function onlyMatchingPrintings(array $freeCopies, array $oracleIds, array $filters): array
+    {
+        $printingFilters = CardSearchFilters::printingFilters($filters);
+        if ($freeCopies === [] || $printingFilters === []) {
+            return $freeCopies;
+        }
+
+        $matching = DB::table('default_cards')->whereIn('default_cards.oracle_id', $oracleIds);
+        CardSearchFilters::applyPrinting($matching, $printingFilters, 'default_cards');
+        $matchingIds = array_flip($matching->pluck('default_cards.id')->all());
+
+        return array_map(fn (array $copies): array => array_intersect_key($copies, $matchingIds), $freeCopies);
     }
 
     /**
@@ -244,19 +276,8 @@ final class DeckCardSearchService
         self::applyColorIdentityFilter($query, $deck);
         OracleNameSearch::applyMultiTableNameSegments($query, $parsed['normalized_name_segments']);
 
-        if ($parsed['set_code']) {
-            $query->whereHas('defaults', fn (Builder $q) => $q->whereHas(
-                'set',
-                fn (Builder $sq) => $sq->where('code', $parsed['set_code'])
-            ));
-        }
-
-        if ($parsed['collector_number']) {
-            $query->whereHas(
-                'defaults',
-                fn (Builder $q) => FoldedSearch::whereEqualsIgnoringCase($q, 'collector_number', $parsed['collector_number'])
-            );
-        }
+        $filters = CardSearchFilters::of($parsed);
+        CardSearchFilters::apply($query, $filters, 'oracle_cards.id');
 
         OracleNameSearch::applyNameRanking($query, $parsed['normalized_name_segments']);
 
@@ -314,9 +335,16 @@ final class DeckCardSearchService
         //      applied to every add before this and still applies whenever
         //      the collection has nothing to offer or the
         //      collection-integration master switch is off.
+        //
+        // Both only among the printings the search's printing tokens let
+        // through: `bolt -set:sld` never adds the Secret Lair one.
         $survivorOracleIds = $survivors->pluck('id')->all();
-        $newestPrintings = self::fetchNewestPrintings($survivorOracleIds);
-        $freeCopies = DeckCollectionStatusService::freeCopiesForOracles($deck, $survivorOracleIds);
+        $newestPrintings = self::fetchNewestPrintings($survivorOracleIds, $filters);
+        $freeCopies = self::onlyMatchingPrintings(
+            DeckCollectionStatusService::freeCopiesForOracles($deck, $survivorOracleIds),
+            $survivorOracleIds,
+            $filters,
+        );
 
         return $survivors
             ->map(fn (OracleCard $card): array => [
@@ -408,24 +436,13 @@ final class DeckCardSearchService
         }
         OracleNameSearch::applyMultiTableNameSegments($oracleQuery, $parsed['normalized_name_segments']);
 
-        // Push `set:` / `cn:` down to phase 1 so the 200-oracle prefilter only
-        // considers oracles that actually have a matching printing. Without
-        // this, a token-only query like `cn:144` returns the first 200 oracles
-        // in arbitrary order, and most don't have a cn=144 printing, so phase
-        // 2's filter leaves a tiny, biased result set. Mirrors the pattern in
-        // {@see searchOracleCardsForDeck}.
-        if ($parsed['set_code']) {
-            $oracleQuery->whereHas('defaults', fn (Builder $q) => $q->whereHas(
-                'set',
-                fn (Builder $sq) => $sq->where('code', $parsed['set_code'])
-            ));
-        }
-        if ($parsed['collector_number']) {
-            $oracleQuery->whereHas(
-                'defaults',
-                fn (Builder $q) => FoldedSearch::whereEqualsIgnoringCase($q, 'collector_number', $parsed['collector_number'])
-            );
-        }
+        // Push every token, `set:` / `cn:` among them, down to phase 1 so the
+        // 200-oracle prefilter only considers oracles that actually have a
+        // matching printing. Without this, a token-only query like `cn:144`
+        // returns the first 200 oracles in arbitrary order, and most don't
+        // have a cn=144 printing, so phase 2's filter leaves a tiny, biased
+        // result set.
+        CardSearchFilters::apply($oracleQuery, CardSearchFilters::of($parsed), 'oracle_cards.id');
 
         if ($companionProfile !== null) {
             $oracleQuery->with('faces:oracle_card_id,face_index,type_line,mana_cost,oracle_text');
@@ -478,6 +495,7 @@ final class DeckCardSearchService
         if ($parsed['collector_number']) {
             FoldedSearch::whereEqualsIgnoringCase($query, 'default_cards.collector_number', $parsed['collector_number']);
         }
+        CardSearchFilters::applyPrinting($query, $parsed['filters'], 'default_cards');
 
         // "Only printings available in my collection" — applied here, before
         // the LIMIT, so a narrowed search still returns a full page instead

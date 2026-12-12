@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\OracleCard;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Two-phase strategy:
  *
- * Phase 1: when name segments are present, look up matching oracle ids on
+ * Phase 1: when name segments or card tokens are present, look up matching oracle ids on
  * the smaller `oracle_cards` table (~37k rows) via the indexed
  * `searchable_name` column. `set:` / `cn:` tokens are pushed down into this
  * phase so the {@see ORACLE_PREFILTER_LIMIT} slice contains only oracles
@@ -30,9 +29,15 @@ use Illuminate\Support\Facades\DB;
  * are re-applied here to narrow printings down to the requested
  * set/number even when an oracle has multiple printings.
  *
+ * The card tokens ({@see CardSearchFilters}) narrow phase 1 like a name,
+ * the printing tokens (`r:`, a negated `set:` / `cn:`) as "a printing of
+ * the card", and phase 2 holds each printing to them itself.
+ *
  * Mirrors the pattern in {@see DeckCardSearchService::searchPrintingsForDeck}
  * — kept as a separate service because that one layers deck-aware filters
  * (format legality, color identity, companion violation) on top.
+ *
+ * @phpstan-import-type ParsedSearch from CardSearchParser
  */
 final class DefaultCardSearchService
 {
@@ -65,33 +70,23 @@ final class DefaultCardSearchService
      * segments. The map is empty on pure set:/cn: payloads — phase 1
      * is skipped there and there's no foreign-language match to explain.
      *
-     * @param  array{name_segments: string[], normalized_name_segments: string[], set_code: string|null, collector_number: string|null}  $parsed
+     * @param  ParsedSearch  $parsed
      * @return array{query: QueryBuilder, oracle_searchable_names: array<string, string>}|null
      */
     public static function buildQuery(array $parsed): ?array
     {
         $hasNameSegments = $parsed['normalized_name_segments'] !== [];
+        $narrowsCards = $hasNameSegments || $parsed['filters'] !== [];
         /** @var array<string, string> $oracleSearchableNames */
         $oracleSearchableNames = [];
 
-        // Phase 1 — only needed when there's a name to match. Pure set:/cn:
-        // searches skip this entirely and query default_cards directly via
-        // their indexed columns.
-        if ($hasNameSegments) {
+        // Phase 1 — only needed when there's a name or a card token to
+        // match. Pure set:/cn: searches skip this entirely and query
+        // default_cards directly via their indexed columns.
+        if ($narrowsCards) {
             $oracleQuery = OracleCard::query();
             OracleNameSearch::applyMultiTableNameSegments($oracleQuery, $parsed['normalized_name_segments']);
-            if ($parsed['set_code']) {
-                $oracleQuery->whereHas('defaults', fn (Builder $q) => $q->whereHas(
-                    'set',
-                    fn (Builder $sq) => $sq->where('code', $parsed['set_code'])
-                ));
-            }
-            if ($parsed['collector_number']) {
-                $oracleQuery->whereHas(
-                    'defaults',
-                    fn (Builder $q) => FoldedSearch::whereEqualsIgnoringCase($q, 'collector_number', $parsed['collector_number'])
-                );
-            }
+            CardSearchFilters::apply($oracleQuery, CardSearchFilters::of($parsed), 'oracle_cards.id');
             // Rank phase 1 deterministically so the LIMIT slice surfaces the
             // most likely hits if the cap still bites. Translation-aware,
             // which matters more here than it looks: this decides WHICH
@@ -116,9 +111,10 @@ final class DefaultCardSearchService
         }
 
         $query = DB::table('default_cards');
-        if ($hasNameSegments) {
+        if ($narrowsCards) {
             $query->whereIn('default_cards.oracle_id', array_keys($oracleSearchableNames));
         }
+        CardSearchFilters::applyPrinting($query, $parsed['filters'], 'default_cards');
 
         if ($parsed['set_code']) {
             $query->whereExists(function ($sub) use ($parsed): void {
@@ -136,7 +132,7 @@ final class DefaultCardSearchService
         // For pure set:/cn: searches with no name segments, the parser still
         // succeeds — but without any other narrowing the query would scan
         // the full table. Bail out so the endpoint stays predictable.
-        if (! $hasNameSegments && ! $parsed['set_code'] && ! $parsed['collector_number']) {
+        if (! $narrowsCards && ! $parsed['set_code'] && ! $parsed['collector_number']) {
             return null;
         }
 
