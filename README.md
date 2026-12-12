@@ -54,7 +54,7 @@ The end-to-end suite uses a different one — `E2ESeeder`, a fixed fixture that 
 
 In-depth docs live under `docs/`:
 
-* **[Development](docs/development.md)** — `composer dev`, NPM commands, IDE setup (Prettier / ESLint / Stylelint).
+* **[Development](docs/development.md)** — testing on staging with the local Vite dev server (`npm run dev`, then `https://cantrip.local/?dev-server=on`), `composer dev`, NPM commands, IDE setup (Prettier / ESLint / Stylelint).
 * **[Testing](docs/testing.md)** — the five suites: `composer test` (Local / SQLite), `composer test:pgsql` (Staging + Shadow / Postgres), `composer test:postgres` (Postgres + Shadow / the throwaway e2e Postgres), `npm run test` (Vitest), `npm run e2e` (Playwright). Prerequisites and how to add new tests.
 * **[Artisan commands](docs/artisan-commands.md)** — every project-specific artisan command: the Scryfall sync flow (shadow-table swap), per-step commands, image GC, FK repair, scheduled tasks.
 * **[Deployment](docs/deployment.md)** — the home server, `ct deploy`, the CI gate, rollback, scheduler, backups, the `ct` workstation tool.

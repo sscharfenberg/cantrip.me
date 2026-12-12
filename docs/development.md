@@ -4,6 +4,11 @@
 
 Development runs against staging (`https://cantrip.local`, LAN only): its PHP is the working tree, uploaded to debbie ([deployment.md](deployment.md#staging)), and a browser on the workstation loads the frontend from `npm run dev` on the workstation ([Vite dev server for staging](#vite-dev-server-for-staging)). Staging stays up between sessions.
 
+**To test a frontend change on staging:**
+
+1. Run `npm run dev` on the workstation.
+2. Open **`https://cantrip.local/?dev-server=on`** once. Without it, staging serves the last uploaded `public/build` and a change made on the workstation does not show. The browser keeps the switch for 30 days; `?dev-server=off` turns it off.
+
 ### `composer dev`
 
 Runs the whole app on the workstation instead, all services in parallel (via `concurrently`):
