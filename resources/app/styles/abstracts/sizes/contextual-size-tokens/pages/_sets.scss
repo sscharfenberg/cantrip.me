@@ -1,0 +1,26 @@
+@use "sass:math"; // https://sass-lang.com/documentation/modules/math/
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "../../global-size-tokens" as s;
+
+$sets: (
+    "toolbar-margin": 1lh 0,
+    "row": (
+        "gap": 0.5rem 1rem,
+        "padding": 0.5rem,
+        "border": map.get(s.$border, "base"),
+        "radius": map.get(s.$radius, "base"),
+        "icon": 2rem
+    ),
+    "meter": (
+        "height": 0.5rem,
+        "radius": map.get(s.$radius, "base")
+    ),
+    "printings": (
+        "column": 10rem,
+        "gap": 1rem
+    ),
+    "printing": (
+        "missing-border": 2px,
+        "radius": map.get(s.$radius, "featured")
+    )
+);

@@ -74,13 +74,18 @@ export const useFormatting = (): UseFormattingReturn => {
     };
 
     /**
-     * Format an ISO 8601 date string as a short locale-aware date.
+     * Format an ISO 8601 date string as a short locale-aware date. A bare
+     * date ("2026-04-02", a set's release, a ruling) is that calendar day
+     * wherever the reader is — `Date` would read it as UTC midnight, the
+     * day before west of Greenwich.
      *
-     * @param iso - ISO 8601 date string (e.g. "2026-04-02T07:25:01+00:00").
+     * @param iso - ISO 8601 date or timestamp (e.g. "2026-04-02" or "2026-04-02T07:25:01+00:00").
      * @return Formatted date string (e.g. "02.04.2026" or "4/2/2026").
      */
     const formatDate = (iso: string): string => {
-        return new Date(iso).toLocaleDateString(locale.value, {
+        const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+        const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(iso);
+        return date.toLocaleDateString(locale.value, {
             year: "numeric",
             month: "2-digit",
             day: "2-digit"

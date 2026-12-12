@@ -169,15 +169,24 @@ const cardSearch = useTemplateRef<{ focus: () => void }>("cardSearch");
  * back to "no filter" before hitting the server.
  *
  * The stored value is validated against the current `sets` list to
- * guard against stale codes after a Scryfall sync drops a set.
+ * guard against stale codes after a Scryfall sync drops a set. A `set`
+ * query parameter naming a known set (the set completion page's "Add
+ * cards from this set") outranks it and is stored at once, so it stays
+ * picked after "add more".
  */
 const ALL_SETS = "__all__";
 const SET_FILTER_STORAGE_KEY = "cardStack:setFilter";
 function readStoredSetCode(): string {
     try {
-        const stored = sessionStorage.getItem(SET_FILTER_STORAGE_KEY) ?? "";
-        if (!stored || !props.sets) return ALL_SETS;
-        return props.sets.some(s => s.code === stored) ? stored : ALL_SETS;
+        if (!props.sets) return ALL_SETS;
+        const isKnown = (code: string | null): code is string => props.sets!.some(s => s.code === code);
+        const requested = new URLSearchParams(window.location.search).get("set");
+        if (isKnown(requested)) {
+            sessionStorage.setItem(SET_FILTER_STORAGE_KEY, requested);
+            return requested;
+        }
+        const stored = sessionStorage.getItem(SET_FILTER_STORAGE_KEY);
+        return isKnown(stored) ? stored : ALL_SETS;
     } catch {
         return ALL_SETS;
     }

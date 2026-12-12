@@ -167,3 +167,49 @@ describe("CardStackPage — the Enter shortcut", () => {
         dialog.remove();
     });
 });
+
+describe("CardStackPage — the set filter", () => {
+    const sets = [
+        { code: "mh2", name: "Modern Horizons 2", path: null, year: 2021 },
+        { code: "one", name: "Phyrexia: All Will Be One", path: null, year: 2023 }
+    ];
+    const KEY = "cardStack:setFilter";
+    const renderAdd = (url: string, props: Record<string, unknown> = { sets, cardStack: undefined }) => {
+        history.replaceState(null, "", url);
+        return mount(CardStackPage, {
+            props: {
+                container: null,
+                containers: [{ id: "c1", name: "Binder" }],
+                conditions: ["near_mint"],
+                finishes: ["nonfoil", "foil"],
+                languages: ["en"],
+                ...props
+            },
+            attachTo: document.body
+        });
+    };
+
+    afterEach(() => sessionStorage.clear());
+
+    it("picks the set the link names and keeps it for the next visit", () => {
+        sessionStorage.setItem(KEY, "mh2");
+
+        expect(renderAdd("/collection/add?set=one").text()).toContain("Phyrexia: All Will Be One [ONE]");
+        expect(sessionStorage.getItem(KEY)).toBe("one");
+    });
+
+    it("keeps the stored set when the link names an unknown one", () => {
+        sessionStorage.setItem(KEY, "mh2");
+
+        expect(renderAdd("/collection/add?set=xyz").text()).toContain("Modern Horizons 2 [MH2]");
+        expect(sessionStorage.getItem(KEY)).toBe("mh2");
+    });
+
+    it("leaves the stored set alone on the edit page", () => {
+        sessionStorage.setItem(KEY, "mh2");
+
+        renderAdd(EDIT_URL, { cardStack: cardStack() });
+
+        expect(sessionStorage.getItem(KEY)).toBe("mh2");
+    });
+});

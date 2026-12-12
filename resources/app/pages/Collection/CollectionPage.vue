@@ -83,6 +83,12 @@ setBreadcrumbs([{ labelKey: "pages.collection.link" }]);
                         </Link>
                     </li>
                     <li>
+                        <Link href="/collection/sets" class="popover-list-item" @click="closePopover">
+                            <icon name="collection" :size="1" />
+                            {{ $t("pages.sets.link") }}
+                        </Link>
+                    </li>
+                    <li>
                         <Link class="popover-list-item" href="/collection/add" @click="closePopover">
                             <icon name="add" :size="1" />
                             {{ $t("pages.add_cards.link") }}
@@ -129,6 +135,10 @@ setBreadcrumbs([{ labelKey: "pages.collection.link" }]);
         <Link href="/collection/add" class="btn-default">
             <icon name="add" />
             {{ $t("pages.add_cards.link") }}
+        </Link>
+        <Link v-if="stats.totalCards > 0" href="/collection/sets" class="btn-default">
+            <icon name="collection" />
+            {{ $t("pages.sets.link") }}
         </Link>
     </nav>
     <collection-card-stacks v-if="stats.totalCards > 0" :table="table" :filter-options="filterOptions" />

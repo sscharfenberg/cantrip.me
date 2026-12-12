@@ -1570,6 +1570,62 @@
             "link": "Edit card",
             "submit": "Save changes",
             "amount_claimed": "A deck claims this stack, so its amount is locked. Unclaim it to change the amount."
+        },
+        "sets": {
+            "title": "Set completion",
+            "link": "Set completion",
+            "explanation": "Every paper set you own a card of — tokens and promos count as sets of their own — and how many of its cards you own. Any finish and language counts; proxies do not.",
+            "none": "No card in your collection counts toward a set yet. Proxies, digital cards and memorabilia don't count.",
+            "progress": "{owned} of {total} ({percent}%)",
+            "view": {
+                "label": "Show",
+                "set": "Set",
+                "master": "Master set",
+                "set_explanation": "The set as printed: collector numbers 1 to the set's size. Variants of one number count once.",
+                "master_explanation": "Every paper printing of the set, showcase, borderless and extended-art variants included."
+            },
+            "sort": {
+                "label": "Sort by",
+                "completion": "Completion",
+                "released": "Release date",
+                "name": "Name"
+            },
+            "master_only": "master set only",
+            "master_only_explanation": "Scryfall knows no printed size for this set, so the set view shows the master set.",
+            "printed_size": "{size} cards as printed",
+            "only_missing": "Only missing cards",
+            "download_missing": "Download the missing card | Download {count} missing cards",
+            "add_cards": "Add cards from this set",
+            "owned": "{count} owned",
+            "missing": "missing",
+            "proxies": "{count} proxy | {count} proxies",
+            "complete": "No card of this set is missing.",
+            "type": {
+                "core": "Core set",
+                "expansion": "Expansion",
+                "masters": "Masters set",
+                "eternal": "Eternal set",
+                "alchemy": "Alchemy",
+                "masterpiece": "Masterpiece series",
+                "arsenal": "Arsenal",
+                "from_the_vault": "From the Vault",
+                "spellbook": "Spellbook",
+                "premium_deck": "Premium deck",
+                "duel_deck": "Duel deck",
+                "draft_innovation": "Draft innovation",
+                "treasure_chest": "Treasure chest",
+                "commander": "Commander",
+                "planechase": "Planechase",
+                "archenemy": "Archenemy",
+                "vanguard": "Vanguard",
+                "funny": "Un-set",
+                "starter": "Starter set",
+                "box": "Box set",
+                "promo": "Promos",
+                "token": "Tokens",
+                "memorabilia": "Memorabilia",
+                "minigame": "Minigames"
+            }
         }
     },
     "form": {

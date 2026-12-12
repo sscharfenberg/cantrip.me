@@ -1570,6 +1570,62 @@
             "link": "Bearbeiten",
             "submit": "Änderungen speichern",
             "amount_claimed": "Dieser Stapel ist einem Deck zugeordnet, daher ist die Anzahl gesperrt. Hebe die Zuordnung auf, um sie zu ändern."
+        },
+        "sets": {
+            "title": "Set-Vervollständigung",
+            "link": "Set-Vervollständigung",
+            "explanation": "Jedes Papier-Set, von dem du eine Karte besitzt — Tokens und Promos zählen als eigene Sets — und wie viele seiner Karten du besitzt. Jedes Finish und jede Sprache zählt, Proxies nicht.",
+            "none": "Noch zählt keine Karte deiner Sammlung zu einem Set. Proxies, digitale Karten und Memorabilia zählen nicht.",
+            "progress": "{owned} von {total} ({percent} %)",
+            "view": {
+                "label": "Anzeigen",
+                "set": "Set",
+                "master": "Master-Set",
+                "set_explanation": "Das Set wie gedruckt: Sammlernummern 1 bis zur Größe des Sets. Varianten einer Nummer zählen einmal.",
+                "master_explanation": "Jede Papier-Version des Sets, Showcase-, randlose und Extended-Art-Varianten eingeschlossen."
+            },
+            "sort": {
+                "label": "Sortieren nach",
+                "completion": "Vollständigkeit",
+                "released": "Erscheinungsdatum",
+                "name": "Name"
+            },
+            "master_only": "nur Master-Set",
+            "master_only_explanation": "Scryfall kennt keine gedruckte Größe für dieses Set, deshalb zeigt die Set-Ansicht das Master-Set.",
+            "printed_size": "{size} Karten wie gedruckt",
+            "only_missing": "Nur fehlende Karten",
+            "download_missing": "Fehlende Karte herunterladen | {count} fehlende Karten herunterladen",
+            "add_cards": "Karten aus diesem Set hinzufügen",
+            "owned": "{count} im Besitz",
+            "missing": "fehlt",
+            "proxies": "{count} Proxy | {count} Proxies",
+            "complete": "Von diesem Set fehlt keine Karte.",
+            "type": {
+                "core": "Grundset",
+                "expansion": "Erweiterung",
+                "masters": "Masters-Set",
+                "eternal": "Eternal-Set",
+                "alchemy": "Alchemy",
+                "masterpiece": "Masterpiece-Serie",
+                "arsenal": "Arsenal",
+                "from_the_vault": "From the Vault",
+                "spellbook": "Spellbook",
+                "premium_deck": "Premium-Deck",
+                "duel_deck": "Duel Deck",
+                "draft_innovation": "Draft-Innovation",
+                "treasure_chest": "Treasure Chest",
+                "commander": "Commander",
+                "planechase": "Planechase",
+                "archenemy": "Archenemy",
+                "vanguard": "Vanguard",
+                "funny": "Un-Set",
+                "starter": "Einsteigerset",
+                "box": "Box-Set",
+                "promo": "Promos",
+                "token": "Tokens",
+                "memorabilia": "Memorabilia",
+                "minigame": "Minispiele"
+            }
         }
     },
     "form": {

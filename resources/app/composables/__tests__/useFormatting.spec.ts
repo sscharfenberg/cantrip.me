@@ -174,6 +174,16 @@ describe("formatDate and formatDateTime", () => {
         expect(formattingIn("de").formatDate("2026-01-05T12:00:00+00:00")).toBe("05.01.2026");
     });
 
+    it("reads a bare date as that calendar day west of Greenwich too", () => {
+        const tz = process.env.TZ;
+        process.env.TZ = "America/New_York";
+        try {
+            expect(formattingIn("de").formatDate("2026-01-05")).toBe("05.01.2026");
+        } finally {
+            process.env.TZ = tz;
+        }
+    });
+
     it("adds the time in formatDateTime, and only there", () => {
         const { formatDate, formatDateTime } = formattingIn("de");
 

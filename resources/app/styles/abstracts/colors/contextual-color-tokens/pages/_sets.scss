@@ -1,0 +1,34 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+$sets: (
+    "row": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+            ),
+        "background": (
+            "even": light-dark(
+                    color.adjust(map.get(c.$grey, "infra"), $alpha: -0.5),
+                    color.adjust(map.get(c.$grey, "bunker"), $alpha: -0.5)
+                ),
+            "odd": light-dark(
+                    color.adjust(map.get(c.$grey, "astral"), $alpha: -0.5),
+                    color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.5)
+                )
+        ),
+        "muted": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron"))
+    ),
+    "meter": (
+        "track": light-dark(
+                color.adjust(map.get(c.$grey, "mystic"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.05)
+            ),
+        "bar": light-dark(map.get(c.$state, "light", "pending", "color"), map.get(c.$state, "dark", "pending", "color")),
+        "complete": light-dark(map.get(c.$state, "light", "success", "color"), map.get(c.$state, "dark", "success", "color"))
+    ),
+    "printing": (
+        "missing-border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "abbey"))
+    )
+);

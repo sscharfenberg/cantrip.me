@@ -11,6 +11,7 @@ use App\Http\Controllers\Collection\CollectionController;
 use App\Http\Controllers\Collection\ContainerController;
 use App\Http\Controllers\Collection\ExportController;
 use App\Http\Controllers\Collection\ImportController;
+use App\Http\Controllers\Collection\SetCompletionController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\Decks\DeckCardController;
 use App\Http\Controllers\Decks\DeckCardSearchController;
@@ -71,6 +72,12 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
         ->name('collection.destroy');
     Route::get('collection/export', [ExportController::class, 'collection'])
         ->name('collection.export');
+    Route::get('collection/sets', [SetCompletionController::class, 'index'])
+        ->name('collection.sets');
+    Route::get('collection/sets/{set:code}', [SetCompletionController::class, 'show'])
+        ->name('collection.sets.show');
+    Route::get('collection/sets/{set:code}/missing', [SetCompletionController::class, 'missing'])
+        ->name('collection.sets.missing');
     Route::get('collection/import', [ImportController::class, 'show'])
         ->name('collection.import');
     Route::post('collection/import/upload', [ImportController::class, 'upload'])
