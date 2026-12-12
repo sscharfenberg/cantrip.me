@@ -34,7 +34,10 @@ export interface HighlightableCard {
     is_basic_land?: boolean;
     is_mdfc_land?: boolean;
     mana_source?: ManaSource | null;
-    /** Deck zone of a deck row; a sideboard card is no source for a picked spell. */
+    /**
+     * Deck zone of a deck row; a sideboard card is no source for a picked
+     * spell, and a maybeboard card never highlights — the stats leave it out.
+     */
     zone?: string;
 }
 
@@ -188,13 +191,15 @@ export const provideDeckHighlight = (getDeckCards?: () => HighlightableCard[]): 
             }));
         return makeFetchResolver(deckCards, lands);
     };
-    const fetchResolver = computed(() => (getDeckCards ? resolverFor(getDeckCards()) : null));
+    const fetchResolver = computed(() =>
+        getDeckCards ? resolverFor(getDeckCards().filter(c => c.zone !== "maybe")) : null
+    );
     /**
      * The resolver a picked spell's sources use: like the stats' Karsten
      * tables, a fetch only finds a main-deck land.
      */
     const mainFetchResolver = computed(() =>
-        getDeckCards ? resolverFor(getDeckCards().filter(c => c.zone !== "side")) : null
+        getDeckCards ? resolverFor(getDeckCards().filter(c => c.zone !== "side" && c.zone !== "maybe")) : null
     );
 
     /** The colors the production axis asks about — the selected spell's, else the ring's one color. */
@@ -292,6 +297,7 @@ export const provideDeckHighlight = (getDeckCards?: () => HighlightableCard[]): 
 
     /** Every set axis except production — the part the two production states share. */
     const matchesOtherAxes = (card: HighlightableCard): boolean => {
+        if (card.zone === "maybe") return false;
         if (highlight.mv !== null && !matchesManaValue(card, highlight.mv)) return false;
         if (highlight.category !== null && !matchesCategory(card, highlight.category)) return false;
         return !(highlight.colorConsumption !== null && !consumesColor(card.mana_cost, highlight.colorConsumption));

@@ -211,7 +211,10 @@ const openPreview = (id: string | null, quantity?: number): void => {
                         :model-value="section.group.cards"
                         tag="ul"
                         class="text-card-group__list"
-                        :class="{ 'text-card-group__list--droppable': dragging && !isUnavailable(section.group) }"
+                        :class="{
+                            'text-card-group__list--maybe': section.group.zone === 'maybe',
+                            'text-card-group__list--droppable': dragging && !isUnavailable(section.group)
+                        }"
                         handle=".card__drag-handle"
                         :group="groupFor(section.group)"
                         :sort="false"
@@ -308,6 +311,7 @@ const openPreview = (id: string | null, quantity?: number): void => {
                         :model-value="target.cards"
                         tag="ul"
                         class="text-card-group__list text-card-group__list--droppable"
+                        :class="{ 'text-card-group__list--maybe': target.zone === 'maybe' }"
                         handle=".card__drag-handle"
                         :group="groupFor(target)"
                         :sort="false"

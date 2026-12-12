@@ -30,6 +30,11 @@ const includeNonLegal = ref(false);
  * to off — a search that silently hid most of Magic would be a surprise.
  */
 const onlyAvailable = ref(false);
+/**
+ * When true, a picked card goes straight to the maybeboard instead of the
+ * main deck (or the zone picker): candidates collected while browsing.
+ */
+const toMaybeboard = ref(false);
 const page = usePage();
 const { t } = useI18n();
 const { addToast } = useToast();
@@ -189,6 +194,16 @@ onMounted(() => searchInput.value?.focus());
                     />
                 </template>
             </form-group>
+            <form-group for-id="card_add_to_maybeboard" :label="$t('pages.deck.add.to_maybeboard')">
+                <template #addon>
+                    <Switch
+                        ref-id="card_add_to_maybeboard"
+                        :label="$t('pages.deck.add.to_maybeboard')"
+                        :checked-initially="toMaybeboard"
+                        @change="(checked: boolean) => (toMaybeboard = checked)"
+                    />
+                </template>
+            </form-group>
             <form-group>
                 <button type="submit" class="btn-primary" :disabled="processing">
                     <icon name="search" />
@@ -201,6 +216,7 @@ onMounted(() => searchInput.value?.focus());
                 v-if="results.length"
                 :results="results"
                 :has-sideboard="hasSideboard"
+                :to-maybeboard="toMaybeboard"
                 :adding="adding"
                 @add="addCard"
             />

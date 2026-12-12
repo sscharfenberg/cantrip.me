@@ -99,4 +99,13 @@ return [
         'default_deck_name_with_timestamp' => 'Imported deck :timestamp',
     ],
 
+    'maybeboard' => [
+        'claimed' => 'A card with claimed copies moves to the maybeboard through its menu, which asks where the freed copies go.',
+    ],
+    'add_refused' => [
+        'violates_singleton' => 'This format allows only one copy of this card.',
+        'exceeds_max_copies' => 'The deck already has the maximum number of copies of this card.',
+        'not_in_pool' => 'This card is not legal in this format.',
+        'violates_color_identity' => 'This card is outside the commander\'s color identity.',
+    ],
 ];

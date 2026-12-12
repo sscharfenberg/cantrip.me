@@ -24,9 +24,11 @@ export interface PrintableDeck {
     groups: PrintableGroup[];
     /** Sideboard, printed apart from the mainboard; null when there is none. */
     sideboard: PrintableGroup | null;
+    /** Maybeboard, printed apart after the sideboard; null or absent when there is none. */
+    maybeboard?: PrintableGroup | null;
 }
 
-/** Separates the deck's top-level blocks: name, description, metadata, sideboard. */
+/** Separates the deck's top-level blocks: name, description, metadata, sideboard, maybeboard. */
 export const MAJOR_DIVIDER = "=".repeat(40);
 /** Separates a group headline from its cards. */
 export const MINOR_DIVIDER = "-".repeat(40);
@@ -51,8 +53,9 @@ function formatGroup(group: PrintableGroup): string {
 
 /**
  * Build the plain-text deck list: name, description, metadata, the
- * mainboard groups, and — set apart by a major divider — the sideboard.
- * Empty groups are skipped so a headline never stands alone.
+ * mainboard groups, and — each set apart by a major divider — the sideboard
+ * and the maybeboard. Empty groups are skipped so a headline never stands
+ * alone.
  */
 export function buildPrintableDeck(deck: PrintableDeck): string {
     const blocks = [deck.name];
@@ -63,8 +66,10 @@ export function buildPrintableDeck(deck: PrintableDeck): string {
     const groups = deck.groups.filter(group => group.cards.length > 0).map(formatGroup);
     let text = blocks.join(`\n${MAJOR_DIVIDER}\n`) + `\n${MAJOR_DIVIDER}\n`;
     if (groups.length > 0) text += "\n" + groups.join("\n\n") + "\n";
-    if (deck.sideboard !== null && deck.sideboard.cards.length > 0) {
-        text += `\n${MAJOR_DIVIDER}\n\n${formatGroup(deck.sideboard)}\n`;
+    for (const apart of [deck.sideboard, deck.maybeboard ?? null]) {
+        if (apart !== null && apart.cards.length > 0) {
+            text += `\n${MAJOR_DIVIDER}\n\n${formatGroup(apart)}\n`;
+        }
     }
     return text;
 }

@@ -46,6 +46,9 @@ $deck: (
             "surface": light-dark(map.get(c.$brand, "dark1", "color"), map.get(c.$brand, "light1", "color")),
             "background": light-dark(map.get(c.$brand, "dark1", "contrast"), map.get(c.$brand, "light1", "contrast")),
             "border": light-dark(map.get(c.$brand, "dark1", "color"), map.get(c.$brand, "light1", "color"))
+        ),
+        "maybe": (
+            "border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "charcoal"))
         )
     ),
     "manage_groups": (

@@ -45,8 +45,8 @@ const submit = () => {
             <form-group
                 for-id="group_name"
                 :label="$t('form.fields.group_name')"
-                :error="form.errors.group_name ?? ''"
-                :invalid="!!form.errors.group_name"
+                :error="form.errors.group_name ?? form.errors.card_id ?? ''"
+                :invalid="!!(form.errors.group_name ?? form.errors.card_id)"
                 :required="true"
                 addon-icon="text"
             >

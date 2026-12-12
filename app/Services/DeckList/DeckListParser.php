@@ -41,11 +41,13 @@ final class DeckListParser
 
     public const ZONE_SIDE = 'side';
 
+    public const ZONE_MAYBE = 'maybe';
+
     public const ZONE_COMPANION = 'companion';
 
     public const ZONE_COMMAND = 'command';
 
-    /** Header kind: the lines below are skipped and counted (maybeboard). */
+    /** Line skip: a card outside the deck (Archidekt's `{noDeck}` categories, `About`), counted. */
     private const KIND_DROP = 'drop';
 
     /** Header kind: the lines below are skipped and counted apart (tokens). */
@@ -93,11 +95,11 @@ final class DeckListParser
         'mainboard' => self::ZONE_MAIN,
         'main deck' => self::ZONE_MAIN,
         'maindeck' => self::ZONE_MAIN,
-        'maybeboard' => self::KIND_DROP,
-        'maybe board' => self::KIND_DROP,
-        'maybe' => self::KIND_DROP,
-        'considering' => self::KIND_DROP,
-        'vielleicht' => self::KIND_DROP,
+        'maybeboard' => self::ZONE_MAYBE,
+        'maybe board' => self::ZONE_MAYBE,
+        'maybe' => self::ZONE_MAYBE,
+        'considering' => self::ZONE_MAYBE,
+        'vielleicht' => self::ZONE_MAYBE,
         'about' => self::KIND_IGNORE,
         'token' => self::KIND_TOKEN,
         'tokens' => self::KIND_TOKEN,
@@ -134,8 +136,10 @@ final class DeckListParser
     ];
 
     /**
-     * `dropped` and `tokens` count the copies skipped — maybeboard (and other
-     * out-of-deck) cards, and tokens: `3 Treasure` counts three.
+     * `dropped` and `tokens` count the copies skipped — cards outside the
+     * deck (Archidekt's `{noDeck}` categories other than its boards), and
+     * tokens: `3 Treasure` counts three. Maybeboard cards are no skip: they
+     * fill the `maybe` zone.
      *
      * @return array{
      *     sections: list<array{index: int, label: string|null, zone: string, zone_guessed: bool}>,
@@ -197,11 +201,6 @@ final class DeckListParser
             }
 
             if ($mode === self::KIND_IGNORE) {
-                continue;
-            }
-            if ($mode === self::KIND_DROP) {
-                $dropped += self::cardLine($line)['quantity'];
-
                 continue;
             }
             if ($mode === self::KIND_TOKEN) {
@@ -378,9 +377,9 @@ final class DeckListParser
         $kind = self::HEADER_WORDS[self::key($label)] ?? null;
 
         return match ($kind) {
-            self::KIND_DROP, self::KIND_TOKEN, self::KIND_IGNORE => [$kind, self::ZONE_MAIN, null],
+            self::KIND_TOKEN, self::KIND_IGNORE => [$kind, self::ZONE_MAIN, null],
             self::KIND_TYPE, self::ZONE_MAIN => [null, self::ZONE_MAIN, null],
-            self::ZONE_SIDE, self::ZONE_COMPANION, self::ZONE_COMMAND => [null, $kind, null],
+            self::ZONE_SIDE, self::ZONE_MAYBE, self::ZONE_COMPANION, self::ZONE_COMMAND => [null, $kind, null],
             default => [null, self::ZONE_MAIN, self::categoryName($label)],
         };
     }
@@ -466,9 +465,9 @@ final class DeckListParser
             $kind = self::categoryKind($categories[0]);
             if ($kind === self::KIND_TOKEN) {
                 $skip = self::KIND_TOKEN;
-            } elseif ($kind === self::KIND_DROP || $kind === self::KIND_IGNORE) {
+            } elseif ($kind === self::KIND_IGNORE) {
                 $skip = self::KIND_DROP;
-            } elseif (in_array($kind, [self::ZONE_COMMAND, self::ZONE_SIDE, self::ZONE_COMPANION], true)) {
+            } elseif (in_array($kind, [self::ZONE_COMMAND, self::ZONE_SIDE, self::ZONE_MAYBE, self::ZONE_COMPANION], true)) {
                 $zone ??= $kind;
             } elseif ($kind === null) {
                 // Archidekt marks out-of-deck categories {noDeck}. The named

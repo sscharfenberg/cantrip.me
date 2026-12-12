@@ -21,10 +21,19 @@ import type { DeckCardRow, DeckCategoryRow, DeckCommander, DeckCompanion } from 
  */
 export type SectionableCard = GroupableCard & Pick<DeckCardRow, "zone" | "category_id">;
 
+/** The zones a card group holds: the main deck, the sideboard, the maybeboard. */
+export type SectionZone = "main" | "side" | "maybe";
+
+/** True for a card in a zone of its own bucket (sideboard, maybeboard) rather than the main deck's groups. */
+function inOwnBucket(card: Pick<DeckCardRow, "zone">): boolean {
+    return card.zone === "side" || card.zone === "maybe";
+}
+
 export interface CardSection<T extends SectionableCard = DeckCardRow> {
     /**
      * Group identifier — a {@link DeckCardGroup} for defaults, `cat-{uuid}`
-     * for categories, the literal `"side"` for the sideboard bucket.
+     * for categories, the literal `"side"` for the sideboard bucket and
+     * `"maybe"` for the maybeboard's.
      */
     key: string;
     /** Display label — i18n-resolved for defaults, raw name for categories. */
@@ -39,9 +48,10 @@ export interface CardSection<T extends SectionableCard = DeckCardRow> {
      * Deck zone the cards in this group belong to. `main` for every type
      * group and custom category (those only hold main-deck cards); `side`
      * for the single sideboard group that aggregates every sideboarded
-     * card regardless of card type.
+     * card regardless of card type, `maybe` likewise for the maybeboard —
+     * candidates beside the deck, no part of it.
      */
-    zone: "main" | "side";
+    zone: SectionZone;
     /**
      * True for the sideboard group of a format without a sideboard: its
      * cards are shown so they can be moved or removed, but none can be
@@ -123,10 +133,11 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
     draggedTypeGroup: Ref<DeckCardGroup | null>
 ): UseDeckSectionsReturn<T> {
     // Only main-zone, uncategorised cards flow into the default type groups.
-    // Sideboard cards go to the dedicated `side` bucket below, regardless of
-    // their type line; custom categories only hold main-zone cards.
+    // Sideboard and maybeboard cards go to their dedicated buckets below,
+    // regardless of their type line; custom categories only hold main-zone
+    // cards.
     const { groups: typeGroups } = useDeckGrouping<T>(
-        () => toValue(cards).filter(c => c.zone !== "side" && c.category_id === null),
+        () => toValue(cards).filter(c => !inOwnBucket(c) && c.category_id === null),
         sortMode
     );
 
@@ -159,7 +170,7 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
             });
         }
         for (const card of allCards) {
-            if (card.zone === "side" || card.category_id === null) continue;
+            if (inOwnBucket(card) || card.category_id === null) continue;
             const bucket = catBuckets.get(card.category_id);
             if (bucket) {
                 bucket.cards.push(card);
@@ -202,6 +213,20 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
                 categoryId: null,
                 zone: "side",
                 notAllowed: !toValue(allowsSideboard)
+            });
+        }
+
+        // The maybeboard comes last, whenever it has cards. Every format
+        // has one; empty, it appears among the drag targets.
+        const maybeCards = allCards.filter(c => c.zone === "maybe").sort(comparator);
+        if (maybeCards.length > 0) {
+            result.push({
+                key: "maybe",
+                label: translate("pages.deck.groups.maybe"),
+                cards: maybeCards,
+                count: maybeCards.reduce((sum, c) => sum + c.quantity, 0),
+                categoryId: null,
+                zone: "maybe"
             });
         }
 
@@ -273,8 +298,9 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
 
         // Empty sideboard appears here (outside the column distribution)
         // only while a drag is in progress, and only when the format
-        // allows a sideboard at all. Appended after the alphabetical sort
-        // so it visually sits right before the create-group drop zone.
+        // allows a sideboard at all; an empty maybeboard likewise, in every
+        // format. Appended after the alphabetical sort so they visually sit
+        // right before the create-group drop zone.
         if (toValue(allowsSideboard) && !presentKeys.has("side")) {
             targets.push({
                 key: "side",
@@ -283,6 +309,16 @@ export function useDeckSections<T extends SectionableCard = DeckCardRow>(
                 count: 0,
                 categoryId: null,
                 zone: "side"
+            });
+        }
+        if (!presentKeys.has("maybe")) {
+            targets.push({
+                key: "maybe",
+                label: translate("pages.deck.groups.maybe"),
+                cards: [],
+                count: 0,
+                categoryId: null,
+                zone: "maybe"
             });
         }
 

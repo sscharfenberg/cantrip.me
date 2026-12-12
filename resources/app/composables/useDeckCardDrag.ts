@@ -3,7 +3,8 @@ import type { Ref } from "vue";
 import { ref } from "vue";
 import { resolveGroup } from "@/utils/deckGrouping";
 import type { DeckCardGroup } from "@/utils/deckGrouping";
-import type { CardSection } from "Composables/useDeckSections.ts";
+import type { CardSection, SectionZone } from "Composables/useDeckSections.ts";
+import { useToast } from "Composables/useToast";
 import type { DeckCardRow } from "Types/deckPage";
 
 /** Return type of {@link useDeckCardDrag}. */
@@ -34,8 +35,8 @@ export type UseDeckCardDragReturn = {
     droppedCard: Ref<DeckCardRow | null>;
     /** Called when a card is dropped on the "create new group" target. */
     onDropToCreateGroup: () => void;
-    /** Called when a card is dropped onto a group (custom category, matching default, or sideboard). */
-    onDropToGroup: (evt: { item: HTMLElement }, categoryId: string | null, zone: "main" | "side") => void;
+    /** Called when a card is dropped onto a group (custom category, matching default, sideboard or maybeboard). */
+    onDropToGroup: (evt: { item: HTMLElement }, categoryId: string | null, zone: SectionZone) => void;
 };
 
 /**
@@ -58,6 +59,7 @@ export type UseDeckCardDragReturn = {
  *   from the DOM element that SortableJS provides on drop events.
  */
 export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): UseDeckCardDragReturn {
+    const { addToast } = useToast();
     const dragging = ref(false);
     const draggedTypeGroup = ref<DeckCardGroup | null>(null);
 
@@ -90,15 +92,15 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
 
     /**
      * Check whether a section should be visually dimmed during a drag.
-     * Custom categories and the sideboard are always valid targets, unless
-     * the format allows no sideboard (`notAllowed`). Default
+     * Custom categories, the sideboard and the maybeboard are always valid
+     * targets, unless the format allows no sideboard (`notAllowed`). Default
      * type groups are only valid when their type matches the dragged card's
      * type, so a creature card doesn't try to drop into the "Lands" group.
      */
     function isUnavailable(section: CardSection): boolean {
         if (!dragging.value) return false;
         if (section.notAllowed) return true;
-        if (section.zone === "side") return false;
+        if (section.zone !== "main") return false;
         if (section.categoryId) return false;
         return section.key !== draggedTypeGroup.value;
     }
@@ -109,8 +111,8 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
      * `pull: "clone"` prevents SortableJS from mutating the source array —
      * the real move happens server-side via the PATCH in `onDropToGroup`.
      *
-     * Sideboard and custom categories accept any card — except a sideboard
-     * the format does not allow, which accepts none. Default type groups
+     * Sideboard, maybeboard and custom categories accept any card — except
+     * a sideboard the format does not allow, which accepts none. Default type groups
      * use a `put` callback that checks the dragged card's type at drop time,
      * so only type-matching cards land there.
      */
@@ -120,7 +122,7 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
             pull: "clone" as const,
             put: section.notAllowed
                 ? false
-                : section.zone === "side" || section.categoryId
+                : section.zone !== "main" || section.categoryId
                   ? true
                   : (_to: unknown, _from: unknown, dragEl: HTMLElement) => {
                         const card = findCard(dragEl);
@@ -158,13 +160,18 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
     /**
      * Persist a category / zone change via Inertia PATCH. `categoryId: null`
      * removes the card from any custom category, returning it to its default
-     * type group. `zone` flips between main and sideboard — dropping onto the
-     * sideboard sends the card to the side zone, dropping back onto any main
-     * group returns it to main. A row landing next to a row of the same
-     * card, printing and plan merges into it server-side, as "Move to
-     * sideboard" does; the reload brings back the merged row.
+     * type group. `zone` moves the row between main deck, sideboard and
+     * maybeboard — dropping onto the sideboard or the maybeboard sends the
+     * card there, dropping back onto any main group returns it to main. A row
+     * landing next to a row of the same card, printing and plan merges into
+     * it server-side, as "Move to sideboard" does; the reload brings back the
+     * merged row.
+     *
+     * A drop the server refuses — a row with claimed copies dragged into the
+     * maybeboard, or one taken out of it past the format's copy limit —
+     * comes back as a validation error on `zone`, shown as a toast.
      */
-    function onDropToGroup(evt: { item: HTMLElement }, categoryId: string | null, zone: "main" | "side"): void {
+    function onDropToGroup(evt: { item: HTMLElement }, categoryId: string | null, zone: SectionZone): void {
         dragging.value = false;
         draggedTypeGroup.value = null;
         const cardId = evt.item.dataset.cardId;
@@ -172,7 +179,12 @@ export function useDeckCardDrag(deckId: string, cards: () => DeckCardRow[]): Use
         router.patch(
             `/api/decks/${deckId}/cards/${cardId}/category`,
             { category_id: categoryId, zone },
-            { preserveScroll: true }
+            {
+                preserveScroll: true,
+                onError: errors => {
+                    if (errors.zone) addToast(errors.zone, "error");
+                }
+            }
         );
     }
 

@@ -19,6 +19,7 @@ use App\Models\Set;
 use App\Models\User;
 use App\Services\CardNameNormalizer;
 use App\Services\DeckCollectionStatusService;
+use App\Services\DeckValidator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -560,7 +561,7 @@ class DeckListImportTest extends TestCase
     #[Test]
     public function the_parse_carries_the_format_rules_and_the_skipped_counts(): void
     {
-        $response = $this->parse($this->user(), "1 Sol Ring\nMaybeboard\n1 Goblin Guide\nTokens\n2 Treasure\n1 Goblin", CardFormat::Commander)->assertOk();
+        $response = $this->parse($this->user(), "1 Sol Ring\n1 Goblin Guide [Wishlist{noDeck}]\nTokens\n2 Treasure\n1 Goblin", CardFormat::Commander)->assertOk();
 
         $this->assertSame(1, $response->json('dropped'));
         $this->assertSame(3, $response->json('tokens'));
@@ -945,6 +946,30 @@ class DeckListImportTest extends TestCase
     }
 
     #[Test]
+    public function confirm_writes_the_maybeboard_past_the_copy_limit(): void
+    {
+        $user = $this->user();
+        $set = $this->set('m10', '2009-07-17');
+        $bolt = $this->oracle('Lightning Bolt');
+        $print = $this->printing($bolt, $set, '146');
+
+        $this->actingAs($user)->postJson('/decks/import-list', [
+            'format' => 'legacy',
+            'deck_name' => 'Burn',
+            'rows' => [
+                ['oracle_card_id' => $bolt->id, 'default_card_id' => $print->id, 'quantity' => 4, 'zone' => 'main'],
+                ['oracle_card_id' => $bolt->id, 'default_card_id' => $print->id, 'quantity' => 2, 'zone' => 'maybe', 'category' => 'Ignored'],
+            ],
+        ])->assertOk();
+
+        $deck = Deck::query()->where('user_id', $user->id)->sole();
+        $maybe = DeckCard::query()->where('deck_id', $deck->id)->where('zone', 'maybe')->sole();
+        $this->assertSame(2, $maybe->quantity);
+        $this->assertNull($maybe->category_id);
+        $this->assertSame([], DeckValidator::illegalDeckCardIds(DeckValidator::validate($deck->fresh())));
+    }
+
+    #[Test]
     public function a_foil_line_imports_foil_and_stays_apart_from_the_same_card_without_one(): void
     {
         $user = $this->user();
@@ -1039,7 +1064,7 @@ class DeckListImportTest extends TestCase
         $print = $this->printing($bolt, $this->set('lea', '1993-08-05'), '161');
         $row = fn (string $zone): array => ['oracle_card_id' => $bolt->id, 'default_card_id' => $print->id, 'quantity' => 1, 'zone' => $zone];
 
-        foreach (['maybe', 'command'] as $zone) {
+        foreach (['command'] as $zone) {
             $this->actingAs($user)->postJson('/decks/import-list', ['format' => 'legacy', 'deck_name' => 'X', 'rows' => [$row($zone)]])
                 ->assertUnprocessable()->assertJsonValidationErrors(['rows.0.zone']);
         }

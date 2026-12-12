@@ -70,7 +70,10 @@ const sectionZones = reactive<Record<number, DeckListZone>>(
     )
 );
 const zoneOptions = computed(() =>
-    (["main", "side"] as const).map(zone => ({ value: zone, label: t(`pages.deck_list_import.zones.${zone}`) }))
+    (["main", "side", "maybe"] as const).map(zone => ({
+        value: zone,
+        label: t(`pages.deck_list_import.zones.${zone}`)
+    }))
 );
 
 const effective = computed(() => effectiveLines(props.result.lines, choices, sectionZones, commandZone.value));
@@ -87,6 +90,9 @@ const commandZoneMissing = computed(
         (commander.value === null ||
             (props.result.rules.hasSignatureSpell &&
                 (signatureSpell.value === null || (partner.value !== null && partnerSignatureSpell.value === null))))
+);
+const maybeText = computed(() =>
+    t("pages.deck_list_import.review.summary_maybe", { count: totals.value.maybe }, totals.value.maybe)
 );
 const droppedText = computed(() =>
     t("pages.deck_list_import.review.dropped", { count: props.result.dropped }, props.result.dropped)
@@ -196,6 +202,7 @@ const confirm = async (): Promise<void> => {
                     side: totals.side
                 })
             }}
+            <template v-if="totals.maybe > 0"> <br />{{ maybeText }} </template>
             <template v-if="result.dropped > 0"> <br />{{ droppedText }} </template>
             <template v-if="result.tokens > 0"> <br />{{ tokensText }} </template>
             <br />{{ $t("pages.deck_list_import.review.printing_hint") }}

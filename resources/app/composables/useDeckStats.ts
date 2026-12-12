@@ -224,7 +224,7 @@ function isPermanent(typeLine: string): boolean {
  *     counts in both buckets. Sum of percents > 100% is expected.
  */
 export function useDeckStats(
-    cards: () => DeckCardRow[],
+    allCards: () => DeckCardRow[],
     commanders: () => DeckCommander[],
     companion: () => DeckCompanion | null,
     categories: () => DeckCategoryRow[],
@@ -293,6 +293,9 @@ export function useDeckStats(
     /** Sum of `quantity` across the 99 (excludes commanders + companion). Drives percent computations. */
     totalNonCommanderCards: ComputedRef<number>;
 } {
+    /** The deck rows every stat reads: the maybeboard is no part of the deck. */
+    const deckCards = computed(() => allCards().filter(card => card.zone !== "maybe"));
+    const cards = (): DeckCardRow[] => deckCards.value;
     const totalNonCommanderCards = computed(() => cards().reduce((sum, card) => sum + card.quantity, 0));
 
     /**

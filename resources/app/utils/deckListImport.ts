@@ -101,7 +101,7 @@ export function effectiveLines(
             availability: candidate.availability,
             quantity: line.quantity - deduped,
             zone,
-            category: zone === "companion" ? null : line.category,
+            category: zone === "companion" || zone === "maybe" ? null : line.category,
             finish: line.finish,
             deduped
         });
@@ -126,7 +126,8 @@ export function commandZoneIds(commandZone: ChosenCommandZone): string[] {
  *   enforces colour identity and a commander has been chosen.
  *
  * Warnings never block the import — the deck page flags the same problems
- * once the deck exists.
+ * once the deck exists. The maybeboard gets none and counts toward no copy
+ * limit: it is no part of the deck.
  */
 export function lineWarnings(
     effective: EffectiveLine[],
@@ -136,6 +137,7 @@ export function lineWarnings(
     const copies = new Map<string, number>();
     for (const id of commandZoneIds(commandZone)) copies.set(id, (copies.get(id) ?? 0) + 1);
     for (const line of effective) {
+        if (line.zone === "maybe") continue;
         copies.set(line.card.oracle_card_id, (copies.get(line.card.oracle_card_id) ?? 0) + line.quantity);
     }
 
@@ -143,6 +145,10 @@ export function lineWarnings(
     const warnings: Record<number, LineWarning[]> = {};
     for (const line of effective) {
         const list: LineWarning[] = [];
+        if (line.zone === "maybe") {
+            warnings[line.line] = list;
+            continue;
+        }
         if (!line.card.is_legal) list.push("not_legal");
         if (line.card.copy_limit !== null && (copies.get(line.card.oracle_card_id) ?? 0) > line.card.copy_limit) {
             list.push("too_many_copies");
@@ -170,7 +176,12 @@ export function withinIdentity(cardIdentity: string | null, identity: string): b
 
 /** Card totals per zone, the command zone included in `main` the way the format counts deck size. */
 export function zoneTotals(effective: EffectiveLine[], commandZone: ChosenCommandZone): Record<DeckListZone, number> {
-    const totals: Record<DeckListZone, number> = { main: commandZoneIds(commandZone).length, side: 0, companion: 0 };
+    const totals: Record<DeckListZone, number> = {
+        main: commandZoneIds(commandZone).length,
+        side: 0,
+        maybe: 0,
+        companion: 0
+    };
     for (const line of effective) totals[line.zone] += line.quantity;
     return totals;
 }

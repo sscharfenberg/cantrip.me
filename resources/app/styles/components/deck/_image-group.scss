@@ -45,4 +45,14 @@
             max-width: 100%;
         }
     }
+
+    // The maybeboard: candidates beside the deck, framed apart from it.
+    &__list--maybe {
+        padding: map.get(s.$pages, "deck", "group", "maybe", "padding");
+
+        border: map.get(s.$pages, "deck", "group", "maybe", "border") dashed
+            map.get(c.$pages, "deck", "group", "maybe", "border");
+
+        border-radius: map.get(s.$pages, "deck", "group", "maybe", "radius");
+    }
 }

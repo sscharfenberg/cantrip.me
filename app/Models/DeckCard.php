@@ -91,6 +91,17 @@ class DeckCard extends Model
     }
 
     /**
+     * Rows that are part of the deck: everything but the maybeboard
+     * ({@see DeckZone::isPartOfTheDeck()}).
+     *
+     * @param  Builder<DeckCard>  $query
+     */
+    public function scopePartOfTheDeck(Builder $query): void
+    {
+        $query->where('zone', '!=', DeckZone::Maybe->value);
+    }
+
+    /**
      * Mainboard / sideboard / maybeboard rows (anything without a special role).
      *
      * @param  Builder<DeckCard>  $query

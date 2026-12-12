@@ -27,6 +27,7 @@ class DeckListParserTest extends TestCase
             ['main', 1, 'Sol Ring', 'c21', '263', 'Ramp'],
             ['main', 29, 'Mountain', 'unf', '239', null],
             ['side', 1, 'Pyroblast', 'ema', '142', null],
+            ['maybe', 2, 'Goblin Lackey', 'ulg', '80', null],
         ];
 
         return [
@@ -48,8 +49,9 @@ class DeckListParserTest extends TestCase
                 ['main', 1, 'Sol Ring', 'c21', '263', 'Ramp'],
                 ['main', 1, 'Lightning Bolt', '2x2', '117', 'Removal'],
                 ['main', 29, 'Mountain', 'unf', '239', null],
+                ['maybe', 1, 'Goblin Bushwhacker', 'zen', '125', null],
                 ['side', 1, 'Pyroblast', 'ema', '142', null],
-            ], 2],
+            ], 1],
             'draftsim' => ['draftsim.txt', [
                 ['main', 1, 'Krenko, Mob Boss', null, null, null],
                 ['main', 1, 'Goblin Matron', null, null, null],
@@ -264,20 +266,27 @@ class DeckListParserTest extends TestCase
     }
 
     #[Test]
-    public function the_maybeboard_is_dropped_and_its_copies_counted(): void
+    public function the_maybeboard_fills_its_own_zone(): void
     {
-        $parsed = DeckListParser::parse("1 Sol Ring\nMaybeboard\n1 Goblin Guide\n3 Goblin Lackey\nSideboard\n1 Pyroblast");
+        $parsed = DeckListParser::parse("1 Sol Ring\nMaybeboard\n1 Goblin Guide\n3 Goblin Lackey\nSideboard\n1 Pyroblast\nConsidering\n1 Goblin Matron [Tutors]\nVielleicht\n1 Lightning Bolt");
 
-        $this->assertSame(['Sol Ring', 'Pyroblast'], array_column($parsed['lines'], 'name'));
-        $this->assertSame(4, $parsed['dropped']);
+        $this->assertSame([
+            ['main', 1, 'Sol Ring', null, null, null],
+            ['maybe', 1, 'Goblin Guide', null, null, null],
+            ['maybe', 3, 'Goblin Lackey', null, null, null],
+            ['side', 1, 'Pyroblast', null, null, null],
+            ['maybe', 1, 'Goblin Matron', null, null, null],
+            ['maybe', 1, 'Lightning Bolt', null, null, null],
+        ], $this->summarize($parsed['lines']));
+        $this->assertSame(0, $parsed['dropped']);
     }
 
     #[Test]
     public function token_copies_are_skipped_and_counted_apart(): void
     {
-        $parsed = DeckListParser::parse("Tokens\n1 Goblin\n2 Treasure\n\nDeck\n1 Sol Ring\n3 Clue [Token]\n2 Goblin Guide [Maybeboard]");
+        $parsed = DeckListParser::parse("Tokens\n1 Goblin\n2 Treasure\n\nDeck\n1 Sol Ring\n3 Clue [Token]\n2 Goblin Guide [Maybeboard]\n2 Goblin Lackey [Wishlist{noDeck}]");
 
-        $this->assertSame(['Sol Ring'], array_column($parsed['lines'], 'name'));
+        $this->assertSame([['main', 1, 'Sol Ring', null, null, null], ['maybe', 2, 'Goblin Guide', null, null, null]], $this->summarize($parsed['lines']));
         $this->assertSame(6, $parsed['tokens']);
         $this->assertSame(2, $parsed['dropped']);
     }

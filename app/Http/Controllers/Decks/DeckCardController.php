@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Decks;
 
 use App\Enums\CardCondition;
 use App\Enums\CardLanguage;
+use App\Enums\DeckZone;
 use App\Enums\Finish;
 use App\Formats\Capabilities\AddCopyFailure;
 use App\Http\Controllers\Controller;
@@ -51,9 +52,11 @@ class DeckCardController extends Controller
 
         $defaultCard = DefaultCard::with('oracle')->findOrFail($validated['default_card_id']);
 
-        $refusal = $this->refuseAddingCopies($deck, $defaultCard->oracle, 1);
-        if ($refusal !== null) {
-            return $refusal;
+        if (DeckZone::from($validated['zone'])->isPartOfTheDeck()) {
+            $refusal = $this->refuseAddingCopies($deck, $defaultCard->oracle, 1);
+            if ($refusal !== null) {
+                return $refusal;
+            }
         }
 
         $deckCard = DeckCard::create([
@@ -109,7 +112,7 @@ class DeckCardController extends Controller
                 return response()->json(['deleted' => true]);
             }
 
-            if ($delta > 0) {
+            if ($delta > 0 && $deckCard->zone->isPartOfTheDeck()) {
                 $refusal = $this->refuseAddingCopies($deck, $deckCard->oracleCard, $delta);
                 if ($refusal !== null) {
                     return $refusal;
@@ -148,27 +151,20 @@ class DeckCardController extends Controller
 
     /**
      * Ask the deck's format whether `$delta` more copies of `$oracleCard` may
-     * be added. Shared by {@see store()} and {@see updateQuantity()} so adding
-     * a card and pressing "+" enforce exactly the same rules.
-     *
-     * Copy limits sum every row of the oracle card in the deck (other
-     * printings, other zones), so a singleton cannot slip past 1 by being
-     * split across printings. The deck size is not checked: building past the
-     * format's maximum and cutting down afterwards is allowed, and DeckValidator
-     * reports the oversized deck instead.
+     * join the deck ({@see DeckCardService::addCopyRefusal()}). Shared by
+     * {@see store()}, {@see updateQuantity()} and {@see moveZone()}, so adding
+     * a card, pressing "+" and taking a card out of the maybeboard enforce
+     * exactly the same rules. Copies added to the maybeboard are not asked
+     * about: it is no part of the deck.
      *
      * Returns the refusal as a 422 carrying the {@see AddCopyFailure} value
      * as `reason`, so the frontend can say why — or null when allowed.
      */
     private function refuseAddingCopies(Deck $deck, OracleCard $oracleCard, int $delta): ?JsonResponse
     {
-        $copiesAfter = (int) $deck->deckCards()->where('oracle_card_id', $oracleCard->id)->sum('quantity') + $delta;
+        $reason = DeckCardService::addCopyRefusal($deck, $oracleCard, $delta);
 
-        $legality = $oracleCard->legalities()->where('format', $deck->format->value)->first()?->legality;
-
-        $result = $deck->format->rules()->canAddCopy($oracleCard, $copiesAfter - 1, $legality);
-
-        return $result->allowed ? null : response()->json(['reason' => $result->reason?->value], 422);
+        return $reason === null ? null : response()->json(['reason' => $reason->value], 422);
     }
 
     /**
@@ -250,8 +246,31 @@ class DeckCardController extends Controller
     {
         $targetZone = $request->validated()['zone'];
         $withClaims = (bool) $request->user()->collection_integration_enabled;
+        $moveTo = $request->moveTarget();
+        $intoTheDeck = DeckZone::from($targetZone)->isPartOfTheDeck();
 
-        $result = DB::transaction(function () use ($deck, $deckCard, $targetZone, $withClaims): array {
+        return DB::transaction(function () use ($deck, $deckCard, $targetZone, $withClaims, $moveTo, $intoTheDeck): JsonResponse {
+            // Re-read under a lock, as "+" does: the limits below count the
+            // row's copies, which a concurrent move or "+" could change.
+            $deckCard = DeckCard::query()->lockForUpdate()->findOrFail($deckCard->id);
+            $outOfTheDeck = $deckCard->zone->isPartOfTheDeck() && ! $intoTheDeck;
+
+            // A copy taken out of the maybeboard joins the deck, which its
+            // format may refuse; one put into the maybeboard leaves the deck,
+            // freeing its claim like "−" — the maybeboard holds no claims.
+            if ($intoTheDeck && ! $deckCard->zone->isPartOfTheDeck()) {
+                $refusal = $this->refuseAddingCopies($deck, $deckCard->oracleCard, 1);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+            }
+            if ($outOfTheDeck) {
+                $question = $this->askWhereFreedCopiesGo($deck, $deckCard, $deckCard->quantity - 1, $moveTo);
+                if ($question !== null) {
+                    return $question;
+                }
+            }
+
             $matches = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->where('oracle_card_id', $deckCard->oracle_card_id)
@@ -285,7 +304,11 @@ class DeckCardController extends Controller
                     ...$deckCard->planAttributes(),
                 ]);
             }
-            CardStackClaimService::moveClaimedCopy($deckCard, $target);
+            if ($outOfTheDeck) {
+                CardStackClaimService::releaseClaimedCopies($deckCard, $deckCard->quantity - 1, $moveTo);
+            } else {
+                CardStackClaimService::moveClaimedCopy($deckCard, $target);
+            }
 
             $sourceQuantity = $deckCard->quantity - 1;
             if ($sourceQuantity <= 0) {
@@ -294,9 +317,13 @@ class DeckCardController extends Controller
                 $deckCard->update(['quantity' => $sourceQuantity]);
             }
 
+            if ($deckCard->zone->isPartOfTheDeck() !== $target->zone->isPartOfTheDeck()) {
+                DeckCardService::recalculateColors($deck);
+            }
+
             $copies = DeckCardCopiesService::groupsFor(collect([$deckCard, $target]), $withClaims);
 
-            return [
+            return response()->json([
                 'source_quantity' => max(0, $sourceQuantity),
                 'source_copies' => $sourceQuantity > 0 ? $copies[$deckCard->id] : [],
                 'source_claimed_stacks' => $sourceQuantity > 0 ? $this->claimedStacksOf($deckCard, $withClaims) : [],
@@ -305,10 +332,8 @@ class DeckCardController extends Controller
                 'target_copies' => $copies[$target->id],
                 'target_claimed_stacks' => $this->claimedStacksOf($target, $withClaims),
                 'merged_ids' => $mergedIds,
-            ];
+            ]);
         });
-
-        return response()->json($result);
     }
 
     /**
@@ -404,17 +429,27 @@ class DeckCardController extends Controller
      *
      * Accepts a nullable `category_id` — null removes the card from any
      * custom category, returning it to the default type-based grouping —
-     * and an optional `zone`, which moves the whole row between main deck
-     * and sideboard. A row that lands where a row of the same card,
+     * and an optional `zone`, which moves the whole row between main deck,
+     * sideboard and maybeboard. A row that lands where a row of the same card,
      * printing and plan already sits merges into it, as "Move to
      * sideboard" merges ({@see moveZone}): the oldest row already there
      * survives with the quantities summed and every claim of the dragged row.
+     * A row dragged into the maybeboard leaves its claims behind: the request
+     * refuses one whose claims the page shows, so only claims the master
+     * switch hides reach this, and their copies stay where they lie.
      */
     public function updateCategory(UpdateDeckCardCategoryRequest $request, Deck $deck, DeckCard $deckCard): RedirectResponse
     {
-        DB::transaction(function () use ($request, $deckCard): void {
+        DB::transaction(function () use ($request, $deck, $deckCard): void {
+            $wasPartOfTheDeck = $deckCard->zone->isPartOfTheDeck();
+            if ($wasPartOfTheDeck && ! DeckZone::from($request->validated('zone', $deckCard->zone->value))->isPartOfTheDeck()) {
+                CardStackClaimService::releaseClaimedCopies($deckCard, 0, false);
+            }
             $deckCard->update($request->validated());
             $this->mergeIntoTwin($deckCard);
+            if ($deckCard->zone->isPartOfTheDeck() !== $wasPartOfTheDeck) {
+                DeckCardService::recalculateColors($deck);
+            }
         });
 
         return redirect()->back();

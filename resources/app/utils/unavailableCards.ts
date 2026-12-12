@@ -49,7 +49,9 @@ const quantityOf = (card: AvailabilityBearing): number => ("quantity" in card ? 
  * That is the whole gate for the feature: the deck page leaves
  * `collection_availability` null unless the deck is planned, the viewer owns
  * it and the collection-integration master switch is on — so an empty result
- * is also the signal to hide the menu entry that opens this list.
+ * is also the signal to hide the menu entry that opens this list. The
+ * maybeboard is left out: its cards carry availability in every deck state,
+ * but they are candidates, not cards the deck wants.
  *
  * Ordering is `unavailable` before `partial`, then by name, so the cards you
  * own nothing of are read first. Sorting is done on a copy; the arrays handed
@@ -60,7 +62,11 @@ export function collectUnavailableCards(
     commanders: DeckCommander[] = [],
     companion: DeckCompanion | null = null
 ): UnavailableCard[] {
-    const everything: AvailabilityBearing[] = [...commanders, ...(companion ? [companion] : []), ...cards];
+    const everything: AvailabilityBearing[] = [
+        ...commanders,
+        ...(companion ? [companion] : []),
+        ...cards.filter(card => card.zone !== "maybe")
+    ];
 
     return everything
         .filter(card => card.collection_availability !== null && card.collection_availability.state !== "available")

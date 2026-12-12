@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
 import { requestFailureKey } from "@/utils/requestFailure.ts";
+import type { SectionZone } from "Composables/useDeckSections.ts";
 import { useToast } from "Composables/useToast";
 import type { DeckCardCopyGroup, DeckCardDefaultCard, DeckCardRow } from "Types/deckPage";
 import type { DeckPrinting } from "Types/defaultCardImage";
@@ -72,8 +73,8 @@ export type UseDeckCardActionsReturn = {
     decrement: () => void;
     /** Remove the card entirely, regardless of quantity. */
     destroy: () => Promise<void>;
-    /** Move one copy of this card to the opposite zone (main ↔ side). */
-    moveZone: (targetZone: "main" | "side") => Promise<void>;
+    /** Move one copy of this card to another zone (main, side, maybe). */
+    moveZone: (targetZone: SectionZone) => Promise<void>;
     /** Optimistically swap the card's printing in place; rolls back on failure. */
     switchPrinting: (printing: DeckPrinting) => Promise<void>;
 };
@@ -141,15 +142,17 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
      * Sums sibling rows with the same oracle card (split printings) so the
      * copy limit applies to the oracle card in aggregate, not to each row
      * independently. A card naming its own limit is held to that instead of
-     * the format's.
+     * the format's. The maybeboard is no part of the deck: its copies count
+     * toward no limit, and none limits them.
      */
     const canIncrement = computed((): boolean => {
         if (params.isBasicLand) return true;
         if (params.isUnlimited) return true;
+        const cards = params.cards();
+        if (cards.find(c => c.id === params.cardId)?.zone === "maybe") return true;
         if (params.copyLimit === null && params.isSingleton) return false;
-        const siblingSum = params
-            .cards()
-            .filter(c => c.oracle_card_id === params.oracleCardId && c.id !== params.cardId)
+        const siblingSum = cards
+            .filter(c => c.oracle_card_id === params.oracleCardId && c.id !== params.cardId && c.zone !== "maybe")
             .reduce((sum, c) => sum + c.quantity, 0);
         return siblingSum + effectiveQty.value < (params.copyLimit ?? params.maxCopies);
     });
@@ -339,9 +342,16 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
     }
 
     /**
-     * Move one copy of the card to the opposite zone. Flushes any pending
+     * Move one copy of the card to another zone. Flushes any pending
      * quantity delta first so the source row's server-side quantity is
      * authoritative before the move runs.
+     *
+     * A copy put into the maybeboard leaves the deck and frees its claim,
+     * which may first need a place — see {@link sendRemoval}; one taken out
+     * of it joins the deck, which the format may refuse (a 422 toasting its
+     * reason). Crossing that line changes what the deck is, so `cards`
+     * (whose collection badges differ in the maybeboard) and `tokens` are
+     * reloaded too.
      *
      * Avoids the visible "jerk" that comes from a `cards` reload (every
      * row reactively rebinds, and the brand-new target row pops in at its
@@ -356,27 +366,38 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
      * (companion restrictions); the next `cards`-reloading action catches
      * up.
      */
-    async function moveZone(targetZone: "main" | "side"): Promise<void> {
+    async function moveZone(targetZone: SectionZone): Promise<void> {
         await flush();
         closePopover();
+        const sourceZone = params.cards().find(c => c.id === params.cardId)?.zone;
+        const crossesTheMaybeboard = (sourceZone === "maybe") !== (targetZone === "maybe");
 
-        let response: Response;
+        let response: Response | null;
         try {
-            response = await fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/move-zone`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": page.props.csrfToken as string,
-                    Accept: "application/json"
-                },
-                body: JSON.stringify({ zone: targetZone })
-            });
+            response = await sendRemoval(moveTo =>
+                fetch(`/api/decks/${params.deckId}/cards/${params.cardId}/move-zone`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": page.props.csrfToken as string,
+                        Accept: "application/json"
+                    },
+                    body: JSON.stringify(
+                        moveTo === undefined ? { zone: targetZone } : { zone: targetZone, move_to: moveTo }
+                    )
+                })
+            );
         } catch {
             reportFailure(0);
             return;
         }
+        if (response === null) return;
         if (!response.ok) {
-            reportFailure(response.status);
+            if (response.status === 422 && crossesTheMaybeboard) {
+                addToast(t(await refusalMessageKey(response)), "error");
+            } else {
+                reportFailure(response.status);
+            }
             return;
         }
 
@@ -438,7 +459,11 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
             source.claimed_stacks = data.source_claimed_stacks;
         }
 
-        router.reload({ only: ["deck", "violations", "hasUnclaimedCards"] });
+        router.reload({
+            only: crossesTheMaybeboard
+                ? ["deck", "cards", "violations", "tokens", "hasUnclaimedCards"]
+                : ["deck", "violations", "hasUnclaimedCards"]
+        });
     }
 
     /**

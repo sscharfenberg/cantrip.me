@@ -52,6 +52,17 @@
         overflow: hidden;
     }
 
+    // The maybeboard: candidates beside the deck, framed apart from it.
+    // Before `--droppable`, so a drag's highlight still wins on its colour.
+    &__list--maybe {
+        padding: map.get(s.$pages, "deck", "group", "maybe", "padding");
+
+        border: map.get(s.$pages, "deck", "group", "maybe", "border") dashed
+            map.get(c.$pages, "deck", "group", "maybe", "border");
+
+        border-radius: map.get(s.$pages, "deck", "group", "maybe", "radius");
+    }
+
     &__list--droppable {
         border: map.get(s.$pages, "deck", "group", "create-new", "border") dashed
             map.get(c.$pages, "deck", "group", "create-new", "border");

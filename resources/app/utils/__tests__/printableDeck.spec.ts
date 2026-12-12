@@ -100,6 +100,33 @@ describe("buildPrintableDeck", () => {
         ).toBe(true);
     });
 
+    it("prints the maybeboard after the sideboard, each behind a major divider", () => {
+        const text = buildPrintableDeck(
+            deck({
+                sideboard: { label: "Sideboard", cards: [card("Pyroblast", { quantity: 3 })] },
+                maybeboard: { label: "Maybeboard", cards: [card("Goblin Lackey", { quantity: 2 })] }
+            })
+        );
+
+        expect(
+            text.endsWith(
+                `3 Pyroblast (CMD) 1\n\n${MAJOR_DIVIDER}\n\nMaybeboard (2)\n${MINOR_DIVIDER}\n2 Goblin Lackey (CMD) 1\n`
+            )
+        ).toBe(true);
+    });
+
+    it("prints a maybeboard without a sideboard right after the mainboard", () => {
+        const text = buildPrintableDeck(
+            deck({ maybeboard: { label: "Maybeboard", cards: [card("Goblin Lackey", { quantity: 2 })] } })
+        );
+
+        expect(
+            text.endsWith(
+                `1 Adeline (CMD) 1\n\n${MAJOR_DIVIDER}\n\nMaybeboard (2)\n${MINOR_DIVIDER}\n2 Goblin Lackey (CMD) 1\n`
+            )
+        ).toBe(true);
+    });
+
     it("leaves an empty sideboard out entirely", () => {
         const text = buildPrintableDeck(deck({ sideboard: { label: "Sideboard", cards: [] } }));
 

@@ -57,6 +57,14 @@ final class DeckCardWriter
      */
     public static function write(Deck $deck, array $rows): array
     {
+        // The maybeboard is one group of its own, like the sideboard's
+        // `side` zone on the deck page: its cards join no custom group.
+        foreach ($rows as $i => $row) {
+            if ($row['zone'] === DeckZone::Maybe->value) {
+                $rows[$i]['category'] = null;
+            }
+        }
+
         return DB::transaction(function () use ($deck, $rows): array {
             $categoryMap = self::ensureCategories($deck, $rows);
             $claimable = self::claimableStacks($deck, $rows);
@@ -363,7 +371,8 @@ final class DeckCardWriter
      * card's printing and small enough to fit the copies not yet claimed. A
      * stack that would overflow is skipped, never split, and a smaller one
      * after it may still fit; every id passed over is dropped silently, the
-     * card itself is written either way.
+     * card itself is written either way. The maybeboard claims nothing: it
+     * is no part of the deck.
      *
      * Claims that cover every copy hand the card their finish, language and
      * proxy flag ({@see DeckCardCopiesService::adoptClaimedValues}), as on the
@@ -374,6 +383,10 @@ final class DeckCardWriter
      */
     private static function claim(DeckCard $deckCard, array $stackIds, array &$claimable): void
     {
+        if (! $deckCard->zone->isPartOfTheDeck()) {
+            return;
+        }
+
         $claimed = [];
         $covered = 0;
         foreach ($stackIds as $id) {

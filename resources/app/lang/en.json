@@ -100,7 +100,8 @@
         },
         "zone": {
             "main": "Main deck",
-            "side": "Sideboard"
+            "side": "Sideboard",
+            "maybe": "Maybeboard"
         },
         "deck_view": {
             "text": "Text",
@@ -912,7 +913,8 @@
             "review": {
                 "back": "Edit deck list",
                 "summary": "Main deck: {main} cards, sideboard: {side} cards.",
-                "dropped": "{count} maybeboard card was skipped. | {count} maybeboard cards were skipped.",
+                "summary_maybe": "Maybeboard: {count} card. | Maybeboard: {count} cards.",
+                "dropped": "{count} card outside the deck was skipped. | {count} cards outside the deck were skipped.",
                 "tokens": "{count} token was skipped. | {count} tokens were skipped.",
                 "printing_hint": "Where the list names no printing, a printing from your collection is used, otherwise the newest one - you can switch printings on the deck page.",
                 "untitled_section": "Cards",
@@ -925,7 +927,8 @@
             },
             "zones": {
                 "main": "Main deck",
-                "side": "Sideboard"
+                "side": "Sideboard",
+                "maybe": "Maybeboard"
             },
             "line": {
                 "include": "Import this line",
@@ -1074,7 +1077,7 @@
                     "available": "Green — enough free copies of that printing.",
                     "partial": "Orange — some copies are free, but not enough of that printing.",
                     "unavailable": "Red — nothing free; buy or trade for it.",
-                    "note": "Copies claimed by another deck, or stored in another deck's deckbox, don't count as free."
+                    "note": "Copies claimed by another deck, or stored in another deck's deckbox, don't count as free — for a maybeboard card, neither do this deck's own."
                 },
                 "tracked": "Card badges follow this deck's collection tracking mode. A planned deck shows collection availability instead."
             },
@@ -1083,9 +1086,9 @@
                 "partial_printing": "Only {exact} of {needed} copies of this printing are available.",
                 "partial_other": "No copy of this printing is available, but {other} copies of other printings are available ({needed} needed).",
                 "partial_mixed": "{exact} of {needed} copies of this printing available, plus {other} of other printings.",
-                "unavailable_held": "You own {blocked} copies, but every one belongs to another deck ({needed} needed).",
+                "unavailable_held": "You own {blocked} copies, but every one already belongs to a deck ({needed} needed).",
                 "unavailable_missing": "You don't own this card ({needed} needed) — buy or trade for it.",
-                "also_held": "{blocked} further copies belong to other decks."
+                "also_held": "{blocked} further copies already belong to decks."
             },
             "collection_mode": {
                 "modes": {
@@ -1315,6 +1318,7 @@
                 "land": "Lands",
                 "other": "Other",
                 "side": "Sideboard",
+                "maybe": "Maybeboard",
                 "side_not_allowed": "This format has no sideboard, so these cards are not part of the deck. Move them to the mainboard or remove them."
             },
             "create_group": {
@@ -1331,7 +1335,8 @@
             },
             "move_zone": {
                 "to_side": "Move 1 to sideboard",
-                "to_main": "Move 1 to mainboard"
+                "to_main": "Move 1 to mainboard",
+                "to_maybe": "Move 1 to maybeboard"
             },
             "use_as_hero": {
                 "link": "Use as hero image"
@@ -1426,6 +1431,7 @@
                 "search_label": "Search for a card",
                 "only_available": "Only show printings available in your collection",
                 "include_non_legal": "Include non-legal cards",
+                "to_maybeboard": "Add to the maybeboard",
                 "submit": "Search",
                 "no_results": "No cards match your search.",
                 "added": "{name} added to {zone}.",

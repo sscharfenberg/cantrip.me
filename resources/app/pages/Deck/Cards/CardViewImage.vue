@@ -151,7 +151,7 @@ const { allGroups } = useDeckSections(
             <info-box v-if="group.notAllowed" class="image-card-group__not-allowed">
                 <p>{{ $t("pages.deck.groups.side_not_allowed") }}</p>
             </info-box>
-            <ul class="image-card-group__list">
+            <ul class="image-card-group__list" :class="{ 'image-card-group__list--maybe': group.zone === 'maybe' }">
                 <face-image-lazy
                     v-for="card in group.cards"
                     :key="card.id"

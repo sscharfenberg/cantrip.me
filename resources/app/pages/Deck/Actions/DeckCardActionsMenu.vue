@@ -185,13 +185,13 @@ const { canIncrement, increment, decrement, destroy, moveZone, switchPrinting } 
                     {{ $t("pages.deck.copies.link") }}
                 </button>
             </li>
-            <li v-if="props.card.zone !== 'side' && canMoveToGroup">
+            <li v-if="props.card.zone === 'main' && canMoveToGroup">
                 <button type="button" class="popover-list-item" @click="openMoveToGroup">
                     <icon name="cards" :size="1" />
                     {{ $t("pages.deck.move_to_group.link") }}
                 </button>
             </li>
-            <li v-if="props.collectionMode === 'C'">
+            <li v-if="props.collectionMode === 'C' && props.card.zone !== 'maybe'">
                 <button type="button" class="popover-list-item" @click="openAssignStack">
                     <icon name="storage" :size="1" />
                     {{ $t("pages.deck.assign_stack.link") }}
@@ -203,16 +203,22 @@ const { canIncrement, increment, decrement, destroy, moveZone, switchPrinting } 
                     {{ $t("pages.deck.unclaim.link") }}
                 </button>
             </li>
+            <li v-if="props.card.zone !== 'main'">
+                <button type="button" class="popover-list-item" @click="moveZone('main')">
+                    <icon name="deck" :size="1" />
+                    {{ $t("pages.deck.move_zone.to_main") }}
+                </button>
+            </li>
             <li v-if="props.card.zone !== 'side' && props.hasSideboard">
                 <button type="button" class="popover-list-item" @click="moveZone('side')">
                     <icon name="sideboard" :size="1" />
                     {{ $t("pages.deck.move_zone.to_side") }}
                 </button>
             </li>
-            <li v-else-if="props.card.zone === 'side'">
-                <button type="button" class="popover-list-item" @click="moveZone('main')">
-                    <icon name="deck" :size="1" />
-                    {{ $t("pages.deck.move_zone.to_main") }}
+            <li v-if="props.card.zone !== 'maybe'">
+                <button type="button" class="popover-list-item" @click="moveZone('maybe')">
+                    <icon name="question" :size="1" />
+                    {{ $t("pages.deck.move_zone.to_maybe") }}
                 </button>
             </li>
             <li v-if="props.card.default_card.id !== props.heroCardId">

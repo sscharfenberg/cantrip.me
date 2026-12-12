@@ -124,6 +124,26 @@ describe("useDeckCardActions — canIncrement", () => {
         expect(setup({ cards, quantity: 3 }).actions.canIncrement.value).toBe(true);
     });
 
+    it("leaves maybeboard rows out of the count", () => {
+        // Three in the deck and four considered: the maybeboard is no part of
+        // the deck, so a fourth copy still fits.
+        const cards = [
+            deckCard({ quantity: 3 }),
+            makeDeckCard({ id: "card-2", oracle_card_id: ORACLE_ID, quantity: 4, zone: "maybe" })
+        ];
+
+        expect(setup({ cards, quantity: 3 }).actions.canIncrement.value).toBe(true);
+    });
+
+    it("never limits a maybeboard row, singleton or not", () => {
+        const cards = [
+            deckCard({ quantity: 5, zone: "maybe" }),
+            makeDeckCard({ id: "card-2", oracle_card_id: ORACLE_ID, quantity: 1 })
+        ];
+
+        expect(setup({ cards, quantity: 5, params: { isSingleton: true } }).actions.canIncrement.value).toBe(true);
+    });
+
     it("never limits a basic land", () => {
         expect(setup({ quantity: 40, params: { isBasicLand: true } }).actions.canIncrement.value).toBe(true);
     });
@@ -139,8 +159,12 @@ describe("useDeckCardActions — canIncrement", () => {
 
     it("holds a card naming its own limit to that limit, singleton or not", () => {
         // Seven Dwarves: "A deck can have up to seven cards named Seven Dwarves."
-        expect(setup({ quantity: 6, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(true);
-        expect(setup({ quantity: 7, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(false);
+        expect(setup({ quantity: 6, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(
+            true
+        );
+        expect(setup({ quantity: 7, params: { isSingleton: true, copyLimit: 7 } }).actions.canIncrement.value).toBe(
+            false
+        );
         expect(setup({ quantity: 5, params: { copyLimit: 7 } }).actions.canIncrement.value).toBe(true);
     });
 
@@ -887,7 +911,9 @@ describe("useDeckCardActions — moveZone", () => {
         await actions.moveZone("side");
 
         // The header counts the main deck: a copy moved to the sideboard changes it.
-        expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith({ only: ["deck", "violations", "hasUnclaimedCards"] });
+        expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith({
+            only: ["deck", "violations", "hasUnclaimedCards"]
+        });
     });
 
     it("changes nothing, and says so, when the server refuses", async () => {
@@ -1027,5 +1053,59 @@ describe("useDeckCardActions — switchPrinting", () => {
         await actions.switchPrinting({ ...printing, set: null } as unknown as DeckPrinting);
 
         expect(cards[0].default_card.set).toBeNull();
+    });
+});
+
+describe("useDeckCardActions — moveZone across the maybeboard", () => {
+    beforeEach(() => {
+        http.json(MOVE_ZONE_URL, moved({ source_quantity: 0, target_id: "card-maybe", target_quantity: 1 }));
+    });
+
+    it("asks where a freed claimed copy goes and sends the move again with the answer", async () => {
+        askUntilPlaced(
+            MOVE_ZONE_URL,
+            Response.json(moved({ source_quantity: 0, target_id: "card-maybe", target_quantity: 1 }))
+        );
+        const placeFreedCopies = vi.fn(async () => "binder");
+        const { actions, cards } = setup({ params: { placeFreedCopies } });
+
+        await actions.moveZone("maybe");
+
+        expect(placeFreedCopies).toHaveBeenCalledExactlyOnceWith(FREED);
+        expect(http.callsTo(MOVE_ZONE_URL).map(call => call.body)).toEqual([
+            { zone: "maybe" },
+            { zone: "maybe", move_to: "binder" }
+        ]);
+        expect(cards.map(c => [c.id, c.zone])).toEqual([["card-maybe", "maybe"]]);
+    });
+
+    it("keeps the card where it is when the user cancels", async () => {
+        askUntilPlaced(MOVE_ZONE_URL, Response.json(moved({ source_quantity: 0, target_id: "x", target_quantity: 1 })));
+        const { actions, cards } = setup({ params: { placeFreedCopies: async () => null } });
+
+        await actions.moveZone("maybe");
+
+        expect(http.callsTo(MOVE_ZONE_URL)).toHaveLength(1);
+        expect(cards.map(c => [c.id, c.zone])).toEqual([[CARD_ID, "main"]]);
+        expect(routerMock.reload).not.toHaveBeenCalled();
+    });
+
+    it("reloads the cards and tokens too, since the deck itself changed", async () => {
+        const { actions } = setup();
+
+        await actions.moveZone("maybe");
+
+        expect(routerMock.reload).toHaveBeenCalledExactlyOnceWith(RELOADED_PROPS);
+    });
+
+    it("says why the format refuses a card taken out of the maybeboard", async () => {
+        http.json(MOVE_ZONE_URL, { reason: "violates_singleton" }, 422);
+        const { actions, cards } = setup({ cards: [deckCard({ zone: "maybe" })] });
+
+        await actions.moveZone("main");
+
+        expect(cards[0].zone).toBe("maybe");
+        expect(toastMessages()).toEqual(["pages.deck.add_refused.violates_singleton"]);
+        expect(routerMock.reload).not.toHaveBeenCalled();
     });
 });

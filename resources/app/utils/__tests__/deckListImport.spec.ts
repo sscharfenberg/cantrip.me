@@ -147,6 +147,17 @@ describe("lineWarnings", () => {
         expect(Object.values(lineWarnings(twoRings, commanderRing, false))[0]).toEqual(["too_many_copies"]);
     });
 
+    it("gives the maybeboard no warning and counts it toward no copy limit", () => {
+        const bolt = makeDeckListCard("Lightning Bolt", { copy_limit: 4, is_legal: false, color_identity: "R" });
+        const main = makeDeckListLine(makeDeckListCard("Lightning Bolt", { copy_limit: 4 }), { quantity: 4 });
+        const maybe = makeDeckListLine(bolt, { quantity: 3, zone: "maybe" });
+        const zone = { ...noCommandZone, commander: makeCommanderResult("Talrand", { color_identity: "U" }) };
+        const warnings = lineWarnings(effectiveLines([main, maybe], {}, {}, zone), zone, true);
+
+        expect(warnings[main.line]).toEqual(["color_identity"]);
+        expect(warnings[maybe.line]).toEqual([]);
+    });
+
     it("never limits a card without a copy limit", () => {
         const mountain = makeDeckListLine(makeDeckListCard("Mountain", { copy_limit: null }), { quantity: 40 });
 
@@ -204,10 +215,15 @@ describe("zoneTotals and submissionRows", () => {
         const krenko = makeDeckListLine(makeDeckListCard("Krenko, Mob Boss"));
         const mountains = makeDeckListLine(makeDeckListCard("Mountain"), { quantity: 30, category: "Lands" });
         const side = makeDeckListLine(makeDeckListCard("Pyroblast"), { zone: "side", quantity: 2, finish: "foil" });
+        const maybe = makeDeckListLine(makeDeckListCard("Goblin Lackey"), {
+            zone: "maybe",
+            quantity: 3,
+            category: "Ignored"
+        });
         const zone = { ...noCommandZone, commander: makeCommanderResult("Krenko, Mob Boss") };
-        const effective = effectiveLines(makeParseResult([krenko, mountains, side]).lines, {}, {}, zone);
+        const effective = effectiveLines(makeParseResult([krenko, mountains, side, maybe]).lines, {}, {}, zone);
 
-        expect(zoneTotals(effective, zone)).toEqual({ main: 31, side: 2, companion: 0 });
+        expect(zoneTotals(effective, zone)).toEqual({ main: 31, side: 2, maybe: 3, companion: 0 });
         expect(submissionRows(effective)).toEqual([
             {
                 oracle_card_id: "oracle-Mountain",
@@ -224,6 +240,14 @@ describe("zoneTotals and submissionRows", () => {
                 zone: "side",
                 category: null,
                 finish: "foil"
+            },
+            {
+                oracle_card_id: "oracle-Goblin Lackey",
+                default_card_id: "printing-Goblin Lackey",
+                quantity: 3,
+                zone: "maybe",
+                category: null,
+                finish: null
             }
         ]);
     });

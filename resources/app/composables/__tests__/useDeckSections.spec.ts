@@ -57,6 +57,24 @@ describe("useDeckSections — allGroups", () => {
         expect(setup().allGroups.value).toEqual([]);
     });
 
+    it("gathers maybeboard cards into their own group after the sideboard, whatever their type", () => {
+        const { allGroups } = setup({
+            cards: [
+                creature("Bear"),
+                makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" }),
+                makeDeckCard({ name: "Shock", type_line: "Instant", zone: "maybe", quantity: 2 }),
+                makeDeckCard({ name: "Elf", type_line: "Creature — Elf", zone: "maybe", category_id: "cat-x" })
+            ]
+        });
+
+        expect(allGroups.value.map(g => [g.key, g.zone, g.count])).toEqual([
+            ["creature", "main", 1],
+            ["side", "side", 1],
+            ["maybe", "maybe", 3]
+        ]);
+        expect(allGroups.value[allGroups.value.length - 1].cards.map(c => c.name)).toEqual(["Elf", "Shock"]);
+    });
+
     it("orders groups by translated label, alphabetically", () => {
         // GROUP_ORDER puts instant ahead of artifact; the alphabet does the
         // opposite, so this can only pass if labels drive the order.
@@ -309,8 +327,8 @@ describe("useDeckSections — dragTargets", () => {
             draggedTypeGroup: "creature"
         });
 
-        // The empty sideboard rides along — see the sideboard cases below.
-        expect(dragTargets.value.map(t => t.label)).toEqual(["Ramp", "Side"]);
+        // The empty sideboard and maybeboard ride along — see their cases below.
+        expect(dragTargets.value.map(t => t.label)).toEqual(["Ramp", "Side", "Maybe"]);
     });
 
     it("does not repeat a category that already has cards", () => {
@@ -323,7 +341,7 @@ describe("useDeckSections — dragTargets", () => {
 
         // `cat-…` is absent because the category already appears in allGroups;
         // `creature` is the placeholder for the dragged card's own type.
-        expect(dragTargets.value.map(t => t.key)).toEqual(["creature", "side"]);
+        expect(dragTargets.value.map(t => t.key)).toEqual(["creature", "side", "maybe"]);
     });
 
     it("adds a placeholder for the dragged card's own type group when it is missing", () => {
@@ -347,28 +365,35 @@ describe("useDeckSections — dragTargets", () => {
             draggedTypeGroup: "land"
         });
 
-        expect(dragTargets.value.map(t => t.label)).toEqual(["Ramp", "Zombies", "Land", "Side"]);
+        expect(dragTargets.value.map(t => t.label)).toEqual(["Ramp", "Zombies", "Land", "Side", "Maybe"]);
     });
 
-    it("offers an empty sideboard as a drop target during a drag", () => {
+    it("offers an empty sideboard and maybeboard as drop targets during a drag", () => {
         const { dragTargets } = setup({ cards: [creature("Bear")], draggedTypeGroup: "creature" });
 
-        expect(dragTargets.value.map(t => t.key)).toEqual(["side"]);
+        expect(dragTargets.value.map(t => [t.key, t.zone])).toEqual([
+            ["side", "side"],
+            ["maybe", "maybe"]
+        ]);
     });
 
-    it("offers no sideboard target in a format that disallows one", () => {
+    it("offers no sideboard target in a format that disallows one, but still the maybeboard", () => {
         const { dragTargets } = setup({
             cards: [creature("Bear")],
             allowsSideboard: false,
             draggedTypeGroup: "creature"
         });
 
-        expect(dragTargets.value).toEqual([]);
+        expect(dragTargets.value.map(t => t.key)).toEqual(["maybe"]);
     });
 
-    it("does not repeat the sideboard when it already holds cards", () => {
+    it("does not repeat the sideboard or the maybeboard when they already hold cards", () => {
         const { dragTargets } = setup({
-            cards: [creature("Bear"), makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" })],
+            cards: [
+                creature("Bear"),
+                makeDeckCard({ name: "Boil", type_line: "Instant", zone: "side" }),
+                makeDeckCard({ name: "Shock", type_line: "Instant", zone: "maybe" })
+            ],
             draggedTypeGroup: "creature"
         });
 

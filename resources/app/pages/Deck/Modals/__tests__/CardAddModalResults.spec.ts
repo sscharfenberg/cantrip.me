@@ -20,8 +20,11 @@ const hit = (): DeckSearchResult => ({
     }
 });
 
-const render = (hasSideboard: boolean) =>
-    mount(CardAddModalResults, { props: { results: [hit()], hasSideboard, adding: false }, attachTo: document.body });
+const render = (hasSideboard: boolean, toMaybeboard = false) =>
+    mount(CardAddModalResults, {
+        props: { results: [hit()], hasSideboard, toMaybeboard, adding: false },
+        attachTo: document.body
+    });
 
 describe("CardAddModalResults — keyboard", () => {
     it("adds a result with Enter, as a click would", async () => {
@@ -60,4 +63,16 @@ describe("CardAddModalResults — keyboard", () => {
         expect(notCancelled).toBe(true);
         expect(wrapper.emitted("add")).toBeUndefined();
     });
+
+    it.each([false, true])(
+        "adds straight to the maybeboard while its switch is on (sideboard: %s)",
+        async hasSideboard => {
+            const wrapper = render(hasSideboard, true);
+
+            await wrapper.find(".card-add-results__item").trigger("click");
+
+            expect(wrapper.find(".card-add-results__zone-picker").exists()).toBe(false);
+            expect(wrapper.emitted("add")).toEqual([[hit(), "maybe"]]);
+        }
+    );
 });

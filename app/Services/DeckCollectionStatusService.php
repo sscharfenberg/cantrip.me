@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeckZone;
 use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\Set;
@@ -119,6 +120,7 @@ class DeckCollectionStatusService
 
         $deckCardRows = DeckCard::query()
             ->where('deck_id', $deck->id)
+            ->partOfTheDeck()
             ->get(['id', 'oracle_card_id', 'default_card_id', 'quantity']);
 
         if ($deckCardRows->isEmpty()) {
@@ -216,6 +218,7 @@ class DeckCollectionStatusService
 
         $deckCardRows = DeckCard::query()
             ->where('deck_id', $deck->id)
+            ->partOfTheDeck()
             ->get(['id', 'default_card_id', 'quantity']);
 
         if ($deckCardRows->isEmpty()) {
@@ -294,31 +297,44 @@ class DeckCollectionStatusService
      * documents: two deck_card rows of the same printing in this deck
      * each see the whole free pool rather than a share of it.
      *
+     * A maybeboard row is judged against copies no deck holds, this one
+     * included: its claims and its deckbox already serve the cards in the
+     * deck, so a copy there is no copy to spare for a card only considered.
+     * With `$maybeboardOnly` it answers for the maybeboard rows alone — the
+     * badge they carry in every deck state, since they hold no claims and
+     * the mode badges never cover them.
+     *
      * @return array<string, array{state: string, needed: int, exact: int, other: int, blocked: int}>
      *                                                                                                Keyed by deck_card_id.
      */
-    public static function availabilityForDeck(Deck $deck): array
+    public static function availabilityForDeck(Deck $deck, bool $maybeboardOnly = false): array
     {
         $deckCardRows = DeckCard::query()
             ->where('deck_id', $deck->id)
-            ->get(['id', 'oracle_card_id', 'default_card_id', 'quantity']);
+            ->when($maybeboardOnly, fn ($query) => $query->where('zone', DeckZone::Maybe->value))
+            ->get(['id', 'oracle_card_id', 'default_card_id', 'quantity', 'zone']);
 
         if ($deckCardRows->isEmpty()) {
             return [];
         }
 
-        $oracleIds = $deckCardRows->pluck('oracle_card_id')->unique()->values()->all();
-
-        ['free' => $freeByOracle, 'held' => $heldByOracle] = self::partitionCopies($deck->user_id, $deck->id, $oracleIds);
-
         $result = [];
-        foreach ($deckCardRows as $dc) {
-            $result[$dc->id] = self::availabilityFor(
-                $freeByOracle[$dc->oracle_card_id] ?? [],
-                $heldByOracle[$dc->oracle_card_id] ?? 0,
-                $dc->default_card_id,
-                (int) $dc->quantity,
+        foreach ($deckCardRows->groupBy(fn (DeckCard $dc): int => $dc->zone->isPartOfTheDeck() ? 1 : 0) as $partOfTheDeck => $rows) {
+            $oracleIds = $rows->pluck('oracle_card_id')->unique()->values()->all();
+            ['free' => $freeByOracle, 'held' => $heldByOracle] = self::partitionCopies(
+                $deck->user_id,
+                $partOfTheDeck === 1 ? $deck->id : null,
+                $oracleIds,
             );
+
+            foreach ($rows as $dc) {
+                $result[$dc->id] = self::availabilityFor(
+                    $freeByOracle[$dc->oracle_card_id] ?? [],
+                    $heldByOracle[$dc->oracle_card_id] ?? 0,
+                    $dc->default_card_id,
+                    (int) $dc->quantity,
+                );
+            }
         }
 
         return $result;

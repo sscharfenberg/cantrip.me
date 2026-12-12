@@ -37,6 +37,23 @@ const render = (card: DeckCardRow) =>
 const unclaimEntry = (wrapper: ReturnType<typeof render>) =>
     wrapper.findAll(".popover-list-item").find(item => item.text().includes("pages.deck.unclaim.link"));
 
+/** The menu's entry labels that move a card to another zone, a group, or assign it a copy. */
+const placementEntries = (wrapper: ReturnType<typeof render>) =>
+    wrapper
+        .findAll(".popover-list-item")
+        .map(item => item.text())
+        .filter(text => /move_zone|move_to_group|assign_stack/.test(text));
+
+describe("DeckCardActionsMenu — zones", () => {
+    it.each([
+        ["main", ["pages.deck.assign_stack.link", "pages.deck.move_zone.to_side", "pages.deck.move_zone.to_maybe"]],
+        ["side", ["pages.deck.assign_stack.link", "pages.deck.move_zone.to_main", "pages.deck.move_zone.to_maybe"]],
+        ["maybe", ["pages.deck.move_zone.to_main", "pages.deck.move_zone.to_side"]]
+    ])("offers the other zones to a %s card, and a physical copy only inside the deck", (zone, expected) => {
+        expect(placementEntries(render(makeDeckCard({ zone })))).toEqual(expected);
+    });
+});
+
 describe("DeckCardActionsMenu — unclaim", () => {
     it("is offered for a card stacks are claimed for", () => {
         const card = makeDeckCard({ claimed_stacks: [{ id: "s1", container_id: "deckbox" }] });

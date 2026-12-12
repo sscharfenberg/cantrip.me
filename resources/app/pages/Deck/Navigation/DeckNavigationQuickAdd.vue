@@ -169,7 +169,7 @@ async function addCard(card: QuickAddCardResult): Promise<void> {
             const exempt = card.is_basic_land || card.has_unlimited_copies;
             if (exempt) return;
             const inDeckCount = props.cards
-                .filter(c => c.oracle_card_id === card.id)
+                .filter(c => c.oracle_card_id === card.id && c.zone !== "maybe")
                 .reduce((sum, c) => sum + c.quantity, 0);
             if (inDeckCount >= (card.copy_limit ?? props.maxCopies)) {
                 results.value = results.value.filter(r => r.id !== card.id);

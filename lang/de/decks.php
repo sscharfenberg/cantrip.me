@@ -99,4 +99,13 @@ return [
         'default_deck_name_with_timestamp' => 'Importiertes Deck :timestamp',
     ],
 
+    'maybeboard' => [
+        'claimed' => 'Eine Karte mit reservierten Exemplaren kommt über ihr Menü ins Maybeboard, das fragt, wohin die freien Exemplare kommen.',
+    ],
+    'add_refused' => [
+        'violates_singleton' => 'Dieses Format erlaubt nur ein Exemplar dieser Karte.',
+        'exceeds_max_copies' => 'Das Deck enthält bereits die maximale Anzahl dieser Karte.',
+        'not_in_pool' => 'Diese Karte ist in diesem Format nicht legal.',
+        'violates_color_identity' => 'Diese Karte liegt außerhalb der Farbidentität des Commanders.',
+    ],
 ];

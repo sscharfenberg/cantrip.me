@@ -89,6 +89,28 @@ describe("useDeckStats — totalNonCommanderCards", () => {
     });
 });
 
+describe("useDeckStats — the maybeboard", () => {
+    it("leaves maybeboard rows out of every stat: count, curve, pips, sources and Karsten", () => {
+        const maybe = { zone: "maybe" };
+        const deck = [plains(10), spell("{W}", 1)];
+        const inDeck = setup({ cards: deck });
+        const withMaybeboard = setup({
+            cards: [
+                ...deck,
+                { ...plains(5), ...maybe },
+                spell("{B}{B}", 2, { ...maybe, quantity: 3 }),
+                { ...manaRock(["B"]), ...maybe }
+            ]
+        });
+
+        expect(withMaybeboard.totalNonCommanderCards.value).toBe(11);
+        expect(withMaybeboard.manaCurve.value).toEqual(inDeck.manaCurve.value);
+        expect(withMaybeboard.costPips.value).toEqual(inDeck.costPips.value);
+        expect(withMaybeboard.productionPips.value).toEqual(inDeck.productionPips.value);
+        expect(withMaybeboard.karstenAnalysis.value).toEqual(inDeck.karstenAnalysis.value);
+    });
+});
+
 describe("useDeckStats — manaCurve", () => {
     it("always returns nine buckets, 0 through 8", () => {
         const { manaCurve } = setup();

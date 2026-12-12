@@ -37,6 +37,11 @@ $deck: (
         "create-new": (
             "border": map.get(s.$border, "base"),
             "radius": map.get(s.$radius, "base")
+        ),
+        "maybe": (
+            "border": map.get(s.$border, "base"),
+            "radius": map.get(s.$radius, "base"),
+            "padding": 0.5rem
         )
     ),
     "manage_groups": (

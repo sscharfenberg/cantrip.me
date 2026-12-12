@@ -543,6 +543,40 @@ describe("provideDeckHighlight — later sources", () => {
     });
 });
 
+describe("provideDeckHighlight — the maybeboard", () => {
+    it("never highlights a maybeboard card, whatever the axis", () => {
+        const api = provide();
+        const considered = card({ zone: "maybe", produced_mana: ["W"], mana_source: "ability" });
+
+        api.setManaValue(2);
+        expect(api.isHighlighted(considered)).toBe(false);
+        expect(api.isHighlighted({ ...considered, zone: "main" })).toBe(true);
+
+        api.clear();
+        api.setColorProduction("W");
+        expect(api.isHighlighted(considered)).toBe(false);
+    });
+
+    it("resolves no fetchland against a land that is only in the maybeboard", () => {
+        const consideredIsland = card({
+            type_line: "Land — Plains Island",
+            produced_mana: ["W", "U"],
+            mana_cost: [null],
+            zone: "maybe"
+        });
+        const fetchland = card({
+            type_line: "Land",
+            produced_mana: null,
+            mana_cost: [null],
+            fetch_pattern: "typed:WU"
+        });
+        const api = provide(() => [consideredIsland, fetchland]);
+        api.setColorProduction("U");
+
+        expect(api.isHighlighted(fetchland)).toBe(false);
+    });
+});
+
 describe("provideDeckHighlight — combining axes", () => {
     it("requires a card to satisfy every active axis", () => {
         const api = provide();

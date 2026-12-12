@@ -10,6 +10,7 @@ use App\Http\Requests\Decks\UpdateDeckCategoryRequest;
 use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\DeckCategory;
+use App\Services\DeckCardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
@@ -33,10 +34,18 @@ class DeckCategoryController extends Controller
         ]);
 
         if (! empty($validated['card_id'])) {
+            $fromTheMaybeboard = DeckCard::query()
+                ->where('id', $validated['card_id'])
+                ->where('deck_id', $deck->id)
+                ->where('zone', DeckZone::Maybe->value)
+                ->exists();
             DeckCard::where('id', $validated['card_id'])
                 ->where('deck_id', $deck->id)
                 ->whereIn('zone', [DeckZone::Main->value, DeckZone::Side->value, DeckZone::Maybe->value])
                 ->update(['category_id' => $category->id, 'zone' => DeckZone::Main->value]);
+            if ($fromTheMaybeboard) {
+                DeckCardService::recalculateColors($deck);
+            }
         }
 
         $request->session()->flash('message', __('decks.category_created', [

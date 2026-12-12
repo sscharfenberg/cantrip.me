@@ -85,6 +85,7 @@ class DeckFinalizeService
                 $deckCard = DeckCard::query()
                     ->where('id', $deckCardId)
                     ->where('deck_id', $deck->id)
+                    ->partOfTheDeck()
                     ->first();
                 if ($deckCard === null) {
                     continue;

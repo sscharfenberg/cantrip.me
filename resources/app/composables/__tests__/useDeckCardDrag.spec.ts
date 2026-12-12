@@ -195,7 +195,7 @@ describe("useDeckCardDrag — dropping on a group", () => {
         expect(routerMock.patch).toHaveBeenCalledExactlyOnceWith(
             `/api/decks/${DECK_ID}/cards/card-bear/category`,
             { category_id: "category-ramp", zone: "main" },
-            { preserveScroll: true }
+            expect.objectContaining({ preserveScroll: true })
         );
     });
 

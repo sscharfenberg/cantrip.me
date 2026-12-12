@@ -193,14 +193,15 @@ class DeckCsvExportService
 
         // Command zone and companion are written separately above —
         // exclude them here so a deck_cards consolidation doesn't cause
-        // them to be emitted twice in the CSV.
+        // them to be emitted twice in the CSV. Main deck, then sideboard,
+        // then maybeboard.
         $rows = DB::table('deck_cards')
             ->join('default_cards', 'deck_cards.default_card_id', '=', 'default_cards.id')
             ->leftJoin('sets', 'default_cards.set_id', '=', 'sets.id')
             ->leftJoin('deck_categories', 'deck_cards.category_id', '=', 'deck_categories.id')
             ->where('deck_cards.deck_id', $deck->id)
             ->whereNotIn('deck_cards.zone', ['command', 'companion'])
-            ->orderBy('deck_cards.zone') // main before side
+            ->orderByRaw("CASE deck_cards.zone WHEN 'main' THEN 0 WHEN 'side' THEN 1 ELSE 2 END")
             ->orderBy('deck_categories.name')
             ->orderBy('default_cards.name')
             ->get([

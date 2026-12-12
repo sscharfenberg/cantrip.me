@@ -36,6 +36,7 @@ class DeckBulkAddCollectionService
     {
         return DB::transaction(function () use ($deck, $containerId, $setBuilt): array {
             $deckCards = $deck->deckCards()
+                ->partOfTheDeck()
                 ->where('quantity', '>', 0)
                 ->with('cardStacks:id,amount')
                 ->lockForUpdate()

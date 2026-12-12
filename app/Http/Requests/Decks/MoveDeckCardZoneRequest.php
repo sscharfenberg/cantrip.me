@@ -5,6 +5,7 @@ namespace App\Http\Requests\Decks;
 use App\Enums\DeckZone;
 use App\Models\Deck;
 use App\Models\DeckCard;
+use App\Traits\MovesFreedStacks;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,9 +17,15 @@ use Illuminate\Validation\Rule;
  * client tampering since the UI hides the action for that case). Only
  * main, sideboard and maybeboard cards move between those three zones:
  * the command zone and the companion slot have their own endpoints.
+ *
+ * A copy put into the maybeboard leaves the deck and frees its claim;
+ * `move_to` (see {@see MovesFreedStacks}) says where it goes when the page
+ * asked.
  */
 class MoveDeckCardZoneRequest extends FormRequest
 {
+    use MovesFreedStacks;
+
     public function authorize(): bool
     {
         $deck = $this->route('deck');
@@ -48,6 +55,7 @@ class MoveDeckCardZoneRequest extends FormRequest
                     }
                 },
             ],
+            ...$this->moveToRules(),
         ];
     }
 }

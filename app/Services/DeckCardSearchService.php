@@ -282,8 +282,10 @@ final class DeckCardSearchService
         // Drop cards the deck already has at the format's per-card maximum:
         // singleton (already in the deck) for commander-likes, max-copies
         // (4 of any non-basic, non-unlimited card) for constructed. The deck
-        // size plays no part — adding past the format's maximum is allowed.
+        // size plays no part — adding past the format's maximum is allowed —
+        // and neither does the maybeboard, which is no part of the deck.
         $copiesByOracleId = $deck->deckCards()
+            ->partOfTheDeck()
             ->whereIn('oracle_card_id', $candidates->pluck('id'))
             ->selectRaw('oracle_card_id, SUM(quantity) as total')
             ->groupBy('oracle_card_id')

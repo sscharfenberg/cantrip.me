@@ -84,6 +84,7 @@ const meta = computed<string[]>(() => {
 const generatedText = computed(() => {
     const mainGroups = allGroups.value.filter(group => group.zone === "main");
     const side = allGroups.value.find(group => group.zone === "side");
+    const maybe = allGroups.value.find(group => group.zone === "maybe");
     return buildPrintableDeck({
         name: props.deck.name,
         description: props.deck.description,
@@ -93,7 +94,8 @@ const generatedText = computed(() => {
             { label: t("pages.deck.companion.heading"), cards: props.companion ? [props.companion] : [] },
             ...mainGroups
         ],
-        sideboard: side ?? null
+        sideboard: side ?? null,
+        maybeboard: maybe ?? null
     });
 });
 /**

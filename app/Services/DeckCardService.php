@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\DeckCardRole;
 use App\Enums\DeckZone;
+use App\Formats\Capabilities\AddCopyFailure;
 use App\Models\Deck;
 use App\Models\OracleCard;
 
@@ -34,6 +35,34 @@ final class DeckCardService
      * all contribute their colored component(s); colorless / generic /
      * variable symbols are ignored.
      */
+    /**
+     * Why the deck's format refuses `$delta` more copies of `$oracleCard` in
+     * the deck, or null when it allows them. Shared by adding a card, "+",
+     * and moving copies out of the maybeboard, so all of them enforce the
+     * same rules.
+     *
+     * Copy limits sum every row of the oracle card that is part of the deck
+     * (other printings, main deck, sideboard, command zone), so a singleton
+     * cannot slip past 1 by being split across printings. The maybeboard is
+     * no part of the deck and counts for nothing ({@see DeckZone::isPartOfTheDeck()}).
+     * The deck size is not checked: building past the format's maximum and
+     * cutting down afterwards is allowed, and DeckValidator reports the
+     * oversized deck instead.
+     */
+    public static function addCopyRefusal(Deck $deck, OracleCard $oracleCard, int $delta): ?AddCopyFailure
+    {
+        $copiesAfter = (int) $deck->deckCards()
+            ->partOfTheDeck()
+            ->where('oracle_card_id', $oracleCard->id)
+            ->sum('quantity') + $delta;
+
+        $legality = $oracleCard->legalities()->where('format', $deck->format->value)->first()?->legality;
+
+        $result = $deck->format->rules()->canAddCopy($oracleCard, $copiesAfter - 1, $legality);
+
+        return $result->allowed ? null : $result->reason;
+    }
+
     public static function recalculateColors(Deck $deck): void
     {
         if ($deck->format->rules()->enforcesColorIdentity()) {
@@ -44,8 +73,9 @@ final class DeckCardService
 
         // Companion is now a deck_card row (zone=companion), so the same
         // single join naturally folds in its mana costs alongside the rest
-        // of the deck.
+        // of the deck. The maybeboard is no part of the deck.
         $manaCosts = $deck->deckCards()
+            ->where('deck_cards.zone', '!=', DeckZone::Maybe->value)
             ->join('oracle_card_faces', 'deck_cards.oracle_card_id', '=', 'oracle_card_faces.oracle_card_id')
             ->pluck('oracle_card_faces.mana_cost')
             ->all();

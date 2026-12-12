@@ -19,8 +19,7 @@ use Illuminate\Validation\Validator;
  * exist and be a printing of the oracle card it is sent with — checked in
  * one query in {@see self::after()} rather than one `exists` per row.
  *
- * `maybe` is not an accepted zone — the import drops the maybeboard — and
- * `command` is not one either: the command zone travels in the create
+ * `command` is not an accepted zone: the command zone travels in the create
  * form's `commander_id` / `companion_id` / `signature_spell_id` /
  * `partner_signature_spell_id` fields.
  * `companion` is accepted only where the format has the companion mechanic.
@@ -45,7 +44,7 @@ class StoreDeckListImportRequest extends FormRequest
     public function rules(): array
     {
         $format = CardFormat::tryFrom((string) $this->input('format', ''));
-        $zones = [DeckListParser::ZONE_MAIN, DeckListParser::ZONE_SIDE];
+        $zones = [DeckListParser::ZONE_MAIN, DeckListParser::ZONE_SIDE, DeckListParser::ZONE_MAYBE];
         if ($format?->rules()->allowsCompanion()) {
             $zones[] = DeckListParser::ZONE_COMPANION;
         }

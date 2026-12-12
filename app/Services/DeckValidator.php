@@ -12,6 +12,7 @@ use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\OracleCard;
 use App\Rulebreakers\RulebreakerRegistry;
+use Illuminate\Support\Collection;
 
 /**
  * Runs whole-deck legality checks and reports violations.
@@ -225,7 +226,7 @@ final class DeckValidator
     {
         $ids = [];
         $format = $deck->format->value;
-        foreach ($deck->deckCards as $deckCard) {
+        foreach (self::rowsOfTheDeck($deck) as $deckCard) {
             $inPool = self::leadsTheDeck($deckCard)
                 ? CommandZoneService::inCommandZonePool($deckCard->oracleCard, $deck->format)
                 : self::isInPool($deckCard->oracleCard, $format, $profile);
@@ -254,7 +255,7 @@ final class DeckValidator
         // and null per-card for anything the rule does not speak to.
         $rulebreaker = RulebreakerRegistry::forDeck($deck);
         $ids = [];
-        foreach ($deck->deckCards as $deckCard) {
+        foreach (self::rowsOfTheDeck($deck) as $deckCard) {
             // The commander and partner ARE the source of the deck's color
             // identity; checking them against themselves is trivially
             // pass-through. The signature spells and the companion are
@@ -305,14 +306,14 @@ final class DeckValidator
     private static function copyLimitViolations(Deck $deck, FormatProfile $profile): array
     {
         $totals = [];
-        foreach ($deck->deckCards as $deckCard) {
+        foreach (self::rowsOfTheDeck($deck) as $deckCard) {
             $totals[$deckCard->oracle_card_id] = ($totals[$deckCard->oracle_card_id] ?? 0) + $deckCard->quantity;
         }
 
         $maxCopies = $profile->maxCopies();
         $format = $deck->format->value;
         $ids = [];
-        foreach ($deck->deckCards as $deckCard) {
+        foreach (self::rowsOfTheDeck($deck) as $deckCard) {
             $oracle = $deckCard->oracleCard;
             $restricted = ! $profile->restrictedMeansBannedAsCommander()
                 && $oracle?->legalities->firstWhere('format', $format)?->legality === CardLegality::Restricted;
@@ -404,6 +405,17 @@ final class DeckValidator
     {
         return $deckCard->zone === DeckZone::Command
             && in_array($deckCard->role, [DeckCardRole::Commander, DeckCardRole::Partner], true);
+    }
+
+    /**
+     * The rows the per-card rules judge: everything but the maybeboard,
+     * which is no part of the deck ({@see DeckZone::isPartOfTheDeck()}).
+     *
+     * @return Collection<int, DeckCard>
+     */
+    private static function rowsOfTheDeck(Deck $deck): Collection
+    {
+        return $deck->deckCards->filter(fn (DeckCard $deckCard): bool => $deckCard->zone->isPartOfTheDeck());
     }
 
     private static function zoneSize(Deck $deck, DeckZone $zone): int

@@ -12,6 +12,8 @@ const props = defineProps<{
     results: DeckSearchResult[];
     /** Whether the format has a sideboard — decides between the zone picker and a straight add to main. */
     hasSideboard: boolean;
+    /** True while the modal's "add to the maybeboard" switch is on: a click adds there, no zone picker. */
+    toMaybeboard: boolean;
     adding: boolean;
 }>();
 
@@ -25,14 +27,17 @@ const pickingZoneFor = ref<string | null>(null);
 const list = ref<HTMLUListElement | null>(null);
 
 /**
- * Handle a click on a result card. In a format with a sideboard we show the
- * inline zone picker overlay; otherwise the card goes straight to the main
- * deck. Neither zone is ever full — both take cards past the format's
- * maximum. No-ops while a prior add is still in flight.
+ * Handle a click on a result card. With the modal's maybeboard switch on the
+ * card goes straight to the maybeboard. Otherwise, in a format with a
+ * sideboard we show the inline zone picker overlay; without one the card goes
+ * straight to the main deck. No zone is ever full — each takes cards past the
+ * format's maximum. No-ops while a prior add is still in flight.
  */
 function onCardClick(result: DeckSearchResult) {
     if (props.adding || !result.printing) return;
-    if (props.hasSideboard) {
+    if (props.toMaybeboard) {
+        emit("add", result, "maybe");
+    } else if (props.hasSideboard) {
         pickingZoneFor.value = result.printing.id;
         // A keyboard user picks the zone next; the card they were on is covered.
         nextTick(() => list.value?.querySelector<HTMLButtonElement>(".card-add-results__zone-picker button")?.focus());

@@ -11,6 +11,7 @@ use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\Set;
 use App\Models\User;
+use ArrayObject;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
@@ -20,10 +21,11 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * A quantity change re-reads its deck card under a row lock, so two deltas
- * arriving together (a burst of clicks, a second tab) add up instead of the
- * later one writing a quantity computed from what the earlier one replaced.
- * SQLite has no row locks; `lockForUpdate()` compiles to nothing there.
+ * A quantity change and a zone move re-read their deck card under a row lock,
+ * so two requests arriving together (a burst of clicks, a second tab) add up
+ * instead of the later one writing — or judging a copy limit by — a quantity
+ * the earlier one replaced. SQLite has no row locks; `lockForUpdate()`
+ * compiles to nothing there.
  *
  * A second connection watches: right after the request's first read of the
  * row inside its transaction, it must not be able to lock the row itself.
@@ -54,9 +56,41 @@ class DeckCardQuantityLockTest extends PostgresTestCase
     public function the_row_is_locked_from_the_first_read_inside_the_transaction(): void
     {
         [$user, $deck, $deckCard] = $this->deckCard(quantity: 2);
+        $observations = $this->watchLocksOn($deckCard);
+
+        $this->actingAs($user)
+            ->patchJson("/api/decks/{$deck->id}/cards/{$deckCard->id}/quantity", ['delta' => 1])
+            ->assertOk();
+
+        $this->assertLockedFromTheFirstRead($observations);
+        $this->assertSame(3, $deckCard->fresh()->quantity);
+    }
+
+    #[Test]
+    public function a_zone_move_locks_the_row_from_the_first_read_inside_the_transaction(): void
+    {
+        [$user, $deck, $deckCard] = $this->deckCard(quantity: 2);
+        $observations = $this->watchLocksOn($deckCard);
+
+        $this->actingAs($user)
+            ->patchJson("/api/decks/{$deck->id}/cards/{$deckCard->id}/move-zone", ['zone' => DeckZone::Side->value])
+            ->assertOk();
+
+        $this->assertLockedFromTheFirstRead($observations);
+        $this->assertSame(1, $deckCard->fresh()->quantity);
+    }
+
+    /**
+     * Right after each read of `deck_cards` inside the request's transaction,
+     * ask the observer connection whether it could lock `$deckCard` itself.
+     *
+     * @return ArrayObject<int, bool>
+     */
+    private function watchLocksOn(DeckCard $deckCard): ArrayObject
+    {
         $observer = $this->observer();
-        $observations = [];
-        Event::listen(QueryExecuted::class, function (QueryExecuted $query) use ($observer, $deckCard, &$observations): void {
+        $observations = new ArrayObject;
+        Event::listen(QueryExecuted::class, function (QueryExecuted $query) use ($observer, $deckCard, $observations): void {
             if ($query->connectionName === self::OBSERVER
                 || $query->connection->transactionLevel() === 0
                 || ! preg_match('/^select .* from "deck_cards"/i', $query->sql)) {
@@ -65,13 +99,16 @@ class DeckCardQuantityLockTest extends PostgresTestCase
             $observations[] = $this->isLockedElsewhere($observer, $deckCard->id);
         });
 
-        $this->actingAs($user)
-            ->patchJson("/api/decks/{$deck->id}/cards/{$deckCard->id}/quantity", ['delta' => 1])
-            ->assertOk();
+        return $observations;
+    }
 
-        $this->assertNotSame([], $observations, 'the request never read the deck card inside a transaction');
+    /**
+     * @param  ArrayObject<int, bool>  $observations
+     */
+    private function assertLockedFromTheFirstRead(ArrayObject $observations): void
+    {
+        $this->assertNotSame([], $observations->getArrayCopy(), 'the request never read the deck card inside a transaction');
         $this->assertTrue($observations[0], 'the first read inside the transaction left the row unlocked');
-        $this->assertSame(3, $deckCard->fresh()->quantity);
     }
 
     private function observer(): Connection

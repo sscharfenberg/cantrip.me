@@ -7,8 +7,12 @@ import type { FormatCapabilities } from "Types/formatCapabilities.ts";
  * `App\Services\DeckList\DeckListResolver`.
  */
 
-/** Zones a reviewed line can land in. The command zone travels separately. */
-export type DeckListZone = "main" | "side" | "companion";
+/**
+ * Zones a reviewed line can land in. The command zone travels separately;
+ * the maybeboard is no part of the deck, so no warning or total of the deck
+ * counts it.
+ */
+export type DeckListZone = "main" | "side" | "maybe" | "companion";
 
 /** One card as the review page shows it, with the facts its warnings are derived from. */
 export interface DeckListCard {

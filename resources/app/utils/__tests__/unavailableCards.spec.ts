@@ -29,6 +29,12 @@ describe("collectUnavailableCards — what lands on the list", () => {
         expect(collectUnavailableCards([row("Sol Ring", null)])).toEqual([]);
     });
 
+    it("leaves the maybeboard out — its cards are candidates, not cards the deck wants", () => {
+        const cards = [row("Arcane Signet", "unavailable"), { ...row("Brainstorm", "unavailable"), zone: "maybe" }];
+
+        expect(collectUnavailableCards(cards).map(c => c.name)).toEqual(["Arcane Signet"]);
+    });
+
     it("is empty when the collection covers the whole deck", () => {
         // This emptiness is the gate for the menu entry, so it has its own test.
         expect(collectUnavailableCards([row("Sol Ring", "available")])).toEqual([]);

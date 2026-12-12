@@ -100,7 +100,8 @@
         },
         "zone": {
             "main": "Maindeck",
-            "side": "Sideboard"
+            "side": "Sideboard",
+            "maybe": "Maybeboard"
         },
         "deck_view": {
             "text": "Text",
@@ -912,7 +913,8 @@
             "review": {
                 "back": "Deckliste bearbeiten",
                 "summary": "Hauptdeck: {main} Karten, Sideboard: {side} Karten.",
-                "dropped": "{count} Maybeboard-Karte wurde übersprungen. | {count} Maybeboard-Karten wurden übersprungen.",
+                "summary_maybe": "Maybeboard: {count} Karte. | Maybeboard: {count} Karten.",
+                "dropped": "{count} Karte außerhalb des Decks wurde übersprungen. | {count} Karten außerhalb des Decks wurden übersprungen.",
                 "tokens": "{count} Token wurde übersprungen. | {count} Token wurden übersprungen.",
                 "printing_hint": "Wo die Liste keine Druckversion nennt, wird eine aus deiner Sammlung verwendet, sonst die neueste - die Druckversion kannst du auf der Deckseite ändern.",
                 "untitled_section": "Karten",
@@ -925,7 +927,8 @@
             },
             "zones": {
                 "main": "Hauptdeck",
-                "side": "Sideboard"
+                "side": "Sideboard",
+                "maybe": "Maybeboard"
             },
             "line": {
                 "include": "Diese Zeile importieren",
@@ -1074,7 +1077,7 @@
                     "available": "Grün — genug freie Exemplare dieses Drucks.",
                     "partial": "Orange — etwas ist frei, aber nicht genug von diesem Druck.",
                     "unavailable": "Rot — nichts frei; kaufen oder tauschen.",
-                    "note": "Exemplare, die einem anderen Deck zugeordnet sind oder in der Deckbox eines anderen Decks liegen, zählen nicht als frei."
+                    "note": "Exemplare, die einem anderen Deck zugeordnet sind oder in der Deckbox eines anderen Decks liegen, zählen nicht als frei — für eine Karte im Maybeboard auch die dieses Decks nicht."
                 },
                 "tracked": "Die Karten-Badges folgen dem Sammlungs-Tracking dieses Decks. Ein geplantes Deck zeigt stattdessen die Verfügbarkeit in deiner Sammlung."
             },
@@ -1083,9 +1086,9 @@
                 "partial_printing": "Nur {exact} von {needed} Exemplaren dieses Drucks sind verfügbar.",
                 "partial_other": "Von diesem Druck ist nichts verfügbar, aber {other} Exemplare anderer Drucke sind verfügbar ({needed} benötigt).",
                 "partial_mixed": "{exact} von {needed} Exemplaren dieses Drucks verfügbar, dazu {other} Exemplare anderer Drucke.",
-                "unavailable_held": "Du besitzt {blocked} Exemplare, aber alle gehören schon zu anderen Decks ({needed} benötigt).",
+                "unavailable_held": "Du besitzt {blocked} Exemplare, aber alle gehören schon zu einem Deck ({needed} benötigt).",
                 "unavailable_missing": "Du besitzt diese Karte nicht ({needed} benötigt) — kaufen oder tauschen.",
-                "also_held": "{blocked} weitere Exemplare gehören zu anderen Decks."
+                "also_held": "{blocked} weitere Exemplare gehören schon zu Decks."
             },
             "collection_mode": {
                 "modes": {
@@ -1315,6 +1318,7 @@
                 "land": "Länder",
                 "other": "Sonstige",
                 "side": "Sideboard",
+                "maybe": "Maybeboard",
                 "side_not_allowed": "Dieses Format hat kein Sideboard, diese Karten gehören also nicht zum Deck. Verschiebe sie ins Hauptdeck oder entferne sie."
             },
             "create_group": {
@@ -1331,7 +1335,8 @@
             },
             "move_zone": {
                 "to_side": "1 in Sideboard verschieben",
-                "to_main": "1 in Hauptdeck verschieben"
+                "to_main": "1 in Hauptdeck verschieben",
+                "to_maybe": "1 ins Maybeboard verschieben"
             },
             "use_as_hero": {
                 "link": "Als Banner verwenden"
@@ -1426,6 +1431,7 @@
                 "search_label": "Nach einer Karte suchen",
                 "only_available": "Nur Drucke zeigen, die in deiner Sammlung verfügbar sind",
                 "include_non_legal": "Nicht legale Karten einschließen",
+                "to_maybeboard": "Ins Maybeboard hinzufügen",
                 "submit": "Suchen",
                 "no_results": "Keine Karten gefunden.",
                 "added": "{name} zum {zone} hinzugefügt.",

@@ -16,7 +16,8 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
     /**
      * Only the deck owner may change the assignment, and the deck card
      * must belong to the deck in the route. Assigning a stack is a claim,
-     * so it needs explicit tracking (mode C, master switch on); clearing
+     * so it needs explicit tracking (mode C, master switch on) and a card
+     * that is part of the deck — the maybeboard holds no claims; clearing
      * the assignment frees a claim and stays allowed in every mode, like
      * the deck card's Unclaim.
      */
@@ -35,7 +36,8 @@ class UpdateDeckCardAssignedStacksRequest extends FormRequest
         $stackId = $this->input('card_stack_id');
 
         return $stackId === null || $stackId === ''
-            || DeckCollectionStatusService::effectiveMode($this->user(), $deck) === DeckCollectionStatusService::MODE_C;
+            || ($deckCard->zone->isPartOfTheDeck()
+                && DeckCollectionStatusService::effectiveMode($this->user(), $deck) === DeckCollectionStatusService::MODE_C);
     }
 
     /**

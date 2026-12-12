@@ -348,8 +348,10 @@ class DecksController extends Controller
         // whatever tracking mode it sits in. A finished or archived deck
         // is about coverage of the physical build, so the mode badges
         // take over: mode C ships the five-way explicit status, mode B
-        // the deckbox counts, mode A stays silent. The two never render
-        // together — exactly one of the three maps is ever populated.
+        // the deckbox counts, mode A stays silent. The maybeboard holds
+        // no claims and is no part of the build, so its rows carry
+        // availability in every state and mode. A row only ever appears
+        // in one of the three maps.
         $collectionMode = DeckCollectionStatusService::MODE_A;
         $collectionBadgeMode = DeckCollectionStatusService::MODE_A;
         $collectionStatuses = [];
@@ -368,16 +370,21 @@ class DecksController extends Controller
                 if ($request->user()->collection_integration_enabled) {
                     $collectionAvailability = DeckCollectionStatusService::availabilityForDeck($deck);
                 }
-            } elseif ($collectionMode === DeckCollectionStatusService::MODE_C) {
-                $collectionStatuses = DeckCollectionStatusService::statusForDeck($deck);
-            } elseif ($collectionMode === DeckCollectionStatusService::MODE_B && $deck->container_id !== null) {
-                // Mode B's per-row "in this deckbox / elsewhere" partition
-                // needs `decks.container_id` as the anchor. Without one,
-                // the deck still resolves to mode B (so the planned→built
-                // wizard fires correctly — that's where the user picks a
-                // container), but per-card badges stay silent until an
-                // anchor exists.
-                $collectionImplicitStatuses = DeckCollectionStatusService::implicitStatusForDeck($deck);
+            } else {
+                if ($request->user()->collection_integration_enabled) {
+                    $collectionAvailability = DeckCollectionStatusService::availabilityForDeck($deck, maybeboardOnly: true);
+                }
+                if ($collectionMode === DeckCollectionStatusService::MODE_C) {
+                    $collectionStatuses = DeckCollectionStatusService::statusForDeck($deck);
+                } elseif ($collectionMode === DeckCollectionStatusService::MODE_B && $deck->container_id !== null) {
+                    // Mode B's per-row "in this deckbox / elsewhere" partition
+                    // needs `decks.container_id` as the anchor. Without one,
+                    // the deck still resolves to mode B (so the planned→built
+                    // wizard fires correctly — that's where the user picks a
+                    // container), but per-card badges stay silent until an
+                    // anchor exists.
+                    $collectionImplicitStatuses = DeckCollectionStatusService::implicitStatusForDeck($deck);
+                }
             }
 
             // Badge presents the user's explicitly chosen mode — no
@@ -624,8 +631,10 @@ class DecksController extends Controller
         // appears once even if multiple deck cards reference it.
         // Single source: every card in the deck (mainboard, sideboard,
         // command zone, companion) lives in `deck_cards` and has a
-        // `default_card_id`, so one pluck covers them all.
+        // `default_card_id`, so one pluck covers them all. The maybeboard
+        // is no part of the deck and makes no tokens.
         $sourceDefaultCardIds = $deck->deckCards
+            ->filter(fn (DeckCard $dc): bool => $dc->zone->isPartOfTheDeck())
             ->pluck('default_card_id')
             ->filter()
             ->unique()
@@ -790,9 +799,10 @@ class DecksController extends Controller
         ]);
 
         // Deck cards with copies left to claim — fully claimed rows hide
-        // here (they're surfaced by the per-card status badges instead).
+        // here (they're surfaced by the per-card status badges instead),
+        // and the maybeboard, which holds no claims, never shows.
         $unclaimedDeckCards = $deck->deckCards->filter(
-            fn (DeckCard $dc) => $dc->openCopies() > 0
+            fn (DeckCard $dc) => $dc->zone->isPartOfTheDeck() && $dc->openCopies() > 0
         )->values();
 
         $oracleIds = $unclaimedDeckCards->pluck('oracle_card_id')->unique()->values();
@@ -1066,7 +1076,7 @@ class DecksController extends Controller
         return $deck->deckCards
             ->map(function (DeckCard $dc) use ($mode, $inDeckboxByPrinting, $ownedOracleIds): ?array {
                 $needed = (int) $dc->quantity;
-                if ($needed <= 0) {
+                if ($needed <= 0 || ! $dc->zone->isPartOfTheDeck()) {
                     return null;
                 }
 
