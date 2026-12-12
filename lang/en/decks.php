@@ -23,6 +23,8 @@ return [
     'category_created' => 'Created new group ":group" for the deck ":deck".',
 
     'deck_created' => 'Deck ":name" has been created.',
+    'deck_duplicated' => 'Deck ":name" has been created as a copy.',
+    'copy_name' => ':name (copy)',
     'deck_updated' => 'Deck ":name" has been updated.',
     'freed_copies_need_a_place' => ':count× :name will leave the deck. They are reserved for it from :container — where should they go now?',
     'deck_deleted' => 'Deck ":name" has been deleted.',

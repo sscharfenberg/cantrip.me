@@ -136,7 +136,7 @@ const showGroupActions = computed(
 /**
  * Per-group visibility, used to decide which inter-group dividers to render.
  * Groups: 1 settings/state, 2 custom groups, 3 collection actions,
- * 4 QR + CSV + printable deck (always visible — neither CSV nor print has an auth gate), 5 delete.
+ * 4 duplicate + QR + CSV + printable deck (always visible — neither CSV nor print has an auth gate), 5 delete.
  * Divider visibility = "previous group visible AND any following group visible";
  * since G4 always shows, the trailing-half always evaluates true for d1/d2/d3.
  */
@@ -153,6 +153,11 @@ const showGroup3 = computed(
             (props.hasUnclaimedCards && (props.collectionMode === "B" || props.collectionMode === "C")))
 );
 const showGroup5 = computed(() => props.isOwner);
+/**
+ * Copying makes a deck of the viewer's own, so it needs a signed-in viewer:
+ * the owner, or anyone on a public deck (the only other deck they can see).
+ */
+const canDuplicate = computed(() => (page.props.auth as { user?: unknown } | undefined)?.user != null);
 const deleteTarget = computed<DeleteDeckTarget>(() => ({
     id: props.deck.id,
     name: props.deck.name,
@@ -200,6 +205,14 @@ function onBulkClaim(): void {
 function onUnclaimed(): void {
     closePopover();
     router.visit(`/decks/${props.deck.id}/unclaimed`);
+}
+/**
+ * Copy the deck. The server creates the copy and redirects to its page
+ * with a flash message.
+ */
+function onDuplicateClick(): void {
+    closePopover();
+    router.post(`/decks/${props.deck.id}/duplicate`);
 }
 /** Navigate to the QR code page for this deck. */
 function onQrClick(): void {
@@ -348,6 +361,12 @@ function onDeleteClick(): void {
                 </button>
             </li>
             <li v-if="showGroup3" class="popover-list__divider" aria-hidden="true" />
+            <li v-if="canDuplicate">
+                <button class="popover-list-item" @click.prevent="onDuplicateClick">
+                    <icon name="copy" :size="1" />
+                    {{ $t("pages.decks.actions.duplicate") }}
+                </button>
+            </li>
             <li v-if="isOwner">
                 <button class="popover-list-item" @click.prevent="onQrClick">
                     <icon name="qr-code" :size="1" />

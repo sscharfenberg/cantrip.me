@@ -1006,7 +1006,8 @@
                 "unarchive": "Restore from archive",
                 "set_planned": "Set to planned",
                 "set_built": "Set to finished",
-                "export": "Download CSV"
+                "export": "Download CSV",
+                "duplicate": "Duplicate deck"
             },
             "delete": {
                 "title": "Delete Deck {name}?",

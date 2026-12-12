@@ -201,6 +201,9 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
         ->name('decks.set-hero-image');
     Route::delete('/decks/{deck}', [DecksController::class, 'destroy'])
         ->name('decks.destroy');
+    Route::post('/decks/{deck}/duplicate', [DecksController::class, 'duplicate'])
+        ->middleware('throttle:10,1')
+        ->name('decks.duplicate');
     Route::get('/api/decks/{deck}/card-search/oracle', [DeckCardSearchController::class, 'oracle'])
         ->name('api.decks.card-search.oracle');
     Route::get('/api/decks/{deck}/oracle-cards', [DeckCardSearchController::class, 'oracleCards'])

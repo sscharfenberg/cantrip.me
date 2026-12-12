@@ -20,6 +20,7 @@ use App\Http\Requests\Decks\BuyUnclaimedCardsRequest;
 use App\Http\Requests\Decks\DeckCreationRules;
 use App\Http\Requests\Decks\DeckQrSvgRequest;
 use App\Http\Requests\Decks\DeleteDeckRequest;
+use App\Http\Requests\Decks\DuplicateDeckRequest;
 use App\Http\Requests\Decks\EditDeckRequest;
 use App\Http\Requests\Decks\GenerateDeckQrRequest;
 use App\Http\Requests\Decks\ModifyDeckCardRequest;
@@ -50,6 +51,7 @@ use App\Services\DeckBulkAddCollectionService;
 use App\Services\DeckCardCopiesService;
 use App\Services\DeckCollectionModeService;
 use App\Services\DeckCollectionStatusService;
+use App\Services\DeckDuplicateService;
 use App\Services\DeckFinalizeService;
 use App\Services\DeckService;
 use App\Services\DeckValidator;
@@ -226,6 +228,21 @@ class DecksController extends Controller
         $request->session()->flash('type', 'success');
 
         return redirect(route('decks.show', $deck));
+    }
+
+    /**
+     * Copy a deck into a new deck of the request user's and open it
+     * ({@see DeckDuplicateService}). The owner may copy their own deck, any
+     * signed-in user a public one ({@see DuplicateDeckRequest}).
+     */
+    public function duplicate(DuplicateDeckRequest $request, Deck $deck): RedirectResponse
+    {
+        $copy = DeckDuplicateService::duplicate($deck, $request->user());
+
+        $request->session()->flash('message', __('decks.deck_duplicated', ['name' => $copy->name]));
+        $request->session()->flash('type', 'success');
+
+        return redirect(route('decks.show', $copy));
     }
 
     /**

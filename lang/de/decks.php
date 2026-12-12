@@ -23,6 +23,8 @@ return [
     'category_created' => 'Neue Gruppe ":group" für das Deck ":deck" erstellt.',
 
     'deck_created' => 'Deck ":name" wurde erstellt.',
+    'deck_duplicated' => 'Deck ":name" wurde als Kopie erstellt.',
+    'copy_name' => ':name (Kopie)',
     'deck_updated' => 'Deck ":name" wurde aktualisiert.',
     'freed_copies_need_a_place' => ':count× :name kommt aus dem Deck. Die Karten sind dafür aus :container reserviert — wohin sollen sie jetzt?',
     'deck_deleted' => 'Deck ":name" wurde gelöscht.',

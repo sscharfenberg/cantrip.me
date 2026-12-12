@@ -53,7 +53,17 @@ beforeEach(() => {
 });
 
 describe("DeckActionsMenu — what a non-owner sees", () => {
-    it("gets the CSV export and the printable deck, nothing else", () => {
+    it("gets the copy, the CSV export and the printable deck, nothing else", () => {
+        expect(entries(render({ ...fullyEquipped, isOwner: false }))).toEqual([
+            "pages.decks.actions.duplicate",
+            "pages.decks.actions.export",
+            "pages.deck_print.link"
+        ]);
+    });
+
+    it("cannot copy the deck while signed out, having no decks to copy it into", () => {
+        setPageProps({ csrfToken: "csrf-token", auth: { user: null } });
+
         expect(entries(render({ ...fullyEquipped, isOwner: false }))).toEqual([
             "pages.decks.actions.export",
             "pages.deck_print.link"
@@ -81,6 +91,7 @@ describe("DeckActionsMenu — what an owner sees", () => {
                 "pages.deck.bulk_claim.menu_link",
                 "pages.deck.unclaimed.menu_link",
                 "pages.deck.add_all_to_collection.link",
+                "pages.decks.actions.duplicate",
                 "pages.deck_qr.link",
                 "pages.decks.actions.export",
                 "pages.deck_print.link",
@@ -137,7 +148,7 @@ describe("DeckActionsMenu — group dividers", () => {
     const dividerCount = (wrapper: ReturnType<typeof render>): number =>
         wrapper.findAll(".popover-list__divider").length;
 
-    it("draws none for a non-owner, whose menu is a single entry", () => {
+    it("draws none for a non-owner, whose menu is a single group", () => {
         expect(dividerCount(render({ ...fullyEquipped, isOwner: false }))).toBe(0);
     });
 
@@ -188,6 +199,7 @@ describe("DeckActionsMenu — an archived deck", () => {
             "pages.decks.actions.set_planned",
             "pages.decks.actions.set_built",
             "pages.deck.unclaimed.menu_link",
+            "pages.decks.actions.duplicate",
             "pages.deck_qr.link",
             "pages.decks.actions.export",
             "pages.deck_print.link",
@@ -256,6 +268,15 @@ describe("DeckActionsMenu — navigation", () => {
         await click(wrapper, label);
 
         expect(routerMock.visit).toHaveBeenCalledExactlyOnceWith(url);
+    });
+
+    it("copies the deck with a POST, leaving the redirect to the server", async () => {
+        const wrapper = render({ ...fullyEquipped, isOwner: false });
+
+        await click(wrapper, "pages.decks.actions.duplicate");
+
+        expect(routerMock.post).toHaveBeenCalledExactlyOnceWith("/decks/deck-1/duplicate");
+        expect(routerMock.visit).not.toHaveBeenCalled();
     });
 
     it("hands the CSV export to the browser, not to Inertia", async () => {

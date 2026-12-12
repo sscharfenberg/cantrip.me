@@ -1006,7 +1006,8 @@
                 "unarchive": "Aus dem Archiv wiederherstellen",
                 "set_planned": "Als geplant markieren",
                 "set_built": "Als fertig markieren",
-                "export": "CSV herunterladen"
+                "export": "CSV herunterladen",
+                "duplicate": "Deck duplizieren"
             },
             "delete": {
                 "title": "Deck {name} löschen?",
