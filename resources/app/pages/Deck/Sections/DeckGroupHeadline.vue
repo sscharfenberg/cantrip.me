@@ -3,15 +3,20 @@ withDefaults(
     defineProps<{
         /** Heading level — 4 where the groups sit under a level-3 heading of their own. */
         level?: 3 | 4;
+        /** The group's framed list hangs off it: no gap below, square bottom corners. */
+        joined?: boolean;
     }>(),
     {
-        level: 3
+        level: 3,
+        joined: false
     }
 );
 </script>
 
 <template>
-    <component :is="`h${level}`" class="group-headline"><slot /></component>
+    <component :is="`h${level}`" class="group-headline" :class="{ 'group-headline--joined': joined }"
+        ><slot
+    /></component>
 </template>
 
 <style scoped lang="scss">
@@ -31,5 +36,13 @@ withDefaults(
 
     font-size: map.get(s.$pages, "deck", "group", "headline", "font");
     font-weight: 400;
+
+    &--joined {
+        margin-bottom: 0;
+
+        border-end-end-radius: 0;
+
+        border-end-start-radius: 0;
+    }
 }
 </style>

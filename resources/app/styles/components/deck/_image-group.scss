@@ -46,13 +46,17 @@
         }
     }
 
-    // The maybeboard: candidates beside the deck, framed apart from it.
+    // The maybeboard: candidates beside the deck, framed apart from it, the
+    // frame hanging off the headline (`DeckGroupHeadline`'s `joined`).
     &__list--maybe {
         padding: map.get(s.$pages, "deck", "group", "maybe", "padding");
 
         border: map.get(s.$pages, "deck", "group", "maybe", "border") dashed
             map.get(c.$pages, "deck", "group", "maybe", "border");
+        border-top: 0;
+        margin-top: 0;
 
-        border-radius: map.get(s.$pages, "deck", "group", "maybe", "radius");
+        border-radius: 0 0 map.get(s.$pages, "deck", "group", "maybe", "radius")
+            map.get(s.$pages, "deck", "group", "maybe", "radius");
     }
 }

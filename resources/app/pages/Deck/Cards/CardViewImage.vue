@@ -147,7 +147,9 @@ const { allGroups } = useDeckSections(
             />
         </section>
         <section v-for="group in allGroups" :key="group.key" class="image-card-group">
-            <deck-group-headline>{{ group.label }} ({{ group.count }})</deck-group-headline>
+            <deck-group-headline :joined="group.zone === 'maybe'"
+                >{{ group.label }} ({{ group.count }})</deck-group-headline
+            >
             <info-box v-if="group.notAllowed" class="image-card-group__not-allowed">
                 <p>{{ $t("pages.deck.groups.side_not_allowed") }}</p>
             </info-box>

@@ -203,7 +203,9 @@ const openPreview = (id: string | null, quantity?: number): void => {
                         'text-card-group--unavailable': isUnavailable(section.group)
                     }"
                 >
-                    <deck-group-headline>{{ section.group.label }} ({{ section.group.count }})</deck-group-headline>
+                    <deck-group-headline :joined="section.group.zone === 'maybe'"
+                        >{{ section.group.label }} ({{ section.group.count }})</deck-group-headline
+                    >
                     <info-box v-if="section.group.notAllowed" class="text-card-group__not-allowed">
                         <p>{{ $t("pages.deck.groups.side_not_allowed") }}</p>
                     </info-box>
@@ -306,7 +308,9 @@ const openPreview = (id: string | null, quantity?: number): void => {
                  a drag (no handle), but kept explicit for defense-in-depth. -->
             <template v-if="isOwner && dragging && ci === columns.length - 1">
                 <section v-for="target in dragTargets" :key="target.key" class="text-card-group">
-                    <deck-group-headline>{{ target.label }} ({{ target.count }})</deck-group-headline>
+                    <deck-group-headline :joined="target.zone === 'maybe'"
+                        >{{ target.label }} ({{ target.count }})</deck-group-headline
+                    >
                     <VueDraggable
                         :model-value="target.cards"
                         tag="ul"

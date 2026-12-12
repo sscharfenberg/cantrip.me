@@ -41,7 +41,7 @@ $deck: (
         "maybe": (
             "border": map.get(s.$border, "base"),
             "radius": map.get(s.$radius, "base"),
-            "padding": 0.5rem
+            "padding": 0.25rem
         )
     ),
     "manage_groups": (
