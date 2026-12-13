@@ -1,4 +1,5 @@
 @use "sass:map";
+@use "Abstracts/mixins" as m;
 @use "Abstracts/sizes" as s;
 @use "Abstracts/colors" as c;
 @use "Abstracts/timings" as ti;
@@ -46,9 +47,13 @@
         }
     }
 
+    // sized by its column, never by its content: a file name does not wrap, and
+    // would otherwise widen every flex parent up to the page on a phone
     &__chip {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
+        contain: inline-size;
 
         flex: 0 0 100%;
         padding: map.get(s.$components, "file-upload", "chip", "padding");
@@ -60,18 +65,34 @@
         color: map.get(c.$components, "file-upload", "chip", "surface");
         border-radius: map.get(s.$components, "file-upload", "chip", "radius");
 
+        @include m.mq("landscape") {
+            flex-wrap: nowrap;
+        }
+
+        // the name gives way to a long one, the button never does
         .btn-clear {
+            flex-shrink: 0;
+
             margin-inline-start: auto;
+
+            white-space: nowrap;
         }
     }
 
+    // below the two-column form the name claims most of the first line, so the
+    // button always gets the next one
     &__name {
         overflow: hidden;
         min-width: 0;
+        flex: 1 1 60%;
 
         font-weight: 600;
         white-space: nowrap;
         text-overflow: ellipsis;
+
+        @include m.mq("landscape") {
+            flex: 0 1 auto;
+        }
     }
 
     &__size {

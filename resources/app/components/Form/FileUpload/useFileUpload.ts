@@ -79,6 +79,16 @@ export const useFileUpload = (options: FileUploadOptions): UseFileUploadReturn =
         return key === requestFailureKey(500) ? t("components.file_upload.failed") : t(key);
     };
 
+    /**
+     * The name the file travels under: `import` and its extension. The server
+     * reads an upload by its content only, and the user's own name may hold
+     * an apostrophe ("They're Just Like Us.txt"), which the WAF refuses in a
+     * multipart file name as a bypass attempt (CRS 920120). The page shows the
+     * picked file's own name.
+     */
+    const sentName = (picked: File): string =>
+        `import${/\.[a-z0-9]{1,8}$/i.exec(picked.name)?.[0].toLowerCase() ?? ""}`;
+
     const fail = (at: "upload_failed" | "analysis_failed", message: string) => {
         request = null;
         phase.value = at;
@@ -87,7 +97,7 @@ export const useFileUpload = (options: FileUploadOptions): UseFileUploadReturn =
 
     const send = (picked: File) => {
         const formData = new FormData();
-        formData.append("file", picked);
+        formData.append("file", picked, sentName(picked));
         const xhr = new XMLHttpRequest();
         request = xhr;
 

@@ -153,6 +153,17 @@ describe("FileUpload — the upload", () => {
         expect(wrapper.emitted("success")?.[0]).toEqual([{ filename: "abc.csv", source: "moxfield" }]);
     });
 
+    it("sends the file under a neutral name, and shows its own", async () => {
+        const wrapper = render();
+
+        await choose(wrapper, csv('Angels_ They\'re Just Like Us; "v2"=final.TXT'));
+
+        const sent = xhr().sent?.get("file") as File;
+        expect(sent.name).toBe("import.txt");
+        expect(await sent.text()).toBe("x".repeat(10));
+        expect(wrapper.find(".file-upload__name").text()).toBe('Angels_ They\'re Just Like Us; "v2"=final.TXT');
+    });
+
     it("shows the picked file with its size", async () => {
         const wrapper = render();
 
