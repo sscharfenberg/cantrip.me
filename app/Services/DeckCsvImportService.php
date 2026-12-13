@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\DeckCsvRowMapper;
+use App\Enums\CardFormat;
 use App\Enums\DeckCardRole;
 use App\Enums\DeckImportSource;
 use App\Formats\FormatProfile;
@@ -10,8 +11,6 @@ use App\Jobs\CleanupTempUploads;
 use App\Models\Deck;
 use App\Models\DefaultCard;
 use App\Models\Set;
-use App\Services\DeckCsvMappers\ArchidektDeckMapper;
-use App\Services\DeckCsvMappers\CantripDeckMapper;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -70,39 +69,19 @@ class DeckCsvImportService
      */
     public static function import(Deck $deck, string $filename, DeckImportSource $source): array
     {
-        $mapper = match ($source) {
-            DeckImportSource::Cantrip => new CantripDeckMapper,
-            DeckImportSource::Archidekt => new ArchidektDeckMapper,
-        };
+        $mapper = $source->mapper();
 
-        $path = Storage::disk('tmp')->path($filename);
-        $handle = fopen($path, 'r');
+        $handle = fopen(Storage::disk('tmp')->path($filename), 'r');
 
-        // Strip BOM if present.
-        $bom = fread($handle, 3);
-        if ($bom !== "\xEF\xBB\xBF") {
-            rewind($handle);
-        }
-
-        $delimiter = CsvImportService::detectDelimiter($handle);
-
-        $headerRow = fgetcsv($handle, separator: $delimiter);
-        if (! $headerRow) {
+        $header = ImportFile::readHeader($handle);
+        if ($header === null) {
             fclose($handle);
             throw ValidationException::withMessages([
                 'filename' => [__('validation.custom.file.csv_not_parseable')],
             ]);
         }
-
-        if (self::isExcelGeneratedRow($headerRow)) {
-            $headerRow = fgetcsv($handle, separator: $delimiter);
-            if (! $headerRow) {
-                fclose($handle);
-                throw ValidationException::withMessages([
-                    'filename' => [__('validation.custom.file.csv_not_parseable')],
-                ]);
-            }
-        }
+        $headerRow = $header['headers'];
+        $delimiter = $header['delimiter'];
 
         $headerMap = self::buildHeaderMap($headerRow);
         self::validateRequiredHeaders($mapper, $headerMap, $handle);
@@ -206,6 +185,43 @@ class DeckCsvImportService
             DeckCardRole::SignatureSpell, DeckCardRole::PartnerSignatureSpell => $profile->hasSignatureSpell() ? null : 'no_signature_spell',
             DeckCardRole::Companion => $profile->allowsCompanion() ? null : 'no_companion',
             null => null,
+        };
+    }
+
+    /**
+     * The format a deck file suggests by the roles it marks: an Oathbreaker
+     * deck when it has a signature spell, a Commander deck when it has a
+     * commander, nothing otherwise. Only a suggestion for the form — the
+     * user picks the format, and a Brawl or Pauper Commander deck marks its
+     * commander the same way.
+     */
+    public static function suggestFormat(string $content, DeckImportSource $source): ?CardFormat
+    {
+        $mapper = $source->mapper();
+        $handle = fopen('php://memory', 'r+');
+        fwrite($handle, $content);
+        rewind($handle);
+
+        $header = ImportFile::readHeader($handle);
+        $roles = [];
+        if ($header !== null) {
+            $headerMap = self::buildHeaderMap($header['headers']);
+            while (($rawRow = fgetcsv($handle, separator: $header['delimiter'], escape: '\\')) !== false) {
+                if ($rawRow === [null]) {
+                    continue;
+                }
+                $mapped = $mapper->mapRow(self::buildAssociativeRow($rawRow, $headerMap));
+                if ($mapped !== null) {
+                    $roles[$mapped['role']] = true;
+                }
+            }
+        }
+        fclose($handle);
+
+        return match (true) {
+            isset($roles[DeckCardRole::SignatureSpell->value]), isset($roles[DeckCardRole::PartnerSignatureSpell->value]) => CardFormat::Oathbreaker,
+            isset($roles[DeckCardRole::Commander->value]), isset($roles[DeckCardRole::Partner->value]) => CardFormat::Commander,
+            default => null,
         };
     }
 
@@ -405,22 +421,5 @@ class DeckCsvImportService
         }
 
         return $assoc;
-    }
-
-    /**
-     * Excel for Mac's "Get Data > From CSV" path occasionally writes a
-     * literal `Column1;Column2;…` row before the real header. Mirror
-     * the collection importer's tolerance for it.
-     *
-     * @param  array<int, string>  $row
-     */
-    private static function isExcelGeneratedRow(array $row): bool
-    {
-        if (count($row) !== 1) {
-            return false;
-        }
-        $cell = trim((string) ($row[0] ?? ''));
-
-        return $cell !== '' && preg_match('/^Column\d+([;,]Column\d+)+$/i', $cell) === 1;
     }
 }

@@ -7,5 +7,22 @@ $file-upload: (
         "background": hsl(from light-dark(map.get(c.$grey, "astral"), map.get(c.$grey, "ebony")) h s l / 50%),
         "surface": light-dark(#000, #fff),
         "border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "abbey"))
+    ),
+    "drop": (
+        "background": hsl(from light-dark(map.get(c.$grey, "white"), map.get(c.$grey, "black")) h s l / 35%),
+        "surface": light-dark(map.get(c.$grey, "bunker"), map.get(c.$grey, "mystic")),
+        "border": light-dark(map.get(c.$grey, "slate"), map.get(c.$grey, "charcoal")),
+        "icon": light-dark(map.get(c.$brand, "dark1", "color"), map.get(c.$brand, "light1", "color")),
+        "over-background": hsl(
+                from light-dark(map.get(c.$brand, "light1", "color"), map.get(c.$brand, "dark1", "contrast")) h s l /
+                    15%
+            ),
+        "over-border": light-dark(map.get(c.$brand, "dark1", "color"), map.get(c.$brand, "light1", "color"))
+    ),
+    "chip": (
+        "background": hsl(from light-dark(map.get(c.$grey, "astral"), map.get(c.$grey, "ebony")) h s l / 70%),
+        "surface": light-dark(#000, #fff),
+        "border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "abbey")),
+        "muted": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron"))
     )
 );

@@ -1,93 +1,111 @@
 <script setup lang="ts">
+/******************************************************************************
+ * A drop zone for one file — drag it in or click to choose — and, once a
+ * file is picked, a chip naming it with a button to remove it. The upload
+ * starts at once; where it stands is the `phase`, `progress` and `error`
+ * models, which the page shows as steps ({@see ProgressSteps}).
+ *****************************************************************************/
+import { ref, watch } from "vue";
 import Icon from "Components/UI/Icon.vue";
 import { useFormatting } from "Composables/useFormatting.ts";
-import { useFileUpload } from "./useFileUpload.ts";
+import { type UploadPhase, useFileUpload } from "./useFileUpload.ts";
 const props = withDefaults(
     defineProps<{
         /** URL to POST the file to. */
         action: string;
-        /** Validation error message from the parent. */
-        error?: string;
-        /** Allowed file types, used for both the input accept attribute and the requirements list (e.g. [".csv"]). */
+        /** Accepted extensions, for the file dialog, the check before sending and the list below (e.g. [".csv"]). */
         allowedTypes?: string[];
-        /** Maximum file size in bytes, shown in the requirements list. */
+        /** Maximum file size in bytes, checked before sending and shown below. */
         maxBytes?: number;
+        /** Keeps the file while the page works with it — the remove button is disabled. */
+        disabled?: boolean;
     }>(),
-    { error: "", allowedTypes: () => [".csv"], maxBytes: 0 }
+    { allowedTypes: () => [".csv"], maxBytes: 0, disabled: false }
 );
 const emit = defineEmits<{
-    /** Emitted with the server-returned filename on successful upload. */
-    success: [filename: string];
-    /** Emitted when the file is cleared. */
+    /** The server's answer once it has read the file. */
+    success: [response: unknown];
+    /** The file was removed. */
     clear: [];
-    /** Emitted with the error message on upload failure. */
-    error: [message: string];
-    /** Emitted when the upload starts or finishes. */
-    uploading: [active: boolean];
 }>();
+const phase = defineModel<UploadPhase>("phase", { default: "idle" });
+const progress = defineModel<number>("progress", { default: 0 });
+const error = defineModel<string>("error", { default: "" });
 const { formatBytes } = useFormatting();
-const { fileInput, fileName, fileSize, uploading, progress, uploaded, onFileChange, clear } = useFileUpload(
-    () => props.action,
-    {
-        onSuccess: (filename: string) => emit("success", filename),
-        onError: (message: string) => emit("error", message),
-        onClear: () => emit("clear"),
-        onUploadingChange: (active: boolean) => emit("uploading", active)
-    }
-);
+const upload = useFileUpload({
+    action: () => props.action,
+    allowedTypes: () => props.allowedTypes,
+    maxBytes: () => props.maxBytes,
+    onSuccess: response => emit("success", response),
+    onClear: () => emit("clear")
+});
+const { file, clear } = upload;
+watch(upload.phase, value => (phase.value = value), { flush: "sync" });
+watch(upload.progress, value => (progress.value = value), { flush: "sync" });
+watch(upload.error, value => (error.value = value), { flush: "sync" });
+
+/** Something is dragged over the zone. Counted, as entering a child leaves the parent. */
+const dragDepth = ref(0);
+const onDragEnter = () => dragDepth.value++;
+const onDragLeave = () => (dragDepth.value = Math.max(0, dragDepth.value - 1));
+const onDrop = (event: DragEvent) => {
+    dragDepth.value = 0;
+    const dropped = event.dataTransfer?.files?.[0];
+    if (dropped && !props.disabled) upload.pick(dropped);
+};
+const onChange = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const picked = input.files?.[0];
+    if (picked) upload.pick(picked);
+    input.value = "";
+};
 </script>
 
 <template>
     <div class="file-upload">
-        <label v-if="!fileName" class="file-upload__trigger" :class="{ 'file-upload__trigger--disabled': uploading }">
+        <label
+            v-if="!file"
+            class="file-drop"
+            :class="{ 'file-drop--over': dragDepth > 0, 'file-drop--disabled': disabled }"
+            @dragenter.prevent="onDragEnter"
+            @dragover.prevent
+            @dragleave.prevent="onDragLeave"
+            @drop.prevent="onDrop"
+        >
             <input
-                ref="fileInput"
                 type="file"
-                :accept="allowedTypes.join(',')"
                 class="sr-only"
-                @change="onFileChange"
-                :disabled="uploading"
+                :accept="allowedTypes.join(',')"
+                :disabled="disabled"
+                @change="onChange"
             />
-            <span class="btn-default">
-                <icon name="upload" />
-                {{ $t("components.file_upload.choose") }}
-            </span>
+            <icon name="upload" :size="4" class="file-drop__icon" />
+            <span class="file-drop__title">{{ $t("components.file_upload.drop") }}</span>
+            <span class="btn-default file-drop__button">{{ $t("components.file_upload.choose") }}</span>
+            <ul class="file-upload__requirements" :aria-label="$t('components.file_upload.requirements')">
+                <li
+                    v-for="type in allowedTypes"
+                    :key="type"
+                    :aria-label="$t('components.file_upload.allowed_type', { type })"
+                >
+                    <icon name="file" />{{ type }}
+                </li>
+                <li
+                    v-if="maxBytes"
+                    :aria-label="$t('components.file_upload.max_size', { size: formatBytes(maxBytes) })"
+                >
+                    {{ formatBytes(maxBytes) }}
+                </li>
+            </ul>
         </label>
-        <ul
-            v-if="!uploading && !uploaded"
-            class="file-upload__requirements"
-            :aria-label="$t('components.file_upload.requirements')"
-        >
-            <li
-                v-for="type in allowedTypes"
-                :key="type"
-                :aria-label="$t('components.file_upload.allowed_type', { type })"
-            >
-                <icon name="file" />{{ type }}
-            </li>
-            <li v-if="maxBytes" :aria-label="$t('components.file_upload.max_size', { size: formatBytes(maxBytes) })">
-                {{ formatBytes(maxBytes) }}
-            </li>
-        </ul>
-        <div v-if="fileName" class="file-upload__info">
-            <div class="form-group__addon"><icon name="file" /></div>
-            <input class="form-input" readonly :value="`${fileName} (${formatBytes(fileSize)})`" />
-        </div>
-        <button
-            v-if="fileName && !uploading"
-            type="button"
-            class="btn-default btn-clear"
-            @click="clear"
-            :aria-label="$t('components.file_upload.clear')"
-        >
-            <icon name="clear" />
-            {{ $t("components.file_upload.clear") }}
-        </button>
-        <div v-if="uploading" class="file-upload__progress">
-            <div class="progressbar">
-                <div class="progressbar__bar" :style="{ '--bar-percentage': progress + '%' }" />
-            </div>
-            <span class="file-upload__percentage">{{ progress }}%</span>
+        <div v-else class="file-upload__chip">
+            <icon name="file" :size="2" />
+            <span class="file-upload__name">{{ file.name }}</span>
+            <span class="file-upload__size">{{ formatBytes(file.size) }}</span>
+            <button type="button" class="btn-default btn-clear" :disabled="disabled" @click="clear">
+                <icon name="clear" />
+                {{ $t("components.file_upload.clear") }}
+            </button>
         </div>
     </div>
 </template>

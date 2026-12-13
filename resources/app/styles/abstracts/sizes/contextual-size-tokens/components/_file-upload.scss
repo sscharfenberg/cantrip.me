@@ -9,5 +9,17 @@ $file-upload: (
         "padding": 0.5lh 1ch,
         "radius": map.get(s.$radius, "featured"),
         "gap": 1.5rem
+    ),
+    "drop": (
+        "border": map.get(s.$border, "base"),
+        "radius": map.get(s.$radius, "featured"),
+        "padding": 1.5lh 2ch,
+        "gap": 0.5lh
+    ),
+    "chip": (
+        "border": map.get(s.$border, "base"),
+        "radius": map.get(s.$radius, "featured"),
+        "padding": 0.5lh 1ch,
+        "gap": 1ch
     )
 );

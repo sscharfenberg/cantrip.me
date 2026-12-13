@@ -1,0 +1,203 @@
+/********************************************************************************
+ * steps of a longer task: upload with a bar, server work with a spinner
+ * @type {Sass}
+ *******************************************************************************/
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:math"; // https://sass-lang.com/documentation/modules/math
+@use "Abstracts/sizes" as s;
+@use "Abstracts/timings" as ti;
+@use "Abstracts/colors" as c;
+
+.progress-steps {
+    display: flex;
+    flex-direction: column;
+
+    padding: 0;
+    margin: 0;
+    gap: map.get(s.$components, "progress", "steps", "gap");
+
+    list-style: none;
+
+    &__step {
+        display: grid;
+        position: relative;
+        align-items: start;
+        grid-template-columns: map.get(s.$components, "progress", "steps", "marker") 1fr;
+
+        column-gap: map.get(s.$components, "progress", "steps", "column-gap");
+
+        // the line joining a marker to the next one
+        &:not(:last-child)::after {
+            position: absolute;
+            top: map.get(s.$components, "progress", "steps", "marker");
+            bottom: calc(map.get(s.$components, "progress", "steps", "gap") * -1);
+            left: math.div(
+                map.get(s.$components, "progress", "steps", "marker") - map.get(
+                        s.$components,
+                        "progress",
+                        "steps",
+                        "line"
+                    ),
+                2
+            );
+
+            width: map.get(s.$components, "progress", "steps", "line");
+
+            background-color: map.get(c.$components, "progress", "steps", "line");
+
+            content: "";
+        }
+
+        &--done:not(:last-child)::after {
+            background-color: map.get(c.$components, "progress", "steps", "done");
+        }
+
+        &--pending {
+            color: map.get(c.$components, "progress", "steps", "muted");
+        }
+    }
+
+    &__marker {
+        display: grid;
+        place-items: center;
+
+        width: map.get(s.$components, "progress", "steps", "marker");
+        height: map.get(s.$components, "progress", "steps", "marker");
+
+        border-radius: 50%;
+
+        .progress-steps__step--done & {
+            color: map.get(c.$components, "progress", "steps", "done");
+        }
+
+        .progress-steps__step--failed & {
+            color: map.get(c.$components, "progress", "steps", "failed");
+        }
+    }
+
+    &__dot {
+        width: 40%;
+        height: 40%;
+
+        background-color: map.get(c.$components, "progress", "steps", "pending");
+        border-radius: 50%;
+
+        .progress-steps__step--active & {
+            background-color: map.get(c.$components, "progress", "steps", "fill-to");
+        }
+    }
+
+    &__body {
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+
+        min-width: 0;
+        min-height: map.get(s.$components, "progress", "steps", "marker");
+        gap: 0.25lh;
+    }
+
+    &__label {
+        display: flex;
+        align-items: baseline;
+
+        gap: 1ch;
+
+        font-weight: 600;
+    }
+
+    &__percentage {
+        margin-inline-start: auto;
+
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__bar {
+        display: block;
+        position: relative;
+
+        overflow: hidden;
+
+        height: map.get(s.$components, "progress", "steps", "bar-height");
+
+        background-color: map.get(c.$components, "progress", "steps", "track");
+        border-radius: map.get(s.$components, "progress", "steps", "bar-height");
+    }
+
+    &__fill {
+        --progress: 0%;
+
+        display: block;
+
+        width: var(--progress);
+        height: 100%;
+
+        background-color: map.get(c.$components, "progress", "steps", "fill-to");
+        background-image:
+            linear-gradient(
+                135deg,
+                map.get(c.$components, "progress", "steps", "stripes") 25%,
+                transparent 25%,
+                transparent 50%,
+                map.get(c.$components, "progress", "steps", "stripes") 50%,
+                map.get(c.$components, "progress", "steps", "stripes") 75%,
+                transparent 75%,
+                transparent
+            ),
+            linear-gradient(
+                90deg,
+                map.get(c.$components, "progress", "steps", "fill-from"),
+                map.get(c.$components, "progress", "steps", "fill-to")
+            );
+        background-size:
+            1rem 1rem,
+            100% 100%;
+        border-radius: inherit;
+
+        animation: progress-steps-stripes map.get(ti.$timings, "slow") linear infinite;
+        transition:
+            width map.get(ti.$timings, "quick") ease-out,
+            background-color map.get(ti.$timings, "quick") ease;
+
+        .progress-steps__step--done & {
+            background-color: map.get(c.$components, "progress", "steps", "done");
+            background-image: none;
+
+            animation: none;
+        }
+
+        .progress-steps__step--failed & {
+            background-color: map.get(c.$components, "progress", "steps", "failed");
+            background-image: none;
+
+            animation: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+            transition: none;
+        }
+    }
+
+    &__detail {
+        font-weight: 400;
+
+        .progress-steps__step--failed & {
+            color: map.get(c.$components, "progress", "steps", "failed");
+        }
+    }
+}
+
+@keyframes progress-steps-stripes {
+    from {
+        background-position:
+            1rem 0,
+            0 0;
+    }
+
+    to {
+        background-position:
+            0 0,
+            0 0;
+    }
+}

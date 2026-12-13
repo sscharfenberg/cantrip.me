@@ -1,17 +1,25 @@
 <script setup lang="ts">
-import { Form, Head, router } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+/******************************************************************************
+ * Import a collection file: the file first, everything else once the server
+ * has read it. The upload says which app the file comes from, which picks
+ * the source; the container picked here takes every card. The steps show
+ * the upload's bar, the server reading the file, then the import, which
+ * ends on the report page ({@see ImportReportPage}).
+ *****************************************************************************/
+import { Head, router, usePage } from "@inertiajs/vue3";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { postJson } from "@/utils/postJson.ts";
 import FileUpload from "Components/Form/FileUpload/FileUpload.vue";
+import type { UploadPhase } from "Components/Form/FileUpload/useFileUpload.ts";
 import FormGroup from "Components/Form/FormGroup.vue";
 import FormLegend from "Components/Form/FormLegend.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
-import Paragraph from "Components/UI/Paragraph.vue";
+import ProgressSteps, { type ProgressStep, type ProgressStepState } from "Components/UI/ProgressSteps.vue";
 import type { BreadcrumbItem } from "Composables/useBreadcrumbs.ts";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
-import { useFormatting } from "Composables/useFormatting";
 import type { Container } from "Types/container";
 import type { ContainerListItem } from "Types/containerListItem";
 const props = defineProps<{
@@ -21,20 +29,15 @@ const props = defineProps<{
     containers: ContainerListItem[];
     /** Maximum upload size in bytes, from config('cantrip.csv_upload.max_bytes'). */
     maxUploadBytes: number;
-    /** Allowed file extensions for the upload input (e.g. [".csv"]). */
+    /** Allowed file extensions for the upload input (e.g. [".csv", ".txt"]). */
     allowedTypes: string[];
     /** Available import source format identifiers (e.g. ["cantrip", "moxfield", "archidekt"]). */
     sources: string[];
-    /** Import results returned by ImportController::store(), null on initial GET. */
-    results?: {
-        imported: number;
-        merged: number;
-        skipped: number;
-        skipped_rows: Array<{ row: number; name: string; reason: string }>;
-    } | null;
 }>();
+/** How long "done" shows before the report opens. */
+const REPORT_DELAY_MS = 800;
 const { t } = useI18n();
-const { formatDecimals } = useFormatting();
+const page = usePage();
 const { setBreadcrumbs } = useBreadcrumbs();
 const crumbs: BreadcrumbItem[] = [{ labelKey: "pages.collection.link", href: "/collection", icon: "collection" }];
 if (props.container) {
@@ -60,30 +63,100 @@ const sourceOptions = computed(() =>
         label: t(`pages.import.sources.${s}`)
     }))
 );
-const selectedContainer = ref(props.container?.id ?? "");
-const selectedSource = ref("cantrip");
-/** Server-generated filename on the tmp disk, set after successful XHR upload. */
-const uploadedFilename = ref("");
-/** Error message from the XHR upload (file too large, not parseable, etc.). */
+
+const phase = ref<UploadPhase>("idle");
+const progress = ref(0);
 const uploadError = ref("");
-/** Stores the tmp filename and clears any previous upload error. */
-const onUploadSuccess = (filename: string) => {
-    uploadedFilename.value = filename;
-    uploadError.value = "";
+/** What the server made of the file: its name on the tmp disk and the source it recognised. */
+const upload = ref<{ filename: string; source: string | null } | null>(null);
+const selectedSource = ref("");
+const selectedContainer = ref(props.container?.id ?? "");
+
+const importState = ref<"idle" | "running" | "done" | "failed">("idle");
+const importErrors = ref<Record<string, string>>({});
+const importMessage = ref("");
+/** The import runs or has run: the form stays as it was sent. */
+const importBusy = computed(() => importState.value === "running" || importState.value === "done");
+let reportTimer: number | undefined;
+onBeforeUnmount(() => window.clearTimeout(reportTimer));
+
+const onUploaded = (response: unknown) => {
+    const answer = response as { filename: string; source: string | null };
+    upload.value = { filename: answer.filename, source: answer.source };
+    selectedSource.value = answer.source && props.sources.includes(answer.source) ? answer.source : "";
+    importState.value = "idle";
+    importErrors.value = {};
 };
-/** Stores the error message and clears any previous filename. */
-const onUploadError = (message: string) => {
-    uploadError.value = message;
-    uploadedFilename.value = "";
+const onCleared = () => {
+    upload.value = null;
+    selectedSource.value = "";
+    importState.value = "idle";
+    importErrors.value = {};
 };
-/** Resets both filename and error when the user clears the file input. */
-const onUploadClear = () => {
-    uploadedFilename.value = "";
-    uploadError.value = "";
+
+const uploadState = computed<ProgressStepState>(() => {
+    if (phase.value === "uploading") return "active";
+    if (phase.value === "upload_failed") return "failed";
+    return phase.value === "idle" ? "pending" : "done";
+});
+const analyseState = computed<ProgressStepState>(() => {
+    if (phase.value === "analysing") return "active";
+    if (phase.value === "analysed") return "done";
+    return phase.value === "analysis_failed" ? "failed" : "pending";
+});
+const analyseDetail = computed(() => {
+    if (phase.value === "analysis_failed") return uploadError.value;
+    if (phase.value !== "analysed" || !upload.value) return undefined;
+    return upload.value.source
+        ? t("pages.import.steps.detected", { source: t(`pages.import.sources.${upload.value.source}`) })
+        : t("pages.import.steps.not_detected");
+});
+const steps = computed<ProgressStep[]>(() => [
+    {
+        key: "upload",
+        label: t("pages.import.steps.upload"),
+        state: uploadState.value,
+        progress: progress.value,
+        detail: phase.value === "upload_failed" ? uploadError.value : undefined
+    },
+    { key: "analyse", label: t("pages.import.steps.analyse"), state: analyseState.value, detail: analyseDetail.value },
+    {
+        key: "import",
+        label: t("pages.import.steps.import"),
+        state: { idle: "pending", running: "active", done: "done", failed: "failed" }[
+            importState.value
+        ] as ProgressStepState,
+        detail:
+            importState.value === "done"
+                ? t("pages.import.steps.done")
+                : importState.value === "failed"
+                  ? importMessage.value
+                  : undefined
+    }
+]);
+
+const canSubmit = computed(() => upload.value !== null && selectedSource.value !== "" && !importBusy.value);
+/** Import the file; on success show "done" a moment, then open the report. */
+const submit = async (): Promise<void> => {
+    if (!canSubmit.value || !upload.value) return;
+    importState.value = "running";
+    importErrors.value = {};
+    importMessage.value = "";
+    const result = await postJson<{ redirect: string }>(
+        "/collection/import",
+        { source: selectedSource.value, container: selectedContainer.value || null, filename: upload.value.filename },
+        page.props.csrfToken as string,
+        t
+    );
+    if (!result.ok) {
+        importState.value = "failed";
+        importErrors.value = result.errors;
+        importMessage.value = result.message;
+        return;
+    }
+    importState.value = "done";
+    reportTimer = window.setTimeout(() => router.visit(result.data.redirect), REPORT_DELAY_MS);
 };
-const isUploading = ref(false);
-/** Submit is enabled only when a file has been uploaded and no upload is in progress. */
-const canSubmit = computed(() => uploadedFilename.value && !isUploading.value);
 </script>
 
 <template>
@@ -94,110 +167,70 @@ const canSubmit = computed(() => uploadedFilename.value && !isUploading.value);
         <icon name="upload" :size="3" />
         {{ $t("pages.import.title") }}
     </headline>
-    <template v-if="!results">
-        <Form class="form" action="/collection/import" method="post" #default="{ errors, processing }">
-            <form-group :label="$t('pages.import.source')" for-id="source">
+    <form class="form" @submit.prevent="submit">
+        <form-group :label="$t('pages.import.file')">
+            <file-upload
+                v-model:phase="phase"
+                v-model:progress="progress"
+                v-model:error="uploadError"
+                action="/collection/import/upload"
+                :allowed-types="allowedTypes"
+                :max-bytes="maxUploadBytes"
+                :disabled="importBusy"
+                @success="onUploaded"
+                @clear="onCleared"
+            />
+        </form-group>
+        <form-group v-if="phase !== 'idle'">
+            <progress-steps :steps="steps" />
+        </form-group>
+        <template v-if="upload">
+            <form-group
+                :label="$t('pages.import.source')"
+                for-id="source"
+                :required="true"
+                :error="importErrors.source ?? (selectedSource === '' ? $t('pages.import.source_missing') : '')"
+                :invalid="!!importErrors.source || selectedSource === ''"
+            >
                 <mono-select
                     :options="sourceOptions"
                     :selected="selectedSource"
                     :clearable="false"
+                    :disabled="importBusy"
                     @change="selectedSource = $event"
                 />
-                <input type="hidden" name="source" v-model="selectedSource" />
             </form-group>
             <form-group v-if="['cantrip', 'archidekt'].includes(selectedSource)">
                 <form-legend
-                    v-if="selectedSource === 'cantrip'"
                     :items="[
                         { slot: 'line1', icon: 'info' },
                         { slot: 'line2', icon: 'info' }
                     ]"
                 >
-                    <template #line1>{{ $t("pages.import.explanations.cantrip.line1") }}</template>
-                    <template #line2>{{ $t("pages.import.explanations.cantrip.line2") }}</template>
-                </form-legend>
-                <form-legend
-                    v-else-if="selectedSource === 'archidekt'"
-                    :items="[
-                        { slot: 'line1', icon: 'info' },
-                        { slot: 'line2', icon: 'info' }
-                    ]"
-                >
-                    <template #line1>{{ $t("pages.import.explanations.archidekt.line1") }}</template>
-                    <template #line2>{{ $t("pages.import.explanations.archidekt.line2") }}</template>
+                    <template #line1>{{ $t(`pages.import.explanations.${selectedSource}.line1`) }}</template>
+                    <template #line2>{{ $t(`pages.import.explanations.${selectedSource}.line2`) }}</template>
                 </form-legend>
             </form-group>
-            <form-group :label="$t('pages.import.target')" for-id="container">
+            <form-group
+                :label="$t('pages.import.target')"
+                for-id="container"
+                :error="importErrors.container ?? ''"
+                :invalid="!!importErrors.container"
+            >
                 <mono-select
                     :options="containerOptions"
                     :selected="selectedContainer"
                     addon-icon="storage"
+                    :disabled="importBusy"
                     @change="selectedContainer = $event"
                 />
-                <input type="hidden" name="container" v-model="selectedContainer" />
             </form-group>
-            <form-group
-                :label="$t('pages.import.file')"
-                :error="uploadError || errors.filename"
-                :invalid="!!uploadError || !!errors.filename"
-            >
-                <file-upload
-                    action="/collection/import/upload"
-                    :allowed-types="allowedTypes"
-                    :max-bytes="maxUploadBytes"
-                    @success="onUploadSuccess"
-                    @error="onUploadError"
-                    @clear="onUploadClear"
-                    @uploading="isUploading = $event"
-                />
-            </form-group>
-            <input type="hidden" name="filename" v-model="uploadedFilename" />
             <form-group>
-                <button class="btn-primary" :disabled="!canSubmit || processing">
+                <button type="submit" class="btn-primary" :disabled="!canSubmit">
                     <icon name="save" />
                     {{ $t("pages.import.submit") }}
                 </button>
             </form-group>
-        </Form>
-    </template>
-    <template v-else>
-        <headline :size="3">{{ $t("pages.import.results.title") }}</headline>
-        <paragraph>
-            {{ $t("pages.import.results.imported", { count: formatDecimals(results.imported) }) }}<br />
-            {{ $t("pages.import.results.merged", { count: formatDecimals(results.merged) }) }}<br />
-            <span v-if="results.skipped > 0">
-                {{ $t("pages.import.results.skipped", { count: formatDecimals(results.skipped) }) }}
-            </span>
-        </paragraph>
-        <table v-if="results.skipped_rows.length > 0" class="dt__table">
-            <thead class="dt-head">
-                <tr>
-                    <th>{{ $t("pages.import.results.skipped_table.row") }}</th>
-                    <th>{{ $t("pages.import.results.skipped_table.name") }}</th>
-                    <th>{{ $t("pages.import.results.skipped_table.reason") }}</th>
-                </tr>
-            </thead>
-            <tbody class="dt-body">
-                <tr v-for="row in results.skipped_rows" :key="row.row">
-                    <td>{{ row.row }}</td>
-                    <td>{{ row.name }}</td>
-                    <td>{{ $t(`pages.import.results.reasons.${row.reason}`) }}</td>
-                </tr>
-            </tbody>
-        </table>
-        <button class="btn-default" @click="router.visit('/collection/import')">
-            <icon name="upload" />
-            {{ $t("pages.import.results.import_another") }}
-        </button>
-    </template>
+        </template>
+    </form>
 </template>
-
-<style lang="scss" scoped>
-@use "sass:map";
-@use "Abstracts/sizes" as s;
-@use "Abstracts/colors" as c;
-
-.dt__table {
-    margin: 1lh 0;
-}
-</style>

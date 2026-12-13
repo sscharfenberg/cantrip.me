@@ -1,0 +1,222 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCommanderResult, makeParseResult } from "@/test/factories/deckList.ts";
+import { installFetchMock } from "@/test/http.ts";
+import type { FetchMock } from "@/test/http.ts";
+import { routerMock, setPageProps } from "@/test/inertia.ts";
+import FileUpload from "Components/Form/FileUpload/FileUpload.vue";
+import MonoSelect from "Components/Form/Select/MonoSelect.vue";
+import ProgressSteps from "Components/UI/ProgressSteps.vue";
+import DeckListReview from "../DeckListReview.vue";
+import FileImportPage from "../FileImportPage.vue";
+
+vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
+
+let http: FetchMock;
+
+beforeEach(() => {
+    setPageProps({ csrfToken: "csrf" });
+    http = installFetchMock();
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+const render = () =>
+    mount(FileImportPage, {
+        props: {
+            maxUploadBytes: 2097152,
+            allowedTypes: [".csv", ".txt"],
+            sources: ["cantrip", "archidekt"],
+            formats: ["commander", "legacy", "oathbreaker"],
+            nameMax: 64
+        },
+        global: { stubs: { FileUpload: true, MonoSelect: true, DeckListReview: true } }
+    });
+type Wrapper = ReturnType<typeof render>;
+type Answer = { filename: string; kind: "csv" | "list"; source: string | null; format: string | null };
+
+const uploaded = async (wrapper: Wrapper, answer: Answer) => {
+    const upload = wrapper.findComponent(FileUpload);
+    upload.vm.$emit("update:progress", 100);
+    upload.vm.$emit("update:phase", "analysed");
+    upload.vm.$emit("success", answer);
+    await flushPromises();
+};
+
+const sourceSelect = (wrapper: Wrapper) => wrapper.findAllComponents(MonoSelect)[0];
+const formatSelect = (wrapper: Wrapper) => wrapper.findAllComponents(MonoSelect)[1];
+const steps = (wrapper: Wrapper) => wrapper.findComponent(ProgressSteps).props("steps");
+const submitButton = (wrapper: Wrapper) => wrapper.find("button[type=submit]");
+const submit = async (wrapper: Wrapper) => {
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+};
+
+describe("Deck FileImportPage — the file first", () => {
+    it("shows only the drop zone, and a way to paste a list instead", () => {
+        const wrapper = render();
+
+        expect(wrapper.findComponent(FileUpload).props("action")).toBe("/decks/import/upload");
+        expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
+        expect(wrapper.find("#deck_name").exists()).toBe(false);
+        expect(wrapper.find('a[href="/decks/import-list"]').exists()).toBe(true);
+    });
+
+    it("picks the recognised source and the format the file suggests", async () => {
+        const wrapper = render();
+
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: "archidekt", format: "commander" });
+
+        expect(sourceSelect(wrapper).props("selected")).toBe("archidekt");
+        expect(formatSelect(wrapper).props("selected")).toBe("commander");
+        expect(steps(wrapper)[1].detail).toBe("pages.deck_import.steps.detected_with_format");
+        expect(submitButton(wrapper).text()).toContain("pages.deck_import.submit");
+    });
+
+    it("offers a deck list as a source of its own and checks it instead of importing", async () => {
+        const wrapper = render();
+
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: null });
+
+        expect(
+            sourceSelect(wrapper)
+                .props("options")
+                .map((o: { value: string }) => o.value)
+        ).toEqual(["cantrip", "archidekt", "list"]);
+        expect(sourceSelect(wrapper).props("selected")).toBe("list");
+        expect(steps(wrapper)[1].detail).toBe("pages.deck_import.steps.detected");
+        expect(steps(wrapper)[2].label).toBe("pages.deck_import.steps.check");
+        expect(submitButton(wrapper).text()).toContain("pages.deck_import.check");
+    });
+
+    it("needs a format before it goes on", async () => {
+        const wrapper = render();
+
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: "cantrip", format: null });
+        expect(submitButton(wrapper).attributes("disabled")).toBeDefined();
+
+        formatSelect(wrapper).vm.$emit("change", "legacy");
+        await flushPromises();
+        expect(submitButton(wrapper).attributes("disabled")).toBeUndefined();
+    });
+
+    it("asks for the source of a table it did not recognise", async () => {
+        const wrapper = render();
+
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: null, format: null });
+
+        expect(sourceSelect(wrapper).props("selected")).toBe("");
+        expect(steps(wrapper)[1].detail).toBe("pages.deck_import.steps.not_detected");
+        expect(wrapper.text()).toContain("pages.deck_import.source_missing");
+    });
+});
+
+describe("Deck FileImportPage — a deck CSV", () => {
+    it("imports it into a new deck, shows it done, then opens the report", async () => {
+        vi.useFakeTimers();
+        http.json("/decks/import", { redirect: "/decks/import/report" });
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: "cantrip", format: "commander" });
+        await wrapper.find("#deck_name").setValue("  Atraxa  ");
+
+        await submit(wrapper);
+
+        expect(http.lastCall("/decks/import")?.body).toEqual({
+            source: "cantrip",
+            format: "commander",
+            deck_name: "Atraxa",
+            filename: "f.csv"
+        });
+        expect(steps(wrapper)[2]).toMatchObject({ state: "done", detail: "pages.deck_import.steps.done" });
+        vi.advanceTimersByTime(800);
+        expect(routerMock.visit).toHaveBeenCalledWith("/decks/import/report");
+    });
+
+    it("shows a refusal on the step and keeps the form for another try", async () => {
+        http.json("/decks/import", { errors: { filename: ["The file misses the columns role."] } }, 422);
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: "archidekt", format: "legacy" });
+
+        await submit(wrapper);
+
+        expect(steps(wrapper)[2]).toMatchObject({ state: "failed", detail: "The file misses the columns role." });
+        expect(submitButton(wrapper).attributes("disabled")).toBeUndefined();
+    });
+});
+
+describe("Deck FileImportPage — a deck list file", () => {
+    const listWithCommander = () =>
+        makeParseResult([], {
+            command_zone: {
+                commander: makeCommanderResult("Krenko, Mob Boss"),
+                partner: null,
+                signature_spell: null,
+                partner_signature_spell: null,
+                printings: {},
+                finishes: {}
+            }
+        });
+
+    it("checks the uploaded list and shows its review, named after the commander", async () => {
+        http.json("/api/decks/import-list/parse", listWithCommander());
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: "commander" });
+
+        await submit(wrapper);
+
+        expect(http.lastCall("/api/decks/import-list/parse")?.body).toEqual({ format: "commander", filename: "f.csv" });
+        expect(http.callsTo("/decks/import")).toHaveLength(0);
+        const review = wrapper.findComponent(DeckListReview);
+        expect(review.props("format")).toBe("commander");
+        expect(review.props("deckName")).toBe("Krenko, Mob Boss");
+        expect(wrapper.find("form").attributes("style")).toContain("display: none");
+    });
+
+    it("goes back from the review to the form, its drop zone still holding the file", async () => {
+        http.json("/api/decks/import-list/parse", listWithCommander());
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: "commander" });
+        await submit(wrapper);
+
+        const dropZone = wrapper.findComponent(FileUpload).vm;
+
+        wrapper.findComponent(DeckListReview).vm.$emit("back");
+        await flushPromises();
+
+        expect(wrapper.findComponent(DeckListReview).exists()).toBe(false);
+        expect(wrapper.find("form").attributes("style") ?? "").not.toContain("display: none");
+        expect(wrapper.findComponent(FileUpload).vm).toBe(dropZone);
+        expect(sourceSelect(wrapper).props("selected")).toBe("list");
+        expect(submitButton(wrapper).attributes("disabled")).toBeUndefined();
+    });
+
+    it("shows why the list could not be checked", async () => {
+        http.json(
+            "/api/decks/import-list/parse",
+            { errors: { filename: ["The deck list must not have more than 500 lines."] } },
+            422
+        );
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: "legacy" });
+
+        await submit(wrapper);
+
+        expect(steps(wrapper)[2]).toMatchObject({
+            state: "failed",
+            detail: "The deck list must not have more than 500 lines."
+        });
+        expect(wrapper.findComponent(DeckListReview).exists()).toBe(false);
+    });
+
+    it("reports a failed check without errors in words of its own", async () => {
+        http.status("/api/decks/import-list/parse", 500);
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: "legacy" });
+
+        await submit(wrapper);
+
+        expect(steps(wrapper)[2]).toMatchObject({ state: "failed", detail: "pages.deck_list_import.paste.failed" });
+    });
+});

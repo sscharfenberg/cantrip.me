@@ -74,6 +74,7 @@ return [
             'enum' => 'Please select a valid format.',
         ],
         'deck_list' => [
+            'too_long' => 'The deck list must not have more than :max characters.',
             'too_many_lines' => 'The deck list must not have more than :max lines.',
             'printing_mismatch' => 'This printing does not belong to the selected card.',
         ],
@@ -89,6 +90,7 @@ return [
             'missing_headers' => 'The CSV file is missing required columns: :headers',
             'wrong_source_format' => 'The uploaded file does not match the chosen source format. Please make sure the file matches the source format you selected.',
             'not_found' => 'The uploaded file could not be found. Please upload again.',
+            'not_importable' => 'The file is neither a CSV file nor a deck list.',
         ],
 
     ],

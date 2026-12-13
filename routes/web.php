@@ -86,6 +86,8 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
     Route::post('collection/import', [ImportController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('collection.import.store');
+    Route::get('collection/import/report', [ImportController::class, 'report'])
+        ->name('collection.import.report');
 
     // Containers
     Route::get('containers', [ContainerController::class, 'list'])
@@ -161,9 +163,14 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
         ->name('decks.qr');
     Route::get('/decks/import', [DeckImportController::class, 'show'])
         ->name('decks.import');
+    Route::post('/decks/import/upload', [DeckImportController::class, 'upload'])
+        ->middleware('throttle:20,1')
+        ->name('decks.import.upload');
     Route::post('/decks/import', [DeckImportController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('decks.import.store');
+    Route::get('/decks/import/report', [DeckImportController::class, 'report'])
+        ->name('decks.import.report');
     Route::get('/decks/import-list', [DeckListImportController::class, 'show'])
         ->name('decks.import-list');
     Route::post('/decks/import-list', [DeckListImportController::class, 'store'])

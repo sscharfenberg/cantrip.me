@@ -808,7 +808,7 @@
             "title": "CSV importieren",
             "link": "CSV importieren",
             "target": "Importieren nach",
-            "file": "CSV-Datei",
+            "file": "Datei",
             "submit": "Import starten",
             "source": "Quellformat",
             "sources": {
@@ -846,19 +846,37 @@
                     "unmappable": "Zeile konnte nicht verarbeitet werden"
                 },
                 "import_another": "Weitere Datei importieren"
+            },
+            "steps": {
+                "upload": "Datei hochladen",
+                "analyse": "Datei erkennen",
+                "import": "Karten importieren",
+                "detected": "Erkannt: Export aus {source}.",
+                "not_detected": "Die Spalten der Datei passen zu keinem uns bekannten Export - bitte wähle unten ihre Quelle.",
+                "done": "Fertig - der Bericht wird geöffnet…"
+            },
+            "source_missing": "Bitte wähle die Quelle der Datei.",
+            "report": {
+                "title": "Import-Bericht",
+                "link": "Bericht",
+                "source": "Quelle: {source}",
+                "into_container": "Importiert nach {name}.",
+                "open_container": "{name} öffnen",
+                "open_collection": "Sammlung öffnen"
             }
         },
         "deck_import": {
-            "title": "Deck-CSV importieren",
-            "link": "CSV importieren",
+            "title": "Deckdatei importieren",
+            "link": "Datei importieren",
             "format": "Format",
-            "file": "CSV-Datei",
+            "file": "Datei",
             "submit": "Import starten",
             "source": "Quellformat",
             "deck_name_placeholder": "Optional - leer lassen, um den Commander-Namen oder „Importiertes Deck <Zeitstempel>“ zu nutzen",
             "sources": {
                 "cantrip": "cantrip.me",
-                "archidekt": "Archidekt"
+                "archidekt": "Archidekt",
+                "list": "Deckliste (Text)"
             },
             "explanations": {
                 "cantrip": {
@@ -866,6 +884,9 @@
                 },
                 "archidekt": {
                     "line1": "Aktiviere bitte die Spalten Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID und setze „Include Header line as first line“. Es wird ein neues Deck im unten gewählten Format erstellt; Zeilen mit der Kategorie „Commander“ landen in der Kommandozone (in einem Format ohne Kommandozone im Hauptdeck), und Standard-Typkategorien (Creature, Artifact, …) werden in die fest eingebauten Gruppen statt in eigene benutzerdefinierte Gruppen einsortiert."
+                },
+                "list": {
+                    "line1": "Die Datei wird wie eine eingefügte Deckliste gelesen. Noch wird nichts gespeichert: Der nächste Schritt zeigt, was erkannt wurde, lässt dich nicht erkannte Zeilen korrigieren und legt das Deck an, wenn du bestätigst."
                 }
             },
             "results": {
@@ -893,6 +914,27 @@
                 },
                 "import_another": "Weitere Datei importieren",
                 "go_to_deck": "Deck öffnen"
+            },
+            "steps": {
+                "upload": "Datei hochladen",
+                "analyse": "Datei erkennen",
+                "import": "Deck anlegen",
+                "check": "Karten prüfen",
+                "detected": "Erkannt: {source}.",
+                "detected_with_format": "Erkannt: {source}, Format {format}.",
+                "not_detected": "Die Spalten der Datei passen zu keinem uns bekannten Export - bitte wähle unten ihre Quelle.",
+                "done": "Fertig - der Bericht wird geöffnet…",
+                "checked": "Geprüft - bitte sieh dir die Karten unten an."
+            },
+            "check": "Deckliste prüfen",
+            "source_missing": "Bitte wähle die Quelle der Datei.",
+            "paste_hint": "Stattdessen eine Deckliste kopiert?",
+            "paste_link": "Einfügen",
+            "report": {
+                "title": "Import-Bericht",
+                "link": "Bericht",
+                "source": "Quelle: {source}",
+                "deck": "Deck: {name}"
             }
         },
         "deck_list_import": {
@@ -955,7 +997,9 @@
                 "label": "Nach einer Karte suchen",
                 "placeholder": "Kartenname suchen…",
                 "no_results": "Keine Karten gefunden."
-            }
+            },
+            "upload_hint": "Die Liste liegt als Datei vor?",
+            "upload_link": "Hochladen"
         },
         "decks": {
             "title": "Deine Decks",
@@ -1878,7 +1922,11 @@
             "uploaded": "Hochgeladen",
             "requirements": "Datei-Upload Voraussetzungen",
             "allowed_type": "Erlaubter Dateityp: {type}",
-            "max_size": "Maximale Dateigröße: {size}"
+            "max_size": "Maximale Dateigröße: {size}",
+            "drop": "Datei hierher ziehen oder",
+            "wrong_type": "Bitte wähle eine Datei vom Typ {types}.",
+            "too_large": "Die Datei ist zu groß.",
+            "failed": "Die Datei konnte nicht hochgeladen werden. Bitte versuche es erneut."
         },
         "card_face_image": {
             "owned_title": "In deiner Sammlung:",
@@ -2001,6 +2049,14 @@
         },
         "popover": {
             "open": "Menü öffnen"
+        },
+        "progress_steps": {
+            "states": {
+                "pending": "wartet",
+                "active": "läuft",
+                "done": "erledigt",
+                "failed": "fehlgeschlagen"
+            }
         }
     }
 }

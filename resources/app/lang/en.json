@@ -808,7 +808,7 @@
             "title": "Import CSV",
             "link": "Import CSV",
             "target": "Import to",
-            "file": "CSV file",
+            "file": "File",
             "submit": "Start import",
             "source": "Source format",
             "sources": {
@@ -846,19 +846,37 @@
                     "unmappable": "Row could not be parsed"
                 },
                 "import_another": "Import another file"
+            },
+            "steps": {
+                "upload": "Upload file",
+                "analyse": "Recognise file",
+                "import": "Import cards",
+                "detected": "Recognised: {source} export.",
+                "not_detected": "The file's columns match no export we know - please pick its source below.",
+                "done": "Done - opening the report…"
+            },
+            "source_missing": "Please pick the source of the file.",
+            "report": {
+                "title": "Import report",
+                "link": "Report",
+                "source": "Source: {source}",
+                "into_container": "Imported into {name}.",
+                "open_container": "Open {name}",
+                "open_collection": "Open collection"
             }
         },
         "deck_import": {
-            "title": "Import deck CSV",
-            "link": "Import CSV",
+            "title": "Import deck file",
+            "link": "Import file",
             "format": "Format",
-            "file": "CSV file",
+            "file": "File",
             "submit": "Start import",
             "source": "Source format",
             "deck_name_placeholder": "Optional - leave empty to use the commander name or \"Imported deck <timestamp>\"",
             "sources": {
                 "cantrip": "cantrip.me",
-                "archidekt": "Archidekt"
+                "archidekt": "Archidekt",
+                "list": "Deck list (text)"
             },
             "explanations": {
                 "cantrip": {
@@ -866,6 +884,9 @@
                 },
                 "archidekt": {
                     "line1": "Please enable the columns Quantity, Name, Edition Code, Collector Number, Category, Scryfall ID. Check \"Include Header line as first line\". A new deck will be created with the format you pick below; rows tagged \"Commander\" land in the command zone (in a format without one, in the main deck), and standard type categories (Creature, Artifact, …) drop into the deck's built-in groups instead of becoming custom ones."
+                },
+                "list": {
+                    "line1": "The file is read like a pasted deck list. Nothing is saved yet: the next step shows what was recognised, lets you fix lines that were not, and creates the deck when you confirm."
                 }
             },
             "results": {
@@ -893,6 +914,27 @@
                 },
                 "import_another": "Import another file",
                 "go_to_deck": "Open deck"
+            },
+            "steps": {
+                "upload": "Upload file",
+                "analyse": "Recognise file",
+                "import": "Create deck",
+                "check": "Check cards",
+                "detected": "Recognised: {source}.",
+                "detected_with_format": "Recognised: {source}, format {format}.",
+                "not_detected": "The file's columns match no export we know - please pick its source below.",
+                "done": "Done - opening the report…",
+                "checked": "Checked - please review the cards below."
+            },
+            "check": "Check deck list",
+            "source_missing": "Please pick the source of the file.",
+            "paste_hint": "Copied a deck list instead?",
+            "paste_link": "Paste it",
+            "report": {
+                "title": "Import report",
+                "link": "Report",
+                "source": "Source: {source}",
+                "deck": "Deck: {name}"
             }
         },
         "deck_list_import": {
@@ -955,7 +997,9 @@
                 "label": "Search for a card",
                 "placeholder": "Search card name…",
                 "no_results": "No cards found."
-            }
+            },
+            "upload_hint": "Have the list as a file?",
+            "upload_link": "Upload it"
         },
         "decks": {
             "title": "Your Decks",
@@ -1878,7 +1922,11 @@
             "uploaded": "Uploaded",
             "requirements": "File upload requirements",
             "allowed_type": "Allowed file type: {type}",
-            "max_size": "Maximum file size: {size}"
+            "max_size": "Maximum file size: {size}",
+            "drop": "Drop a file here or",
+            "wrong_type": "Please choose a {types} file.",
+            "too_large": "The file is too large.",
+            "failed": "The file could not be uploaded. Please try again."
         },
         "card_face_image": {
             "owned_title": "In your collection:",
@@ -2001,6 +2049,14 @@
         },
         "popover": {
             "open": "Open menu"
+        },
+        "progress_steps": {
+            "states": {
+                "pending": "waiting",
+                "active": "running",
+                "done": "done",
+                "failed": "failed"
+            }
         }
     }
 }

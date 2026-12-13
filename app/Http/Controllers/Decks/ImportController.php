@@ -5,12 +5,20 @@ namespace App\Http\Controllers\Decks;
 use App\Enums\CardFormat;
 use App\Enums\DeckImportSource;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Http\Requests\Decks\ShowDeckImportRequest;
 use App\Http\Requests\Decks\StoreDeckImportRequest;
+use App\Http\Requests\Imports\UploadImportFileRequest;
 use App\Models\Deck;
 use App\Models\User;
 use App\Services\DeckCsvImportService;
+use App\Services\DeckList\DeckListParser;
+use App\Services\ImportFile;
+use App\Services\ImportReports;
 use App\Services\TempUploads;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -21,36 +29,37 @@ class ImportController extends Controller
     /**
      * Show the deck CSV import page.
      *
-     * The route is deck-agnostic ({@see /decks/import}). Both source
-     * paths mint a fresh deck from the form's format dropdown — there
-     * is no longer an "Import to" target, so no deck listing is sent.
+     * The route is deck-agnostic ({@see /decks/import}): every import
+     * mints a fresh deck in the format picked on the form.
      */
     public function show(ShowDeckImportRequest $request): Response
     {
-        return Inertia::render('Deck/Import/CsvImportPage', [
+        return Inertia::render('Deck/Import/FileImportPage', [
             'maxUploadBytes' => (int) config('cantrip.csv_upload.max_bytes'),
             'allowedTypes' => config('cantrip.csv_upload.allowed_types'),
             'sources' => array_column(DeckImportSource::cases(), 'value'),
             'formats' => array_column(CardFormat::cases(), 'value'),
             'nameMax' => Deck::NAME_MAX,
-            'results' => null,
         ]);
     }
 
     /**
-     * Process the uploaded CSV.
+     * Import an uploaded deck CSV into a new deck.
      *
      * Both source paths (cantrip + Archidekt) mint a brand-new deck
      * with the chosen format, then hand off to
      * {@see DeckCsvImportService::import} which walks the CSV. The
      * deck's final name is resolved after import so commander-based
      * auto-naming has access to the just-inserted commander rows.
+     * Answers with the report page's address rather than the report:
+     * the page submits with `fetch()`, shows the import as done, then
+     * visits the report, which a reload shows again ({@see ImportReports}).
      *
      * @throws ValidationException When the upload doesn't exist on the
      *                             tmp disk or the CSV is unparseable /
      *                             missing required headers.
      */
-    public function store(StoreDeckImportRequest $request): Response
+    public function store(StoreDeckImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $source = DeckImportSource::from($validated['source']);
@@ -80,19 +89,79 @@ class ImportController extends Controller
             return [$deck, $results];
         }));
 
-        return Inertia::render('Deck/Import/CsvImportPage', [
-            'maxUploadBytes' => (int) config('cantrip.csv_upload.max_bytes'),
-            'allowedTypes' => config('cantrip.csv_upload.allowed_types'),
-            'sources' => array_column(DeckImportSource::cases(), 'value'),
-            'formats' => array_column(CardFormat::cases(), 'value'),
-            'nameMax' => Deck::NAME_MAX,
-            'results' => $results + [
-                'deck' => [
-                    'id' => $targetDeck->id,
-                    'name' => $targetDeck->name,
-                ],
+        ImportReports::put($request->user(), ImportReports::DECK, $results + [
+            'source' => $source->value,
+            'deck' => [
+                'id' => $targetDeck->id,
+                'name' => $targetDeck->name,
             ],
         ]);
+
+        return response()->json(['redirect' => route('decks.import.report')]);
+    }
+
+    /** The report of the user's last deck file import, or the import page when there is none. */
+    public function report(Request $request): Response|RedirectResponse
+    {
+        $report = ImportReports::get($request->user(), ImportReports::DECK);
+        if ($report === null) {
+            return redirect()->route('decks.import');
+        }
+
+        return Inertia::render('Deck/Import/ImportReportPage', ['report' => $report]);
+    }
+
+    /**
+     * Upload a deck file to temporary storage and recognise what it is.
+     *
+     * A table whose headers fit a deck source is that source's CSV. A text
+     * whose lines mostly start with a quantity is a deck list, even where its
+     * card names hold commas; any other table is a CSV of unknown source,
+     * which the user names; any other text the list parser reads cards from
+     * is a deck list too, as on the paste page. A deck list goes through the
+     * list import's review and is held to its limits
+     * ({@see ParseDeckListRequest::limitError()}). The answer suggests a
+     * format where the file marks one — a commander, a signature spell.
+     */
+    public function upload(UploadImportFileRequest $request): JsonResponse
+    {
+        $content = $request->content();
+        if ($content === null) {
+            return self::refuseUpload(__('validation.custom.file.not_importable'));
+        }
+
+        $source = DeckImportSource::detect(ImportFile::headers($content));
+        if ($source !== null) {
+            $kind = 'csv';
+            $format = DeckCsvImportService::suggestFormat($content, $source);
+        } elseif (! ImportFile::isDeckList($content) && ImportFile::isTable($content)) {
+            $kind = 'csv';
+            $format = null;
+        } else {
+            $error = ParseDeckListRequest::limitError($content);
+            if ($error !== null) {
+                return self::refuseUpload($error);
+            }
+            $parsed = DeckListParser::parse($content);
+            if ($parsed['lines'] === []) {
+                return self::refuseUpload(__('validation.custom.file.not_importable'));
+            }
+            $kind = 'list';
+            $format = DeckListParser::suggestedFormat($parsed);
+        }
+
+        return response()->json([
+            'filename' => TempUploads::store($request, $content),
+            'kind' => $kind,
+            'source' => $source?->value,
+            'format' => $format?->value,
+        ]);
+    }
+
+    /** The upload's 422, shaped like a validation error on `file`. */
+    private static function refuseUpload(string $message): JsonResponse
+    {
+        return response()->json(['errors' => ['file' => [$message]]], 422);
     }
 
     /**

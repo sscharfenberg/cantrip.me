@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Collection;
 use App\Enums\ImportSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Collection\ShowImportRequest;
+use App\Http\Requests\Imports\UploadImportFileRequest;
 use App\Models\Container;
 use App\Services\CardStackService;
 use App\Services\ContainerService;
 use App\Services\CsvImportService;
+use App\Services\ImportFile;
+use App\Services\ImportReports;
 use App\Services\TempUploads;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -44,19 +48,21 @@ class ImportController extends Controller
             'maxUploadBytes' => (int) config('cantrip.csv_upload.max_bytes'),
             'allowedTypes' => config('cantrip.csv_upload.allowed_types'),
             'sources' => array_column(ImportSource::cases(), 'value'),
-            'results' => null,
         ]);
     }
 
     /**
-     * Process the uploaded CSV and import cards into the collection.
+     * Import an upload of this session into the collection.
      *
-     * Validates source, container ownership, and file existence on the tmp disk,
-     * then delegates to CsvImportService. Re-renders the import page with results.
+     * Validates source, container ownership, and the upload, then delegates
+     * to CsvImportService. Answers with the report page's address rather
+     * than the report: the page submits with `fetch()`, shows the import as
+     * done, then visits the report, which a reload shows again
+     * ({@see ImportReports}).
      *
      * @throws ValidationException When validation fails or the CSV has missing headers.
      */
-    public function store(Request $request): Response
+    public function store(Request $request): JsonResponse
     {
         $request->validate([
             'source' => ['required', Rule::enum(ImportSource::class)],
@@ -64,133 +70,57 @@ class ImportController extends Controller
             'filename' => ['required', 'string', 'regex:/^[a-f0-9\-]{36}\.csv$/'],
         ]);
 
-        if ($request->container) {
-            CardStackService::resolveOwnedContainer($request->user(), $request->container);
-        }
+        $container = $request->container
+            ? CardStackService::resolveOwnedContainer($request->user(), $request->container)
+            : null;
 
         $results = TempUploads::import($request, $request->filename, fn (string $claimed): array => CsvImportService::import(
             $request->user(),
             $claimed,
             ImportSource::from($request->source),
-            $request->container ?: null,
+            $container?->id,
         ));
 
-        $containers = Container::query()
-            ->where('user_id', $request->user()->id)
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        return Inertia::render('Collection/Import/CsvImportPage', [
-            'container' => null,
-            'containers' => $containers,
-            'maxUploadBytes' => (int) config('cantrip.csv_upload.max_bytes'),
-            'allowedTypes' => config('cantrip.csv_upload.allowed_types'),
-            'sources' => array_column(ImportSource::cases(), 'value'),
-            'results' => $results,
+        ImportReports::put($request->user(), ImportReports::COLLECTION, $results + [
+            'source' => $request->source,
+            'container' => $container ? ['id' => $container->id, 'name' => $container->name] : null,
         ]);
+
+        return response()->json(['redirect' => route('collection.import.report')]);
+    }
+
+    /** The report of the user's last collection import, or the import page when there is none. */
+    public function report(Request $request): Response|RedirectResponse
+    {
+        $report = ImportReports::get($request->user(), ImportReports::COLLECTION);
+        if ($report === null) {
+            return redirect()->route('collection.import');
+        }
+
+        return Inertia::render('Collection/Import/ImportReportPage', ['report' => $report]);
     }
 
     /**
-     * Upload a CSV file to temporary storage.
+     * Upload an import file to temporary storage and recognise its source.
      *
-     * Validates file size against config('cantrip.csv_upload.max_bytes'), checks for
-     * binary content (null bytes), and verifies the file is parseable as CSV with
-     * a consistent column count. Stores the file on the `tmp` disk for this session
-     * ({@see TempUploads}) and returns the generated filename so the client can
-     * reference it on form submit.
+     * The file must be text and read as a table ({@see ImportFile}); it is
+     * stored on the `tmp` disk for this session ({@see TempUploads}). The
+     * answer names the stored file, which the client sends back with the
+     * import, and the source its headers fit — null when none does, and the
+     * user picks it.
      */
-    public function upload(Request $request): JsonResponse
+    public function upload(UploadImportFileRequest $request): JsonResponse
     {
-        $maxBytes = config('cantrip.csv_upload.max_bytes');
-        $maxKb = (int) ceil($maxBytes / 1024);
-
-        $maxMb = round($maxBytes / (1024 * 1024), 1);
-
-        $request->validate([
-            'file' => ['required', 'file', "max:{$maxKb}"],
-        ], [
-            'file.max' => __('validation.custom.file.max', ['max' => $maxMb]),
-        ]);
-
-        $file = $request->file('file');
-        $content = file_get_contents($file->getRealPath());
-
-        // Reject binary files — legitimate CSVs never contain null bytes.
-        if (str_contains($content, "\0")) {
+        $content = $request->content();
+        if ($content === null || ! ImportFile::isTable($content)) {
             return response()->json([
                 'errors' => ['file' => [__('validation.custom.file.csv_not_parseable')]],
             ], 422);
         }
 
-        // Convert Windows-1252 to UTF-8 if needed.
-        if (! mb_check_encoding($content, 'UTF-8')) {
-            $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
-        }
-
-        // Strip UTF-8 BOM if present.
-        if (str_starts_with($content, "\xEF\xBB\xBF")) {
-            $content = substr($content, 3);
-        }
-
-        // Verify the file is parseable as CSV with consistent columns.
-        $error = $this->validateCsvContent($content);
-        if ($error) {
-            return response()->json([
-                'errors' => ['file' => [$error]],
-            ], 422);
-        }
-
-        // Store the (possibly re-encoded) content on the tmp disk.
-        return response()->json(['filename' => TempUploads::store($request, $content)]);
-    }
-
-    /**
-     * Validate that raw CSV content is parseable and has a consistent column count.
-     *
-     * Opens the content as an in-memory stream and reads up to 5 rows with fgetcsv().
-     * Returns an error message string on failure, or null when the content is valid.
-     */
-    private function validateCsvContent(string $content): ?string
-    {
-        $stream = fopen('php://memory', 'r+');
-        fwrite($stream, $content);
-        rewind($stream);
-
-        $delimiter = CsvImportService::detectDelimiter($content);
-
-        $headerColumnCount = null;
-        $rowsChecked = 0;
-        $maxRows = 5;
-
-        while (($row = fgetcsv($stream, separator: $delimiter)) !== false && $rowsChecked < $maxRows) {
-            // fgetcsv returns [null] for empty lines — skip them.
-            if ($row === [null]) {
-                continue;
-            }
-
-            if ($headerColumnCount === null) {
-                $headerColumnCount = count($row);
-                if ($headerColumnCount < 2) {
-                    fclose($stream);
-
-                    return __('validation.custom.file.csv_not_parseable');
-                }
-            } else {
-                if (count($row) !== $headerColumnCount) {
-                    fclose($stream);
-
-                    return __('validation.custom.file.csv_not_parseable');
-                }
-            }
-            $rowsChecked++;
-        }
-
-        fclose($stream);
-
-        if ($rowsChecked === 0) {
-            return __('validation.custom.file.csv_not_parseable');
-        }
-
-        return null;
+        return response()->json([
+            'filename' => TempUploads::store($request, $content),
+            'source' => ImportSource::detect(ImportFile::headers($content))?->value,
+        ]);
     }
 }

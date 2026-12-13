@@ -36,15 +36,16 @@ class DeckListImportController extends Controller
         ]);
     }
 
-    /** Parse and resolve a paste for the review page. Writes nothing. */
+    /**
+     * Parse and resolve a list for the review page: a paste, or a deck list
+     * file uploaded on the deck import page. Writes nothing.
+     */
     public function parse(ParseDeckListRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-
         return response()->json(DeckListResolver::resolve(
             $request->user(),
-            CardFormat::from($validated['format']),
-            DeckListParser::parse($validated['text']),
+            CardFormat::from($request->validated('format')),
+            DeckListParser::parse($request->listText()),
         ));
     }
 

@@ -22,6 +22,7 @@ use App\Services\DeckCollectionStatusService;
 use App\Services\DeckValidator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -181,6 +182,15 @@ class DeckListImportTest extends TestCase
         ]);
     }
 
+    /** Put a deck list on the tmp disk the way the deck import's upload does. */
+    private function stashUpload(string $content): string
+    {
+        $filename = Str::uuid().'.csv';
+        Storage::disk('tmp')->put($filename, $content);
+
+        return $filename;
+    }
+
     /** The replacement search, as the review page calls it. */
     private function search(User $user, string $query): array
     {
@@ -241,6 +251,62 @@ class DeckListImportTest extends TestCase
         $text = implode("\n\n", array_fill(0, 500, '1 Sol Ring'));
 
         $this->parse($this->user(), $text)->assertOk();
+    }
+
+    #[Test]
+    public function an_uploaded_deck_list_is_parsed_like_a_paste_and_stays_for_the_next_check(): void
+    {
+        Storage::fake('tmp');
+        $user = $this->user();
+        $bolt = $this->oracle('Lightning Bolt');
+        $this->printing($bolt, $this->set('lea', '1993-08-05'), '161');
+        $filename = $this->stashUpload('4 Lightning Bolt (LEA) 161');
+
+        foreach ([CardFormat::Legacy, CardFormat::Vintage] as $format) {
+            $line = $this->actingAs($user)
+                ->withSession(['csv_uploads' => [$filename]])
+                ->postJson('/api/decks/import-list/parse', ['format' => $format->value, 'filename' => $filename])
+                ->assertOk()
+                ->json('lines.0');
+            $this->assertSame(['resolved', 4], [$line['status'], $line['quantity']]);
+        }
+        Storage::disk('tmp')->assertExists($filename);
+    }
+
+    #[Test]
+    public function only_this_sessions_upload_is_parsed_and_never_beside_a_paste(): void
+    {
+        Storage::fake('tmp');
+        $user = $this->user();
+        $foreign = Str::uuid().'.csv';
+        Storage::disk('tmp')->put($foreign, '1 Sol Ring');
+
+        $this->actingAs($user)
+            ->postJson('/api/decks/import-list/parse', ['format' => 'legacy', 'filename' => $foreign])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['filename' => __('validation.custom.file.not_found')]);
+        $this->actingAs($user)
+            ->withSession(['csv_uploads' => [$foreign]])
+            ->postJson('/api/decks/import-list/parse', ['format' => 'legacy', 'filename' => $foreign, 'text' => '1 Sol Ring'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('filename');
+        $this->actingAs($user)
+            ->postJson('/api/decks/import-list/parse', ['format' => 'legacy', 'filename' => '../../.env'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('filename');
+    }
+
+    #[Test]
+    public function an_uploaded_list_is_held_to_the_paste_limits(): void
+    {
+        Storage::fake('tmp');
+        $filename = $this->stashUpload(implode("\n", array_fill(0, 501, '1 Sol Ring')));
+
+        $this->actingAs($this->user())
+            ->withSession(['csv_uploads' => [$filename]])
+            ->postJson('/api/decks/import-list/parse', ['format' => 'legacy', 'filename' => $filename])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['filename' => __('validation.custom.deck_list.too_many_lines', ['max' => 500])]);
     }
 
     // ── finding the card ─────────────────────────────────────────────────

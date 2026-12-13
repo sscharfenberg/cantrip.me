@@ -5,5 +5,12 @@
 $progress: (
     "bar-height": math.round(s.$base * 1),
     "bar-padding": math.round(s.$base * 0.125),
-    "radius": map.get(s.$radius, "base")
+    "radius": map.get(s.$radius, "base"),
+    "steps": (
+        "marker": math.round(s.$base * 1.75),
+        "gap": 0.75lh,
+        "column-gap": 1ch,
+        "bar-height": math.round(s.$base * 0.625),
+        "line": map.get(s.$border, "base")
+    )
 );

@@ -2,12 +2,13 @@
 /******************************************************************************
  * Import a deck by pasting its list — the paste form, then the review step.
  *
- * The paste is parsed and resolved by `POST /api/decks/import-list/parse`,
- * which writes nothing; the review step ({@see DeckListReview}) creates the
- * deck on confirm. Going back keeps the text, so a typo can be fixed in the
- * paste and parsed again.
+ * The paste is parsed and resolved by `POST /api/decks/import-list/parse`
+ * ({@see useDeckListParse}), which writes nothing; the review step
+ * ({@see DeckListReview}) creates the deck on confirm. Going back keeps the
+ * text, so a typo can be fixed in the paste and parsed again. A list kept
+ * as a file goes through the deck import page, which links here and back.
  *****************************************************************************/
-import { Head, usePage } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import FormGroup from "Components/Form/FormGroup.vue";
@@ -18,6 +19,7 @@ import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import type { BreadcrumbItem } from "Composables/useBreadcrumbs.ts";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
+import { useDeckListParse } from "Composables/useDeckListParse.ts";
 import type { DeckListParseResult } from "Types/deckListImport.ts";
 import DeckListReview from "./DeckListReview.vue";
 const props = defineProps<{
@@ -31,7 +33,6 @@ const props = defineProps<{
     maxLines: number;
 }>();
 const { t } = useI18n();
-const page = usePage();
 const { setBreadcrumbs } = useBreadcrumbs();
 const crumbs: BreadcrumbItem[] = [
     { labelKey: "pages.decks.link", href: "/decks", icon: "deck" },
@@ -49,12 +50,9 @@ const text = ref("");
 /** Non-blank lines of the paste, for the counter. */
 const lineCount = computed(() => text.value.split(/\r\n|\r|\n/).filter(line => line.trim() !== "").length);
 const tooLong = computed(() => text.value.length > props.maxChars || lineCount.value > props.maxLines);
-/** A parse request is in flight. */
-const parsing = ref(false);
+const { parsing, errors, parse: parseList } = useDeckListParse();
 const canParse = computed(() => format.value !== "" && text.value.trim() !== "" && !tooLong.value && !parsing.value);
 
-/** Validation errors from the parse request, flattened to field → message. */
-const errors = ref<Record<string, string>>({});
 /** The resolved paste; the review step shows while it is set. */
 const result = ref<DeckListParseResult | null>(null);
 /** The format the shown result was resolved against. */
@@ -63,40 +61,13 @@ const reviewedFormat = ref("");
 /** Parse and resolve the paste, then switch to the review step. */
 const parse = async (): Promise<void> => {
     if (!canParse.value) return;
-    parsing.value = true;
-    errors.value = {};
-    try {
-        const response = await fetch("/api/decks/import-list/parse", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": page.props.csrfToken as string,
-                Accept: "application/json"
-            },
-            body: JSON.stringify({ format: format.value, text: text.value })
-        });
-        if (response.status === 422) {
-            const data = (await response.json()) as { errors?: Record<string, string[]> };
-            errors.value = Object.fromEntries(
-                Object.entries(data.errors ?? {}).map(([field, messages]) => [field, messages[0]])
-            );
-            return;
-        }
-        if (!response.ok) {
-            errors.value = { text: t("pages.deck_list_import.paste.failed") };
-            return;
-        }
-        const data = (await response.json()) as DeckListParseResult;
-        if (deckName.value.trim() === "" && data.command_zone.commander) {
-            deckName.value = data.command_zone.commander.name;
-        }
-        reviewedFormat.value = format.value;
-        result.value = data;
-    } catch {
-        errors.value = { text: t("pages.deck_list_import.paste.failed") };
-    } finally {
-        parsing.value = false;
+    const data = await parseList({ format: format.value, text: text.value });
+    if (!data) return;
+    if (deckName.value.trim() === "" && data.command_zone.commander) {
+        deckName.value = data.command_zone.commander.name;
     }
+    reviewedFormat.value = format.value;
+    result.value = data;
 };
 </script>
 
@@ -121,11 +92,16 @@ const parse = async (): Promise<void> => {
             <form-legend
                 :items="[
                     { slot: 'line1', icon: 'info' },
-                    { slot: 'line2', icon: 'info' }
+                    { slot: 'line2', icon: 'info' },
+                    { slot: 'line3', icon: 'upload' }
                 ]"
             >
                 <template #line1>{{ $t("pages.deck_list_import.paste.explanation") }}</template>
                 <template #line2>{{ $t("pages.deck_list_import.paste.explanation_review") }}</template>
+                <template #line3>
+                    {{ $t("pages.deck_list_import.upload_hint") }}
+                    <Link class="text-link" href="/decks/import">{{ $t("pages.deck_list_import.upload_link") }}</Link>
+                </template>
             </form-legend>
         </form-group>
         <form-group

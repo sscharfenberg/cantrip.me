@@ -1,24 +1,12 @@
 @use "sass:map";
 @use "Abstracts/sizes" as s;
 @use "Abstracts/colors" as c;
+@use "Abstracts/timings" as ti;
 
 .file-upload {
     display: flex;
     flex-grow: 1;
     flex-wrap: wrap;
-
-    &__trigger {
-        display: inline-flex;
-
-        width: fit-content;
-        flex: 0 0 100%;
-
-        &--disabled {
-            opacity: 0.5;
-
-            pointer-events: none;
-        }
-    }
 
     &__requirements {
         display: flex;
@@ -58,29 +46,108 @@
         }
     }
 
-    &__info {
-        display: flex;
-
-        flex: 0 0 100%;
-    }
-
-    .btn-clear {
-        margin: map.get(s.$components, "file-upload", "requirements", "margin");
-    }
-
-    &__progress {
+    &__chip {
         display: flex;
         align-items: center;
 
         flex: 0 0 100%;
-        margin: map.get(s.$components, "file-upload", "requirements", "margin");
-        gap: 0.5rem;
+        padding: map.get(s.$components, "file-upload", "chip", "padding");
+        border: map.get(s.$components, "file-upload", "chip", "border") solid
+            map.get(c.$components, "file-upload", "chip", "border");
+        gap: map.get(s.$components, "file-upload", "chip", "gap");
 
-        .progressbar {
-            position: relative;
-            inset: auto;
+        background-color: map.get(c.$components, "file-upload", "chip", "background");
+        color: map.get(c.$components, "file-upload", "chip", "surface");
+        border-radius: map.get(s.$components, "file-upload", "chip", "radius");
 
-            flex: 1;
+        .btn-clear {
+            margin-inline-start: auto;
+        }
+    }
+
+    &__name {
+        overflow: hidden;
+        min-width: 0;
+
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    &__size {
+        color: map.get(c.$components, "file-upload", "chip", "muted");
+
+        white-space: nowrap;
+    }
+}
+
+.file-drop {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+
+    flex: 0 0 100%;
+    padding: map.get(s.$components, "file-upload", "drop", "padding");
+    border: map.get(s.$components, "file-upload", "drop", "border") dashed
+        map.get(c.$components, "file-upload", "drop", "border");
+    gap: map.get(s.$components, "file-upload", "drop", "gap");
+
+    background-color: map.get(c.$components, "file-upload", "drop", "background");
+    color: map.get(c.$components, "file-upload", "drop", "surface");
+    border-radius: map.get(s.$components, "file-upload", "drop", "radius");
+
+    text-align: center;
+
+    cursor: pointer;
+
+    transition:
+        background-color map.get(ti.$timings, "quick") ease,
+        border-color map.get(ti.$timings, "quick") ease;
+
+    &__icon {
+        color: map.get(c.$components, "file-upload", "drop", "icon");
+
+        transition: transform map.get(ti.$timings, "quick") ease;
+    }
+
+    &__title {
+        font-weight: 600;
+    }
+
+    &:hover,
+    &:focus-within,
+    &--over {
+        border-color: map.get(c.$components, "file-upload", "drop", "over-border");
+    }
+
+    &:focus-within {
+        outline: map.get(s.$components, "file-upload", "drop", "border") solid
+            map.get(c.$components, "file-upload", "drop", "over-border");
+        outline-offset: 2px;
+    }
+
+    &--over {
+        background-color: map.get(c.$components, "file-upload", "drop", "over-background");
+
+        .file-drop__icon {
+            transform: translateY(-0.25lh) scale(1.1);
+        }
+    }
+
+    &--disabled {
+        opacity: 0.5;
+
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &,
+        &__icon {
+            transition: none;
+        }
+
+        &--over .file-drop__icon {
+            transform: none;
         }
     }
 }

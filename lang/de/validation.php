@@ -240,6 +240,7 @@ return [
             'enum' => 'Bitte wähle ein gültiges Format aus.',
         ],
         'deck_list' => [
+            'too_long' => 'Die Deckliste darf höchstens :max Zeichen haben.',
             'too_many_lines' => 'Die Deckliste darf nicht mehr als :max Zeilen haben.',
             'printing_mismatch' => 'Diese Druckversion gehört nicht zur gewählten Karte.',
         ],
@@ -255,6 +256,7 @@ return [
             'missing_headers' => 'Der CSV-Datei fehlen erforderliche Spalten: :headers',
             'wrong_source_format' => 'Die hochgeladene Datei passt nicht zum gewählten Quellformat. Bitte prüfe, ob die Datei dem ausgewählten Quellformat entspricht.',
             'not_found' => 'Die hochgeladene Datei wurde nicht gefunden. Bitte erneut hochladen.',
+            'not_importable' => 'Die Datei ist weder eine CSV-Datei noch eine Deckliste.',
         ],
     ],
 

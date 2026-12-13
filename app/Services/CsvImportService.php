@@ -12,9 +12,6 @@ use App\Models\Container;
 use App\Models\DefaultCard;
 use App\Models\Set;
 use App\Models\User;
-use App\Services\CsvMappers\ArchidektMapper;
-use App\Services\CsvMappers\CantripMapper;
-use App\Services\CsvMappers\MoxfieldMapper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -44,42 +41,19 @@ class CsvImportService
      */
     public static function import(User $user, string $filename, ImportSource $source, ?string $containerId): array
     {
-        $mapper = match ($source) {
-            ImportSource::Cantrip => new CantripMapper,
-            ImportSource::Moxfield => new MoxfieldMapper,
-            ImportSource::Archidekt => new ArchidektMapper,
-        };
+        $mapper = $source->mapper();
 
-        $path = Storage::disk('tmp')->path($filename);
-        $handle = fopen($path, 'r');
+        $handle = fopen(Storage::disk('tmp')->path($filename), 'r');
 
-        // Skip UTF-8 BOM if present (written by Excel or cantrip.me export for Excel compatibility).
-        $bom = fread($handle, 3);
-        if ($bom !== "\xEF\xBB\xBF") {
-            rewind($handle);
-        }
-
-        // Detect delimiter from the first line (comma or semicolon).
-        $delimiter = self::detectDelimiter($handle);
-
-        $headerRow = fgetcsv($handle, separator: $delimiter);
-        if (! $headerRow) {
+        $header = ImportFile::readHeader($handle);
+        if ($header === null) {
             fclose($handle);
             throw ValidationException::withMessages([
                 'filename' => [__('validation.custom.file.csv_not_parseable')],
             ]);
         }
-
-        // Excel Mac data import prepends a row like "Column1;Column2;…" as a single field — skip it.
-        if (self::isExcelGeneratedRow($headerRow)) {
-            $headerRow = fgetcsv($handle, separator: $delimiter);
-            if (! $headerRow) {
-                fclose($handle);
-                throw ValidationException::withMessages([
-                    'filename' => [__('validation.custom.file.csv_not_parseable')],
-                ]);
-            }
-        }
+        $headerRow = $header['headers'];
+        $delimiter = $header['delimiter'];
 
         $headerMap = self::buildHeaderMap($headerRow);
         self::validateRequiredHeaders($mapper, $headerMap, $handle);
@@ -538,47 +512,5 @@ class CsvImportService
         }
 
         return null;
-    }
-
-    /**
-     * Detect the CSV delimiter by reading the first line and counting occurrences.
-     *
-     * Rewinds the file handle after detection. Supports comma and semicolon.
-     *
-     * Accepts either a file handle (seeks back after peeking) or a raw string.
-     *
-     * @param  resource|string  $input
-     */
-    public static function detectDelimiter($input): string
-    {
-        if (is_string($input)) {
-            $firstLine = strtok($input, "\n") ?: '';
-        } else {
-            $pos = ftell($input);
-            $firstLine = fgets($input) ?: '';
-            fseek($input, $pos);
-        }
-
-        $commas = substr_count($firstLine, ',');
-        $semicolons = substr_count($firstLine, ';');
-
-        return $semicolons > $commas ? ';' : ',';
-    }
-
-    /**
-     * Detect an Excel-generated header row (e.g. "Column1;Column2;Column3;…").
-     *
-     * Excel Mac data import prepends this as a single semicolon-delimited field
-     * before the actual CSV data.
-     *
-     * @param  array<string>  $row
-     */
-    private static function isExcelGeneratedRow(array $row): bool
-    {
-        if (count($row) !== 1) {
-            return false;
-        }
-
-        return (bool) preg_match('/^Column\d+(;Column\d+)*$/', trim($row[0]));
     }
 }

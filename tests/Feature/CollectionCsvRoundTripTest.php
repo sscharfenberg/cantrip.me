@@ -162,6 +162,79 @@ class CollectionCsvRoundTripTest extends TestCase
     }
 
     #[Test]
+    public function the_import_answers_with_the_report_page_which_shows_the_report_until_the_next_import(): void
+    {
+        Storage::fake('tmp');
+        $user = User::factory()->create();
+        $binder = $this->container($user, 'Binder');
+        $printing = $this->printing();
+        $upload = function (string $rows): string {
+            $filename = Str::uuid().'.csv';
+            Storage::disk('tmp')->put($filename, self::CANTRIP_HEADER."\n".$rows);
+            $this->withSession(['csv_uploads' => [...session('csv_uploads', []), $filename]]);
+
+            return $filename;
+        };
+
+        $this->actingAs($user)
+            ->postJson('/collection/import', ['source' => 'cantrip', 'container' => $binder->id, 'filename' => $upload("{$printing->id},2,Forest,tst,,en,nonfoil,1,,false\n")])
+            ->assertOk()
+            ->assertExactJson(['redirect' => route('collection.import.report')]);
+
+        foreach ([1, 2] as $visit) {
+            $this->actingAs($user)
+                ->get('/collection/import/report')
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->component('Collection/Import/ImportReportPage')
+                    ->where('report.imported', 1)
+                    ->where('report.source', 'cantrip')
+                    ->where('report.container', ['id' => $binder->id, 'name' => 'Binder']));
+        }
+
+        $this->actingAs($user)
+            ->postJson('/collection/import', ['source' => 'cantrip', 'filename' => $upload("{$printing->id},1,Forest,tst,,en,nonfoil,1,,false\n")])
+            ->assertOk();
+        $this->actingAs($user)
+            ->get('/collection/import/report')
+            ->assertInertia(fn ($page) => $page->where('report.container', null)->where('report.imported', 1));
+    }
+
+    #[Test]
+    public function without_a_report_of_its_own_the_report_page_leads_to_the_import(): void
+    {
+        Storage::fake('tmp');
+        $user = User::factory()->create();
+        $printing = $this->printing();
+        $filename = Str::uuid().'.csv';
+        Storage::disk('tmp')->put($filename, self::CANTRIP_HEADER."\n{$printing->id},2,Forest,tst,,en,nonfoil,1,,false\n");
+
+        $this->actingAs($user)->get('/collection/import/report')->assertRedirect('/collection/import');
+
+        $this->actingAs($user)
+            ->withSession(['csv_uploads' => [$filename]])
+            ->postJson('/collection/import', ['source' => 'cantrip', 'filename' => $filename])
+            ->assertOk();
+        $this->actingAs(User::factory()->create())->get('/collection/import/report')->assertRedirect('/collection/import');
+    }
+
+    #[Test]
+    public function an_import_into_another_users_container_is_refused(): void
+    {
+        Storage::fake('tmp');
+        $user = User::factory()->create();
+        $foreign = $this->container(User::factory()->create(), 'Theirs');
+        $printing = $this->printing();
+        $filename = Str::uuid().'.csv';
+        Storage::disk('tmp')->put($filename, self::CANTRIP_HEADER."\n{$printing->id},2,Forest,tst,,en,nonfoil,1,,false\n");
+
+        $this->actingAs($user)
+            ->withSession(['csv_uploads' => [$filename]])
+            ->postJson('/collection/import', ['source' => 'cantrip', 'container' => $foreign->id, 'filename' => $filename])
+            ->assertForbidden();
+        $this->assertSame(0, CardStack::query()->count());
+    }
+
+    #[Test]
     public function an_upload_refused_as_the_wrong_source_can_be_submitted_again(): void
     {
         Storage::fake('tmp');

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Enums\CardFormat;
 use App\Services\DeckList\DeckListParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -366,5 +367,17 @@ class DeckListParserTest extends TestCase
         return array_map(fn (array $line): array => [
             $line['zone'], $line['quantity'], $line['name'], $line['set'], $line['number'], $line['category'],
         ], $lines);
+    }
+
+    #[Test]
+    public function a_list_suggests_the_format_its_command_zone_belongs_to(): void
+    {
+        $suggest = fn (string $text): ?CardFormat => DeckListParser::suggestedFormat(DeckListParser::parse($text));
+
+        $this->assertSame(CardFormat::Commander, $suggest("Commander\n1 Atraxa, Praetors' Voice\n\nDeck\n1 Sol Ring"));
+        $this->assertSame(CardFormat::Commander, $suggest("// COMMANDER\n1 Gisela, the Broken Blade (SLD) 1335 *F*\n\n1 Sol Ring"));
+        $this->assertSame(CardFormat::Oathbreaker, $suggest("Oathbreaker\n1 Wrenn and Six\n\nSignature Spell\n1 Crop Rotation\n\nDeck\n58 Forest"));
+        $this->assertSame(CardFormat::Oathbreaker, $suggest("1 Crop Rotation\n\nSignature Spell:\n1 Crop Rotation\n\nDeck\n58 Forest"));
+        $this->assertNull($suggest("4 Lightning Bolt\n\nSideboard\n2 Duress"));
     }
 }

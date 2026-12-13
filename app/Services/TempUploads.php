@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * CSV uploads waiting on the `tmp` disk for their import.
+ * Import uploads waiting on the `tmp` disk for their import.
  *
  * An upload belongs to the session that sent it: its name is kept in that
  * session, and only that session can import it. An import claims the file
@@ -56,8 +56,9 @@ class TempUploads
      */
     public static function import(Request $request, string $filename, Closure $import): mixed
     {
-        $claimed = self::claim($request, $filename);
-        if ($claimed === null) {
+        $upload = self::ownUpload($request, $filename);
+        $claimed = $upload === null ? null : self::claim($request, $upload);
+        if ($upload === null || $claimed === null) {
             throw ValidationException::withMessages([
                 'filename' => [__('validation.custom.file.not_found')],
             ]);
@@ -66,11 +67,30 @@ class TempUploads
         try {
             return $import($claimed);
         } catch (ValidationException $refused) {
-            if (Storage::disk('tmp')->move($claimed, $filename)) {
-                $request->session()->push(self::SESSION_KEY, $filename);
+            if (Storage::disk('tmp')->move($claimed, $upload)) {
+                $request->session()->push(self::SESSION_KEY, $upload);
             }
             throw $refused;
         }
+    }
+
+    /**
+     * The content of an upload of this session, without taking it: the
+     * deck list review reads its upload once per check, and the file stays
+     * for the next one ({@see CleanupTempUploads} removes it later).
+     *
+     * @return string|null null when this session has no such upload (any more)
+     */
+    public static function read(Request $request, string $filename): ?string
+    {
+        $upload = self::ownUpload($request, $filename);
+        if ($upload === null) {
+            return null;
+        }
+
+        $disk = Storage::disk('tmp');
+
+        return $disk->exists($upload) ? $disk->get($upload) : null;
     }
 
     /**
@@ -81,19 +101,33 @@ class TempUploads
      */
     public static function claim(Request $request, string $filename): ?string
     {
-        $uploads = $request->session()->get(self::SESSION_KEY, []);
-        if (! in_array($filename, $uploads, true)) {
+        $upload = self::ownUpload($request, $filename);
+        if ($upload === null) {
             return null;
         }
 
-        $request->session()->put(self::SESSION_KEY, array_values(array_diff($uploads, [$filename])));
+        $uploads = $request->session()->get(self::SESSION_KEY, []);
+        $request->session()->put(self::SESSION_KEY, array_values(array_diff($uploads, [$upload])));
 
-        $claimed = $filename.'.'.Str::random(12).'.importing';
+        $claimed = $upload.'.'.Str::random(12).'.importing';
         $disk = Storage::disk('tmp');
-        if (! $disk->exists($filename) || ! $disk->move($filename, $claimed)) {
+        if (! $disk->exists($upload) || ! $disk->move($upload, $claimed)) {
             return null;
         }
 
         return $claimed;
+    }
+
+    /**
+     * The name this server gave an upload of this session — read from the
+     * session, never taken from the request, so a name the client sends can
+     * only ever pick one of the session's own files.
+     */
+    private static function ownUpload(Request $request, string $filename): ?string
+    {
+        $uploads = $request->session()->get(self::SESSION_KEY, []);
+        $index = is_array($uploads) ? array_search($filename, $uploads, true) : false;
+
+        return $index === false || ! is_string($uploads[$index]) ? null : $uploads[$index];
     }
 }

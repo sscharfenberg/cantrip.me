@@ -92,6 +92,55 @@ class DeckCsvImportTest extends TestCase
     }
 
     #[Test]
+    public function the_import_answers_with_the_report_page_which_names_the_new_deck_until_the_next_import(): void
+    {
+        $owner = $this->makeUser();
+        $boltPrint = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID\n"
+            ."4,Lightning Bolt,lea,161,Instant,{$boltPrint->id}\n"
+            ."1,Nowhere Card,xxx,1,Instant,\n";
+        $payload = ['source' => 'archidekt', 'format' => CardFormat::Modern->value, 'deck_name' => 'Burn'];
+
+        $this->actingAs($owner)
+            ->postJson('/decks/import', [...$payload, 'filename' => $this->stashCsv($csv)])
+            ->assertOk()
+            ->assertExactJson(['redirect' => route('decks.import.report')]);
+
+        $deck = Deck::query()->where('user_id', $owner->id)->sole();
+        foreach ([1, 2] as $visit) {
+            $this->actingAs($owner)
+                ->get('/decks/import/report')
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->component('Deck/Import/ImportReportPage')
+                    ->where('report.imported', 4)
+                    ->where('report.skipped', 1)
+                    ->where('report.skipped_rows.0.name', 'Nowhere Card')
+                    ->where('report.source', 'archidekt')
+                    ->where('report.deck', ['id' => $deck->id, 'name' => 'Burn']));
+        }
+
+        $this->actingAs($owner)->postJson('/decks/import', [...$payload, 'deck_name' => 'Burn 2', 'filename' => $this->stashCsv($csv)])->assertOk();
+        $this->actingAs($owner)
+            ->get('/decks/import/report')
+            ->assertInertia(fn ($page) => $page->where('report.deck.name', 'Burn 2'));
+    }
+
+    #[Test]
+    public function without_a_report_of_its_own_the_report_page_leads_to_the_import(): void
+    {
+        $owner = $this->makeUser();
+        $boltPrint = $this->makeDefaultCard($this->makeOracleCard('Lightning Bolt'), 'lea', '161');
+        $csv = "Quantity,Name,Edition Code,Collector Number,Category,Scryfall ID\n4,Lightning Bolt,lea,161,Instant,{$boltPrint->id}\n";
+
+        $this->actingAs($owner)->get('/decks/import/report')->assertRedirect('/decks/import');
+
+        $this->actingAs($owner)
+            ->postJson('/decks/import', ['source' => 'archidekt', 'format' => 'modern', 'filename' => $this->stashCsv($csv)])
+            ->assertOk();
+        $this->actingAs($this->makeUser())->get('/decks/import/report')->assertRedirect('/decks/import');
+    }
+
+    #[Test]
     public function an_upload_is_imported_once_and_only_by_the_session_that_sent_it(): void
     {
         $owner = $this->makeUser();

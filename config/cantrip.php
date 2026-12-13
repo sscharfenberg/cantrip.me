@@ -34,12 +34,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | CSV import settings
+    | Import file settings (collection and deck imports)
     |--------------------------------------------------------------------------
     */
     'csv_upload' => [
         'max_bytes' => 2 * 1024 * 1024, // 2 MB
-        'allowed_types' => ['.csv'],
+        'allowed_types' => ['.csv', '.txt'],
     ],
 
     /*

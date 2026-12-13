@@ -2,6 +2,7 @@
 
 namespace App\Services\DeckList;
 
+use App\Enums\CardFormat;
 use App\Enums\Finish;
 use App\Models\DeckCategory;
 
@@ -61,6 +62,9 @@ final class DeckListParser
 
     /** Largest quantity accepted on one line; anything above is a typo, not a deck. */
     private const MAX_QUANTITY = 999;
+
+    /** Command-zone headers only an Oathbreaker deck has, see {@see suggestedFormat()}. */
+    private const OATHBREAKER_HEADERS = ['oathbreaker', 'signature spell'];
 
     /**
      * Known header words, lower-cased, mapped to what they mean. English and
@@ -134,6 +138,31 @@ final class DeckListParser
         'länder' => self::KIND_TYPE,
         'sonstige' => self::KIND_TYPE,
     ];
+
+    /**
+     * The format a parsed list suggests by its command zone: Oathbreaker when
+     * a card sits under an `Oathbreaker` or `Signature Spell` header,
+     * Commander for any other command zone (a `Commander` section, MTGA's
+     * `Commander` block), none without one.
+     *
+     * @param  array{sections: list<array{label: string|null}>, lines: list<array{section: int, zone: string}>}  $parsed  what {@see parse()} returned
+     */
+    public static function suggestedFormat(array $parsed): ?CardFormat
+    {
+        $format = null;
+        foreach ($parsed['lines'] as $line) {
+            if ($line['zone'] !== self::ZONE_COMMAND) {
+                continue;
+            }
+            $label = $parsed['sections'][$line['section']]['label'] ?? null;
+            if ($label !== null && in_array(self::key($label), self::OATHBREAKER_HEADERS, true)) {
+                return CardFormat::Oathbreaker;
+            }
+            $format = CardFormat::Commander;
+        }
+
+        return $format;
+    }
 
     /**
      * `dropped` and `tokens` count the copies skipped — cards outside the
