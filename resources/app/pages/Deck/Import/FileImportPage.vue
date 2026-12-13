@@ -2,7 +2,8 @@
 /******************************************************************************
  * Import a deck from a file: the file first, everything else once the server
  * has read it. The upload says what the file is — a deck CSV of a known app,
- * a deck list, or a table of unknown source — and which format it suggests
+ * a deck list (a card-scanner app's deck table is read as one, naming the
+ * app), or a table of unknown source — and which format it suggests
  * (a commander → Commander). A CSV is imported into a new deck and ends on
  * the report page ({@see ImportReportPage}); a deck list goes through the
  * list import's review ({@see DeckListReview}), which picks the command
@@ -64,10 +65,19 @@ const formatOptions = computed(() =>
 const phase = ref<UploadPhase>("idle");
 const progress = ref(0);
 const uploadError = ref("");
-/** What the server made of the file. */
-const upload = ref<{ filename: string; kind: "csv" | "list"; source: string | null; format: string | null } | null>(
-    null
-);
+/**
+ * What the server made of the file: its kind, the CSV source, the format it
+ * suggests, the app whose deck table it read as a list, and a hint for it.
+ */
+type UploadAnswer = {
+    filename: string;
+    kind: "csv" | "list";
+    source: string | null;
+    format: string | null;
+    app?: string | null;
+    hint?: string | null;
+};
+const upload = ref<UploadAnswer | null>(null);
 const selectedSource = ref("");
 const selectedFormat = ref("");
 const deckName = ref("");
@@ -87,7 +97,7 @@ const review = ref<DeckListParseResult | null>(null);
 const reviewedFormat = ref("");
 
 const onUploaded = (response: unknown) => {
-    const answer = response as { filename: string; kind: "csv" | "list"; source: string | null; format: string | null };
+    const answer = response as UploadAnswer;
     upload.value = answer;
     const source = answer.kind === LIST ? LIST : answer.source;
     selectedSource.value = source && (source === LIST || props.sources.includes(source)) ? source : "";
@@ -118,7 +128,9 @@ const analyseDetail = computed(() => {
     if (phase.value !== "analysed" || !upload.value) return undefined;
     const recognised = upload.value.kind === LIST ? LIST : upload.value.source;
     if (!recognised) return t("pages.deck_import.steps.not_detected");
-    const source = t(`pages.deck_import.sources.${recognised}`);
+    const source = upload.value.app
+        ? t(`pages.deck_import.apps.${upload.value.app}`)
+        : t(`pages.deck_import.sources.${recognised}`);
     return upload.value.format
         ? t("pages.deck_import.steps.detected_with_format", {
               source,
@@ -266,8 +278,16 @@ const leaveReview = () => {
                 />
             </form-group>
             <form-group v-if="selectedSource !== ''">
-                <form-legend :items="[{ slot: 'line1', icon: 'info' }]">
+                <form-legend
+                    :items="[
+                        { slot: 'line1', icon: 'info' },
+                        { slot: 'hint', icon: 'warning' }
+                    ]"
+                >
                     <template #line1>{{ $t(`pages.deck_import.explanations.${selectedSource}.line1`) }}</template>
+                    <template v-if="upload.hint && isList" #hint>{{
+                        $t(`pages.deck_import.hints.${upload.hint}`)
+                    }}</template>
                 </form-legend>
             </form-group>
             <form-group

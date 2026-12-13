@@ -79,7 +79,9 @@ class ImportFileTest extends TestCase
             'MTGO sideboard lines' => ["4 Lightning Bolt\n\nSB: 2 Duress\n", true],
             'headers among the cards' => ["// COMMANDER\n1 Atraxa, Praetors' Voice\n\nCreatures (2)\n1 Birds of Paradise\n1 Llanowar Elves\n", true],
             'more headers than cards' => ["Deck\nCreatures\nSpells\nLands\n1 Forest\n", false],
+            'a tab after the quantity' => ["4\tLightning Bolt\n2\tCounterspell\n", true],
             'csv rows' => ["Count,Name,Section\n1,Sol Ring,main\n1,Forest,main\n", false],
+            'tab-separated rows of more cells' => ["QuantityX\tName\tEdition\n1x\tSol Ring\tFoundations\n1x\tForest\tFoundations\n", false],
             'prose' => ["Dear diary,\ntoday I bought cards.\n", false],
             'nothing' => ["\n\n", false],
         ];

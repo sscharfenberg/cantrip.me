@@ -968,6 +968,14 @@
                 "link": "Bericht",
                 "source": "Quelle: {source}",
                 "deck": "Deck: {name}"
+            },
+            "apps": {
+                "deckbox": "Deckbox-Export (als Deckliste gelesen)",
+                "delverlens": "Delver-Lens-Export (als Deckliste gelesen)",
+                "dragonshield": "Dragon-Shield-Export (als Deckliste gelesen)"
+            },
+            "hints": {
+                "deckbox_scryfall_id": "Deckbox hat nur Namen exportiert, daher wird jede Karte über ihren Namen gefunden und bekommt die Druckversion, die auch „Quick add“ wählen würde. Für die genauen Druckversionen exportiere das Deck in Deckbox erneut als CSV mit angehaktem „Scryfall ID“."
             }
         },
         "deck_list_import": {

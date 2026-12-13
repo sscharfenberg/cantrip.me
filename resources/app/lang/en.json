@@ -968,6 +968,14 @@
                 "link": "Report",
                 "source": "Source: {source}",
                 "deck": "Deck: {name}"
+            },
+            "apps": {
+                "deckbox": "Deckbox export (read as a deck list)",
+                "delverlens": "Delver Lens export (read as a deck list)",
+                "dragonshield": "Dragon Shield export (read as a deck list)"
+            },
+            "hints": {
+                "deckbox_scryfall_id": "Deckbox exported names only, so each card is matched by its name and gets the printing \"Quick add\" would pick. For the exact printings, export the deck from Deckbox again as CSV with \"Scryfall ID\" ticked."
             }
         },
         "deck_list_import": {

@@ -145,7 +145,7 @@ final class DeckListParser
      * Commander for any other command zone (a `Commander` section, MTGA's
      * `Commander` block), none without one.
      *
-     * @param  array{sections: list<array{label: string|null}>, lines: list<array{section: int, zone: string}>}  $parsed  what {@see parse()} returned
+     * @param  array{sections: list<array{label: string|null, ...}>, lines: list<array{section: int, zone: string, ...}>, ...}  $parsed  what {@see parse()} returned
      */
     public static function suggestedFormat(array $parsed): ?CardFormat
     {
@@ -236,6 +236,17 @@ final class DeckListParser
                 $tokens += self::cardLine($line)['quantity'];
 
                 continue;
+            }
+
+            // ManaBox ends its `// COMMANDER` block with a blank line and
+            // lists the main deck below it without a header of its own: a
+            // blank line after a command-zone or companion card returns to
+            // the main deck.
+            if ($blankSinceCard && in_array($zone, [self::ZONE_COMMAND, self::ZONE_COMPANION], true)
+                && $lines !== [] && $lines[array_key_last($lines)]['section'] === $current) {
+                [$mode, $zone, $category] = [null, self::ZONE_MAIN, null];
+                $sections[] = ['index' => count($sections), 'label' => null, 'zone' => $zone, 'zone_guessed' => false];
+                $current = count($sections) - 1;
             }
 
             // Without headers a blank line is the only structure there is —

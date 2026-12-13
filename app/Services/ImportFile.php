@@ -26,7 +26,11 @@ final class ImportFile
         }
 
         if (! mb_check_encoding($content, 'UTF-8')) {
-            $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
+            $converted = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
+            if ($converted === false) {
+                return null;
+            }
+            $content = $converted;
         }
 
         if (str_starts_with($content, "\xEF\xBB\xBF")) {
@@ -125,10 +129,12 @@ final class ImportFile
     /**
      * Whether the text plainly is a deck list: at least half of its lines are
      * card lines with a quantity, then a space and a name ("4 Lightning Bolt",
-     * "1x Sol Ring", MTGO's "SB: 2 Duress"), and the rest headers, titles
-     * and dividers. A table's rows ("1,Sol Ring,main") have no space after
-     * the quantity. Checked before {@see isTable()}, which a list of names
-     * with one comma each ("1 Atraxa, Praetors' Voice") would pass too.
+     * "1x Sol Ring", MTGO's "SB: 2 Duress", "4⇥Lightning Bolt" out of a
+     * spreadsheet), and the rest headers, titles and dividers. A table's rows
+     * have no space after the quantity ("1,Sol Ring,main") or more cells
+     * after a tab (Delver Lens's "1x⇥Sol Ring⇥…"). Checked before
+     * {@see isTable()}, which a list of names with one comma each
+     * ("1 Atraxa, Praetors' Voice") would pass too.
      */
     public static function isDeckList(string $content): bool
     {
@@ -142,7 +148,7 @@ final class ImportFile
 
         $cardLines = count(array_filter(
             $lines,
-            fn (string $line): bool => preg_match('/^\s*(SB:\s*)?\d+\s*x?\s+\S/i', $line) === 1,
+            fn (string $line): bool => preg_match('/^\s*(SB: *)?\d+ *x?(?: +\S|\t+[^\t]+$)/i', rtrim($line)) === 1,
         ));
 
         return $cardLines > 0 && $cardLines * 2 >= count($lines);
@@ -227,6 +233,7 @@ final class ImportFile
      */
     private static function stream(string $content)
     {
+        /** @var resource $stream php://memory always opens */
         $stream = fopen('php://memory', 'r+');
         fwrite($stream, $content);
         rewind($stream);

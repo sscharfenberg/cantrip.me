@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  * deck CSV import alike.
  *
  * A row's Scryfall id decides when cantrip.me knows it. Otherwise its set —
- * by code, or by name where the app writes no code (Delver Lens) — and its
+ * by code, or by name where the app writes no code (Delver Lens) or a code
+ * names no set — and its
  * collector number find the printing, **if it carries the row's name**: an
  * app numbers some sets its own way (Deckbox's Portal and Foreign Black
  * Border) or leaves out the letter of a variant ("64" for "64a"). When the
@@ -33,7 +34,7 @@ final class ImportPrintings
      *
      * @template TKey of array-key
      *
-     * @param  array<TKey, array{scryfall_id: ?string, set_code: string, set_name?: string, collector_number: string, name: string}>  $rows
+     * @param  array<TKey, array{scryfall_id: ?string, set_code: string, set_name?: string, collector_number: string, name: string, ...}>  $rows
      * @return array<TKey, ?string>
      */
     public static function resolve(array $rows): array
@@ -104,7 +105,8 @@ final class ImportPrintings
         foreach ($rows as $row) {
             if ($row['set_code'] !== '') {
                 $codes[$row['set_code']] = true;
-            } elseif (($row['set_name'] ?? '') !== '') {
+            }
+            if (($row['set_name'] ?? '') !== '') {
                 $names[$row['set_name']] = true;
             }
         }
@@ -140,8 +142,8 @@ final class ImportPrintings
      */
     private static function setIdOf(array $row, array $setIds): ?string
     {
-        if ($row['set_code'] !== '') {
-            return $setIds['code:'.$row['set_code']] ?? null;
+        if ($row['set_code'] !== '' && isset($setIds['code:'.$row['set_code']])) {
+            return $setIds['code:'.$row['set_code']];
         }
 
         $name = CardNameNormalizer::normalize($row['set_name'] ?? '');

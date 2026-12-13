@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCommanderResult, makeParseResult } from "@/test/factories/deckList.ts";
 import { installFetchMock } from "@/test/http.ts";
 import type { FetchMock } from "@/test/http.ts";
+import { setTestMessages } from "@/test/i18n.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
 import FileUpload from "Components/Form/FileUpload/FileUpload.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
@@ -35,7 +36,14 @@ const render = () =>
         global: { stubs: { FileUpload: true, MonoSelect: true, DeckListReview: true } }
     });
 type Wrapper = ReturnType<typeof render>;
-type Answer = { filename: string; kind: "csv" | "list"; source: string | null; format: string | null };
+type Answer = {
+    filename: string;
+    kind: "csv" | "list";
+    source: string | null;
+    format: string | null;
+    app?: string | null;
+    hint?: string | null;
+};
 
 const uploaded = async (wrapper: Wrapper, answer: Answer) => {
     const upload = wrapper.findComponent(FileUpload);
@@ -89,6 +97,46 @@ describe("Deck FileImportPage — the file first", () => {
         expect(steps(wrapper)[1].detail).toBe("pages.deck_import.steps.detected");
         expect(steps(wrapper)[2].label).toBe("pages.deck_import.steps.check");
         expect(submitButton(wrapper).text()).toContain("pages.deck_import.check");
+    });
+
+    it("names the app whose deck table was read as a list, and passes on its hint", async () => {
+        setTestMessages({
+            de: {
+                pages: {
+                    deck_import: {
+                        apps: { deckbox: "Deckbox-Export (als Deckliste gelesen)" },
+                        steps: { detected: "Erkannt: {source}." },
+                        hints: { deckbox_scryfall_id: "Mit Scryfall ID exportieren." }
+                    }
+                }
+            }
+        });
+        const wrapper = render();
+
+        await uploaded(wrapper, {
+            filename: "f.csv",
+            kind: "list",
+            source: null,
+            format: null,
+            app: "deckbox",
+            hint: "deckbox_scryfall_id"
+        });
+
+        expect(sourceSelect(wrapper).props("selected")).toBe("list");
+        expect(steps(wrapper)[1].detail).toBe("Erkannt: Deckbox-Export (als Deckliste gelesen).");
+        expect(wrapper.text()).toContain("Mit Scryfall ID exportieren.");
+
+        sourceSelect(wrapper).vm.$emit("change", "archidekt");
+        await flushPromises();
+        expect(wrapper.text()).not.toContain("Mit Scryfall ID exportieren.");
+    });
+
+    it("shows no hint for a list that brings none", async () => {
+        const wrapper = render();
+
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: null });
+
+        expect(wrapper.text()).not.toContain("pages.deck_import.hints");
     });
 
     it("needs a format before it goes on", async () => {

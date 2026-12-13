@@ -13,6 +13,7 @@ use App\Models\Deck;
 use App\Models\User;
 use App\Services\DeckCsvImportService;
 use App\Services\DeckList\DeckListParser;
+use App\Services\DeckList\DeckTableList;
 use App\Services\ImportFile;
 use App\Services\ImportReports;
 use App\Services\TempUploads;
@@ -116,12 +117,15 @@ class ImportController extends Controller
      *
      * A table whose headers fit a deck source is that source's CSV. A text
      * whose lines mostly start with a quantity is a deck list, even where its
-     * card names hold commas; any other table is a CSV of unknown source,
-     * which the user names; any other text the list parser reads cards from
-     * is a deck list too, as on the paste page. A deck list goes through the
-     * list import's review and is held to its limits
-     * ({@see ParseDeckListRequest::limitError()}). The answer suggests a
-     * format where the file marks one — a commander, a signature spell.
+     * card names hold commas. Any other table with a count and a card name
+     * column — the card-scanner apps' deck exports — is stored as the deck
+     * list it amounts to ({@see DeckTableList}), naming the app and, for a
+     * Deckbox export without Scryfall ids, a hint; a table without them is a
+     * CSV of unknown source, which the user names. Any other text the list
+     * parser reads cards from is a deck list too, as on the paste page. A
+     * deck list goes through the list import's review and is held to its
+     * limits ({@see ParseDeckListRequest::limitError()}). The answer suggests
+     * a format where the file marks one — a commander, a signature spell.
      */
     public function upload(UploadImportFileRequest $request): JsonResponse
     {
@@ -131,10 +135,18 @@ class ImportController extends Controller
         }
 
         $source = DeckImportSource::detect(ImportFile::headers($content));
+        $app = null;
+        $hint = null;
+        $table = $source === null && ! ImportFile::isDeckList($content) && ImportFile::isTable($content);
+        $list = $table ? DeckTableList::convert($content) : null;
+        if ($list !== null) {
+            ['text' => $content, 'app' => $app, 'hint' => $hint] = $list;
+        }
+
         if ($source !== null) {
             $kind = 'csv';
             $format = DeckCsvImportService::suggestFormat($content, $source);
-        } elseif (! ImportFile::isDeckList($content) && ImportFile::isTable($content)) {
+        } elseif ($table && $list === null) {
             $kind = 'csv';
             $format = null;
         } else {
@@ -155,6 +167,8 @@ class ImportController extends Controller
             'kind' => $kind,
             'source' => $source?->value,
             'format' => $format?->value,
+            'app' => $app,
+            'hint' => $hint,
         ]);
     }
 

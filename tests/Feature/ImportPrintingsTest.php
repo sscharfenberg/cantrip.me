@@ -103,10 +103,11 @@ class ImportPrintingsTest extends TestCase
         $inn = $this->printing('fin', "Adventurer's Inn", '271', 'Final Fantasy');
         $sword = $this->printing('clb', 'Sword of the Animist', '343', "Commander Legends: Battle for Baldur's Gate");
 
-        $this->assertSame(['first' => $inn->id, 'punctuation folded' => $sword->id, 'unknown set' => null], ImportPrintings::resolve([
+        $this->assertSame(['first' => $inn->id, 'punctuation folded' => $sword->id, 'unknown set' => null, 'a code naming no set' => $inn->id], ImportPrintings::resolve([
             'first' => $this->row(['set_name' => 'final fantasy', 'collector_number' => '271', 'name' => "Adventurer's Inn"]),
             'punctuation folded' => $this->row(['set_name' => 'Commander Legends Battle for Baldurs Gate', 'collector_number' => '343', 'name' => 'Sword of the Animist']),
             'unknown set' => $this->row(['set_name' => 'Final Fantasy II', 'collector_number' => '271', 'name' => "Adventurer's Inn"]),
+            'a code naming no set' => $this->row(['set_code' => 'ffx', 'set_name' => 'Final Fantasy', 'collector_number' => '271', 'name' => "Adventurer's Inn"]),
         ]));
     }
 

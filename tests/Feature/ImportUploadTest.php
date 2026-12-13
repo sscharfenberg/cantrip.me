@@ -179,11 +179,54 @@ class ImportUploadTest extends TestCase
                 "1 Atraxa, Praetors' Voice\n1 Kozilek, Butcher of Truth\n1 Ulamog, the Infinite Gyre\n",
                 'list', null, null,
             ],
-            'a table of unknown columns' => [
+            'a table of a count and card names' => [
                 "Card,Amount\nSol Ring,1\nForest,10\n",
+                'list', null, null,
+            ],
+            'a table of unknown columns' => [
+                "Title,Notes\nMy deck,Sol Ring first\nSideboard,none\n",
                 'csv', null, null,
             ],
         ];
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string|null, 3: string|null}>
+     */
+    public static function appDeckFiles(): array
+    {
+        return [
+            'Deckbox without Scryfall ids' => [
+                "Count,Name,Section\n1,Sol Ring,main\n1,Pyroblast,sideboard\n",
+                "Deck\n1 Sol Ring\nSideboard\n1 Pyroblast\n",
+                'deckbox', 'deckbox_scryfall_id',
+            ],
+            'Deckbox with them' => [
+                "Count,Name,Section,Scryfall ID\n1,Sol Ring,main,".self::SCRYFALL_ID."\n",
+                "1 Sol Ring\n",
+                'deckbox', null,
+            ],
+            'Delver Lens, tab-separated, its commander flagged' => [
+                "QuantityX\tEdition\tName\tCollector's number\tIs Commander?\tLanguage\tScryfall ID\n1x\tFoundations\tSol Ring\t1\t\t\t\n1x\tTest\tAtraxa, Praetors' Voice\t28\tYes\t\t\n",
+                "Commander\n1 Atraxa, Praetors' Voice\nDeck\n1 Sol Ring\n",
+                'delverlens', null,
+            ],
+            'Dragon Shield, below its sep line' => [
+                "\"sep=,\"\r\nCard Type,Quantity,Card Name,Mana Cost,Min Price (MARKET)\r\ncreature,1,Lotus Cobra,{1}{G},4.38\r\nland,30,Forest,,0.10\r\n",
+                "1 Lotus Cobra\n30 Forest\n",
+                'dragonshield', null,
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('appDeckFiles')]
+    public function an_apps_deck_table_is_stored_as_the_deck_list_it_amounts_to(string $content, string $list, ?string $app, ?string $hint): void
+    {
+        $response = $this->upload('/decks/import/upload', 'deck.csv', $content)->assertOk();
+
+        $this->assertSame(['kind' => 'list', 'source' => null, 'app' => $app, 'hint' => $hint], array_intersect_key($response->json(), array_flip(['kind', 'source', 'app', 'hint'])));
+        $this->assertSame($list, Storage::disk('tmp')->get($response->json('filename')));
     }
 
     #[Test]

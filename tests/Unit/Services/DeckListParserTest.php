@@ -72,6 +72,12 @@ class DeckListParserTest extends TestCase
                 ['side', 2, 'Pyroblast', null, null, null],
                 ['side', 1, 'Smash to Smithereens', null, null, null],
             ], 0],
+            'manabox' => ['manabox.txt', [
+                ['command', 1, 'Krenko, Mob Boss', 'ddt', '52', null],
+                ['main', 1, 'Sol Ring', 'c21', '263', null],
+                ['main', 29, 'Mountain', 'unf', '239', null],
+                ['side', 1, 'Pyroblast', 'ema', '142', null],
+            ], 0],
             'cantrip print, en' => ['cantrip-print.txt', $krenkoPrint, 0],
             'cantrip print, de' => ['cantrip-print-de.txt', $krenkoPrint, 0],
         ];
@@ -89,6 +95,16 @@ class DeckListParserTest extends TestCase
         $this->assertSame($expected, $this->summarize($parsed['lines']));
         $this->assertSame($dropped, $parsed['dropped']);
         $this->assertSame(0, $parsed['tokens']);
+    }
+
+    #[Test]
+    public function a_blank_line_after_command_zone_cards_returns_to_the_main_deck(): void
+    {
+        $zones = fn (string $text): array => array_column(DeckListParser::parse($text)['lines'], 'zone');
+
+        $this->assertSame(['command', 'command', 'main'], $zones("// COMMANDER\n\n1 Rowan Kenrith\n1 Will Kenrith\n\n1 Sol Ring\n"));
+        $this->assertSame(['companion', 'main', 'main'], $zones("Companion\n1 Lurrus of the Dream-Den\n\n1 Sol Ring\n1 Mountain\n"));
+        $this->assertSame(['command', 'main', 'side'], $zones("Commander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\n\nSideboard\n1 Pyroblast\n"));
     }
 
     #[Test]

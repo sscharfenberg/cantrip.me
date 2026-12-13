@@ -17,6 +17,8 @@ const DECK_LIST = ["Commander", "1 Krenko, Mob Boss", "", "Deck", "1 Sol Ring", 
     "\n"
 );
 
+const DECKBOX = ["Count,Name,Section", "1,Sol Ring,main", "4,Lightning Bolt,main", "30,Mountain,main"].join("\n");
+
 const MOXFIELD = [
     "Count,Tradelist Count,Name,Edition,Condition,Language,Foil,Tags,Last Modified,Collector Number,Alter,Proxy,Purchase Price",
     '1,0,"Sol Ring",c21,Near Mint,English,,,2024-01-01 10:00:00.000000,263,False,False,'
@@ -50,6 +52,29 @@ test("a deck list file is recognised, set to Commander and checked like a paste"
     await page.getByRole("button", { name: "Deckliste bearbeiten" }).click();
     await expect(page.locator(".file-upload__name")).toHaveText("krenko.txt");
     await expect(page.getByRole("button", { name: "Deckliste prüfen" })).toBeEnabled();
+});
+
+test("a Deckbox deck table is read as a deck list, with the hint to export its Scryfall ids", async ({ page }) => {
+    await page.goto("/decks/import");
+
+    await page.locator(".file-drop input[type=file]").setInputFiles({
+        name: "deckbox.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(DECKBOX)
+    });
+
+    await expect(page.locator(".progress-steps__step").nth(1)).toContainText(
+        "Erkannt: Deckbox-Export (als Deckliste gelesen)."
+    );
+    await expect(page.locator(".form-select__button").nth(0)).toContainText("Deckliste (Text)");
+    await expect(page.locator(".form-legend li", { hasText: "Scryfall ID" })).toBeVisible();
+
+    /* Deckbox marks no commander, so no format is suggested. */
+    await page.locator(".form-select__button").nth(1).click();
+    await page.locator('.form-select button[data-value="legacy"]').click();
+    await page.getByRole("button", { name: "Deckliste prüfen" }).click();
+
+    await expect(page.locator(".deck-list-review")).toContainText("Hauptdeck: 35 Karten");
 });
 
 test("a collection file is recognised and its fields follow", async ({ page }) => {
