@@ -13,6 +13,7 @@ use App\Services\CardNameNormalizer;
 use App\Services\CsvImportService;
 use App\Services\ImportFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,6 +77,35 @@ class AppCollectionImportTest extends TestCase
         $this->assertStacks([
             [$inn->id, 2, 'en', 'near_mint', Finish::Nonfoil],
             [$nazgul->id, 3, 'en', 'near_mint', Finish::Foil],
+        ]);
+    }
+
+    #[Test]
+    public function a_windows_1252_file_as_excel_saves_it_is_read_as_such_from_the_upload_to_the_cards(): void
+    {
+        // Jötun Grunt has no collector number: only its name, read right, finds it in its set.
+        $vault = $this->printing('all', "Lim-Dûl's Vault", '23', 'Alliances');
+        $grunt = $this->printing('csp', 'Jötun Grunt', '8', 'Coldsnap');
+        $content = mb_convert_encoding(implode("\r\n", [
+            '"sep=,"',
+            'Folder Name,Quantity,Trade Quantity,Card Name,Set Code,Set Name,Card Number,Condition,Printing,Language,Price Bought,Date Bought',
+            "Binder,2,0,Lim-Dûl's Vault,ALL,Alliances,23,NearMint,Normal,German,0.10,2026-01-01",
+            'Binder,1,0,Jötun Grunt,CSP,Coldsnap,,Excellent,Foil,English,0.10,2026-01-01',
+        ]), 'Windows-1252', 'UTF-8');
+        $this->assertFalse(mb_check_encoding($content, 'UTF-8'), 'the file is no UTF-8');
+
+        $upload = $this->actingAs($this->user)
+            ->postJson('/collection/import/upload', ['file' => UploadedFile::fake()->createWithContent('Collection.csv', $content)])
+            ->assertOk()
+            ->assertJson(['source' => ImportSource::DragonShield->value]);
+        $this->assertStringContainsString("Lim-Dûl's Vault,ALL", Storage::disk('tmp')->get($upload->json('filename')));
+        $this->actingAs($this->user)
+            ->postJson('/collection/import', ['source' => ImportSource::DragonShield->value, 'filename' => $upload->json('filename')])
+            ->assertOk();
+
+        $this->assertStacks([
+            [$vault->id, 2, 'de', 'near_mint', Finish::Nonfoil],
+            [$grunt->id, 1, 'en', 'excellent', Finish::Foil],
         ]);
     }
 

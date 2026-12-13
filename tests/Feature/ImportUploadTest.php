@@ -109,6 +109,17 @@ class ImportUploadTest extends TestCase
     }
 
     #[Test]
+    public function a_windows_1252_deck_list_is_kept_as_the_utf8_the_list_import_reads(): void
+    {
+        $list = "Commander\n1 Jötun Grunt\n\nDeck\n1 Lim-Dûl's Vault\n";
+
+        $response = $this->upload('/decks/import/upload', 'deck.txt', mb_convert_encoding($list, 'Windows-1252', 'UTF-8'))->assertOk();
+
+        $this->assertSame('list', $response->json('kind'));
+        $this->assertSame($list, Storage::disk('tmp')->get($response->json('filename')));
+    }
+
+    #[Test]
     public function uploads_need_a_signed_in_user(): void
     {
         $file = UploadedFile::fake()->createWithContent('export.csv', "A,B\n1,2\n");
