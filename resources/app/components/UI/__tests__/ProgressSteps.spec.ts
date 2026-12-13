@@ -36,8 +36,10 @@ describe("ProgressSteps", () => {
 
         expect(wrapper.find(".loading-spinner").exists()).toBe(false);
         expect(bar.attributes("aria-valuenow")).toBe("42");
-        expect(bar.find(".progress-steps__fill").attributes("style")).toContain("--progress: 42%");
-        expect(wrapper.find(".progress-steps__percentage").text()).toBe("42%");
+        expect(bar.attributes("style")).toContain("--progress: 42%");
+        expect(bar.find(".progress-steps__fill").exists()).toBe(true);
+        expect(bar.find(".progress-steps__cover").exists()).toBe(true);
+        expect(bar.find(".progress-steps__value").text()).toBe("42%");
     });
 
     it("keeps a finished step's bar, and shows none before a step starts", () => {

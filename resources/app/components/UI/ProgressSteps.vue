@@ -4,6 +4,10 @@
  * measurable step shows a bar with its percentage, one the server works on
  * shows a spinner, a finished one a check. Steps stay listed once done, so
  * a task that finishes in a blink still shows what happened.
+ *
+ * The bar is a gradient from red to green the full width of its track,
+ * uncovered from the left as the step goes on: a cover over what is still to
+ * come shrinks to nothing, with the percentage on top.
  *****************************************************************************/
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
@@ -44,13 +48,6 @@ defineProps<{
                 <span class="progress-steps__label">
                     {{ step.label }}
                     <span class="sr-only">({{ $t(`components.progress_steps.states.${step.state}`) }})</span>
-                    <span
-                        v-if="step.progress != null && step.state !== 'pending'"
-                        class="progress-steps__percentage"
-                        aria-hidden="true"
-                    >
-                        {{ step.progress }}%
-                    </span>
                 </span>
                 <span
                     v-if="step.progress != null && step.state !== 'pending'"
@@ -60,8 +57,10 @@ defineProps<{
                     aria-valuemax="100"
                     :aria-valuenow="step.progress"
                     :aria-label="step.label"
+                    :style="{ '--progress': `${step.progress}%` }"
                 >
-                    <span class="progress-steps__fill" :style="{ '--progress': `${step.progress}%` }" />
+                    <span class="progress-steps__fill"><span class="progress-steps__cover" /></span>
+                    <span class="progress-steps__value" aria-hidden="true">{{ step.progress }}%</span>
                 </span>
                 <span v-if="step.detail" class="progress-steps__detail">
                     {{ step.detail }}

@@ -1,5 +1,7 @@
 /********************************************************************************
  * steps of a longer task: upload with a bar, server work with a spinner
+ * the bar is a red → green gradient the full width of its track, uncovered
+ * from the left by a cover that shrinks as the step goes on
  * @type {Sass}
  *******************************************************************************/
 @use "sass:map"; // https://sass-lang.com/documentation/modules/map
@@ -12,11 +14,17 @@
     display: flex;
     flex-direction: column;
 
-    padding: 0;
+    width: 100%;
+    padding: map.get(s.$components, "progress", "steps", "padding");
+    border: map.get(s.$components, "progress", "steps", "border") solid
+        map.get(c.$components, "progress", "steps", "border");
     margin: 0;
     gap: map.get(s.$components, "progress", "steps", "gap");
 
+    background-color: map.get(c.$components, "progress", "steps", "background");
+
     list-style: none;
+    border-radius: map.get(s.$components, "progress", "steps", "radius");
 
     &__step {
         display: grid;
@@ -83,7 +91,7 @@
         border-radius: 50%;
 
         .progress-steps__step--active & {
-            background-color: map.get(c.$components, "progress", "steps", "fill-to");
+            background-color: map.get(c.$components, "progress", "steps", "active");
         }
     }
 
@@ -106,77 +114,75 @@
         font-weight: 600;
     }
 
-    &__percentage {
-        margin-inline-start: auto;
+    &__bar {
+        --progress: 0%;
 
-        font-variant-numeric: tabular-nums;
+        display: block;
+        position: relative;
+
+        height: map.get(s.$components, "progress", "steps", "bar-height");
+        padding: map.get(s.$components, "progress", "steps", "bar-padding");
+        border: map.get(s.$components, "progress", "steps", "bar-border") solid
+            map.get(c.$components, "progress", "steps", "track-border");
+
+        background-color: map.get(c.$components, "progress", "steps", "track");
+        border-radius: map.get(s.$components, "progress", "steps", "bar-radius");
+        box-shadow: inset 0 0 0 map.get(s.$components, "progress", "steps", "bar-padding")
+            map.get(c.$components, "progress", "steps", "ring");
     }
 
-    &__bar {
+    // the whole gradient, always the full width of the track
+    &__fill {
         display: block;
         position: relative;
 
         overflow: hidden;
-
-        height: map.get(s.$components, "progress", "steps", "bar-height");
-
-        background-color: map.get(c.$components, "progress", "steps", "track");
-        border-radius: map.get(s.$components, "progress", "steps", "bar-height");
-    }
-
-    &__fill {
-        --progress: 0%;
-
-        display: block;
-
-        width: var(--progress);
+        width: 100%;
         height: 100%;
 
-        background-color: map.get(c.$components, "progress", "steps", "fill-to");
-        background-image:
-            linear-gradient(
-                135deg,
-                map.get(c.$components, "progress", "steps", "stripes") 25%,
-                transparent 25%,
-                transparent 50%,
-                map.get(c.$components, "progress", "steps", "stripes") 50%,
-                map.get(c.$components, "progress", "steps", "stripes") 75%,
-                transparent 75%,
-                transparent
-            ),
-            linear-gradient(
-                90deg,
-                map.get(c.$components, "progress", "steps", "fill-from"),
-                map.get(c.$components, "progress", "steps", "fill-to")
-            );
-        background-size:
-            1rem 1rem,
-            100% 100%;
-        border-radius: inherit;
-
-        animation: progress-steps-stripes map.get(ti.$timings, "slow") linear infinite;
-        transition:
-            width map.get(ti.$timings, "quick") ease-out,
-            background-color map.get(ti.$timings, "quick") ease;
-
-        .progress-steps__step--done & {
-            background-color: map.get(c.$components, "progress", "steps", "done");
-            background-image: none;
-
-            animation: none;
-        }
+        background: map.get(c.$components, "progress", "steps", "gradient");
+        border-radius: map.get(s.$components, "progress", "steps", "bar-radius");
 
         .progress-steps__step--failed & {
-            background-color: map.get(c.$components, "progress", "steps", "failed");
-            background-image: none;
-
-            animation: none;
+            background: map.get(c.$components, "progress", "steps", "failed");
         }
+    }
+
+    // covers what is still to come, from the right
+    &__cover {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+
+        width: calc(100% - var(--progress));
+
+        background-color: map.get(c.$components, "progress", "steps", "track");
+
+        transition: width map.get(ti.$timings, "fast") linear;
 
         @media (prefers-reduced-motion: reduce) {
-            animation: none;
             transition: none;
         }
+    }
+
+    &__value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+
+        transform: translate(-50%, -50%);
+
+        font-size: map.get(s.$components, "progress", "steps", "value");
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        text-shadow:
+            1px 1px map.get(c.$components, "progress", "steps", "value-outline"),
+            -1px 1px map.get(c.$components, "progress", "steps", "value-outline"),
+            1px -1px map.get(c.$components, "progress", "steps", "value-outline"),
+            -1px -1px map.get(c.$components, "progress", "steps", "value-outline");
     }
 
     &__detail {
@@ -185,19 +191,5 @@
         .progress-steps__step--failed & {
             color: map.get(c.$components, "progress", "steps", "failed");
         }
-    }
-}
-
-@keyframes progress-steps-stripes {
-    from {
-        background-position:
-            1rem 0,
-            0 0;
-    }
-
-    to {
-        background-position:
-            0 0,
-            0 0;
     }
 }

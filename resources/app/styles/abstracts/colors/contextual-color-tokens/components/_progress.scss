@@ -20,13 +20,28 @@ $progress: (
         ),
     "bar": light-dark(map.get(c.$state, "light", "pending", "color"), map.get(c.$state, "dark", "pending", "color")),
     "steps": (
+        "background": hsl(from light-dark(map.get(c.$grey, "astral"), map.get(c.$grey, "ebony")) h s l / 70%),
+        "border": light-dark(map.get(c.$grey, "iron"), map.get(c.$grey, "abbey")),
         "track": light-dark(map.get(c.$grey, "mystic"), map.get(c.$grey, "bunker")),
-        "fill-from": light-dark(map.get(c.$brand, "dark1", "color"), map.get(c.$brand, "light1", "color")),
-        "fill-to": light-dark(
+        "track-border": light-dark(map.get(c.$grey, "infra"), map.get(c.$grey, "abbey")),
+        "ring": light-dark(map.get(c.$grey, "white"), map.get(c.$grey, "ebony")),
+        "gradient": linear-gradient(
+                to right,
+                light-dark(map.get(c.$state, "light", "error", "color"), map.get(c.$state, "dark", "error", "color")),
+                light-dark(
+                    map.get(c.$state, "light", "warning", "color"),
+                    map.get(c.$state, "dark", "warning", "color")
+                ),
+                light-dark(
+                    map.get(c.$state, "light", "success", "color"),
+                    map.get(c.$state, "dark", "success", "color")
+                )
+            ),
+        "value-outline": light-dark(map.get(c.$grey, "white"), map.get(c.$grey, "black")),
+        "active": light-dark(
                 map.get(c.$state, "light", "pending", "color"),
                 map.get(c.$state, "dark", "pending", "color")
             ),
-        "stripes": rgb(255 255 255 / 18%),
         "done": light-dark(
                 map.get(c.$state, "light", "success", "color"),
                 map.get(c.$state, "dark", "success", "color")
