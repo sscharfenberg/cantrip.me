@@ -10,7 +10,6 @@ use App\Formats\FormatProfile;
 use App\Jobs\CleanupTempUploads;
 use App\Models\Deck;
 use App\Models\DefaultCard;
-use App\Models\Set;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -90,14 +89,14 @@ class DeckCsvImportService
         fclose($handle);
 
         // Resolve every printing referenced in the file in one pass.
-        $cardMap = self::bulkResolveCards($parsed['rows']);
+        $cardIds = ImportPrintings::resolve(array_map(fn (array $row): array => $row['mapped'], $parsed['rows']));
 
         $validRows = [];
         $skipped = $parsed['skipped'];
         $skippedRows = $parsed['skipped_rows'];
 
-        foreach ($parsed['rows'] as $row) {
-            $cardId = self::resolvedCardId($cardMap, $row['mapped']);
+        foreach ($parsed['rows'] as $index => $row) {
+            $cardId = $cardIds[$index] ?? null;
             if (! $cardId) {
                 $skipped++;
                 $skippedRows[] = [
@@ -257,9 +256,9 @@ class DeckCsvImportService
                 continue;
             }
 
-            // Without a Scryfall ID we need at least set + collector
-            // number; with neither, the resolver can't find anything.
-            if (! $mapped['scryfall_id'] && ($mapped['set_code'] === '' || $mapped['collector_number'] === '')) {
+            // Without a Scryfall ID we need at least a set and a collector
+            // number or name; with neither, the resolver can't find anything.
+            if (! $mapped['scryfall_id'] && (($mapped['set_code'] === '' && $mapped['set_name'] === '') || ($mapped['collector_number'] === '' && $mapped['name'] === ''))) {
                 $skipped++;
                 $skippedRows[] = ['row' => $lineNumber, 'name' => $mapped['name'] ?: '?', 'reason' => 'missing_identifiers'];
 
@@ -290,92 +289,14 @@ class DeckCsvImportService
         }
         $scryfallId = is_string($mapped['scryfall_id']) ? strtolower($mapped['scryfall_id']) : null;
         $mapped['scryfall_id'] = $scryfallId !== null && Str::isUuid($scryfallId) ? $scryfallId : null;
+        $mapped['name'] = (string) ($mapped['name'] ?? '');
+        $mapped['set_name'] = (string) ($mapped['set_name'] ?? '');
         $mapped['card_stack_ids'] = array_values(array_filter(
             $mapped['card_stack_ids'] ?? [],
             fn (mixed $id): bool => is_string($id) && Str::isUuid($id),
         ));
 
         return $mapped;
-    }
-
-    /**
-     * Resolve every printing the rows name: by Scryfall id, and by set and
-     * collector number for every row that has them — the fallback for a row
-     * without an id and for one whose id Scryfall no longer knows.
-     *
-     * @param  array<int, array{mapped: array}>  $rows
-     * @return array<string, string> Lookup key → default_card_id.
-     */
-    private static function bulkResolveCards(array $rows): array
-    {
-        $cardMap = [];
-        $scryfallIds = [];
-        $fallbackRows = [];
-
-        foreach ($rows as $row) {
-            $mapped = $row['mapped'];
-            if ($mapped['scryfall_id']) {
-                $scryfallIds[] = $mapped['scryfall_id'];
-            }
-            if ($mapped['set_code'] !== '' && $mapped['collector_number'] !== '') {
-                $fallbackRows[] = $mapped;
-            }
-        }
-
-        if ($scryfallIds) {
-            $found = DefaultCard::whereIn('id', array_unique($scryfallIds))->pluck('id')->all();
-            foreach ($found as $id) {
-                $cardMap["scryfall:{$id}"] = $id;
-            }
-        }
-
-        if ($fallbackRows) {
-            $setCodes = array_unique(array_column($fallbackRows, 'set_code'));
-            $setMap = Set::whereIn('code', $setCodes)->pluck('id', 'code')->all();
-
-            $bySet = [];
-            foreach ($fallbackRows as $mapped) {
-                $setId = $setMap[$mapped['set_code']] ?? null;
-                if ($setId) {
-                    $bySet[$setId][] = $mapped['collector_number'];
-                }
-            }
-
-            foreach ($bySet as $setId => $collectorNumbers) {
-                $cards = DefaultCard::where('set_id', $setId)
-                    ->whereIn('collector_number', array_unique($collectorNumbers))
-                    ->get(['id', 'collector_number']);
-                foreach ($cards as $card) {
-                    $cardMap["set:{$setId}:{$card->collector_number}"] = $card->id;
-                }
-            }
-
-            foreach ($fallbackRows as $mapped) {
-                $setId = $setMap[$mapped['set_code']] ?? null;
-                if ($setId) {
-                    $key = "set:{$setId}:{$mapped['collector_number']}";
-                    if (isset($cardMap[$key])) {
-                        $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"] = $cardMap[$key];
-                    }
-                }
-            }
-        }
-
-        return $cardMap;
-    }
-
-    /**
-     * The printing a row names: its Scryfall id's, else the one at its set
-     * and collector number.
-     *
-     * @param  array<string, string>  $cardMap
-     * @param  array{scryfall_id: ?string, set_code: string, collector_number: string}  $mapped
-     */
-    private static function resolvedCardId(array $cardMap, array $mapped): ?string
-    {
-        return ($mapped['scryfall_id'] ? $cardMap["scryfall:{$mapped['scryfall_id']}"] ?? null : null)
-            ?? $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"]
-            ?? null;
     }
 
     /**

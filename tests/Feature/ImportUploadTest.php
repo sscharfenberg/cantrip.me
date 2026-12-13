@@ -55,6 +55,22 @@ class ImportUploadTest extends TestCase
                 "Quantity;Name;Finish;Condition;Language;Edition Code;Collector Number\n1;Forest;Normal;NM;English;tst;1\n",
                 'archidekt',
             ],
+            'ManaBox' => [
+                "Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Rarity,Quantity,ManaBox ID,Scryfall ID,Purchase price,Misprint,Altered,Signed,Condition,Language,Proxy,Purchase price currency,Added\r\ntest,binder,Forest,TST,Test,1,normal,common,1,1,".self::SCRYFALL_ID.',0.10,false,false,false,near_mint,en,false,EUR,2026-12-13T06:06:19.056Z',
+                'manabox',
+            ],
+            'Delver Lens, tab-separated' => [
+                "QuantityX\tName\tEdition\tCollector's number\tIs Commander?\tCondition\tFoil\tScryfall ID\n1x\tForest\tTest\t1\t\tNear Mint\t\t".self::SCRYFALL_ID."\n",
+                'delverlens',
+            ],
+            'Dragon Shield, below its sep line' => [
+                "\"sep=,\"\r\nFolder Name,Quantity,Trade Quantity,Card Name,Set Code,Set Name,Card Number,Condition,Printing,Language,Price Bought,Date Bought,LOW,MID,MARKET\r\nTV Wall,1,0,Forest,TST,Test,1,NearMint,Normal,English,0.00,2025-06-14,0.1,0.1,0.1\r\n",
+                'dragonshield',
+            ],
+            'Deckbox' => [
+                "Count,Tradelist Count,Name,Edition,Edition Code,Card Number,Condition,Language,Foil,Signed,Artist Proof,Altered Art,Misprint,Printing Id,Printing Note,Tags,My Price\n1,1,Forest,Test,tst,1,Near Mint,English,,,,,,1,,\"\",$0.00\n",
+                'deckbox',
+            ],
             'a table of unknown columns' => [
                 "Card,Amount,Set\nForest,1,tst\n",
                 null,

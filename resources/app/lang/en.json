@@ -814,7 +814,11 @@
             "sources": {
                 "cantrip": "cantrip.me",
                 "moxfield": "Moxfield",
-                "archidekt": "Archidekt"
+                "archidekt": "Archidekt",
+                "manabox": "ManaBox",
+                "delverlens": "Delver Lens",
+                "dragonshield": "Dragon Shield",
+                "deckbox": "Deckbox"
             },
             "explanations": {
                 "cantrip": {
@@ -824,6 +828,22 @@
                 "archidekt": {
                     "line1": "Archidekt allows you to choose the columns that you want to have exported.",
                     "line2": "Please use these columns to ensure we can map the import correctly: Quantity, Card Name, Foil, Condition, Language, Edition Code, Collector Number, Scryfall ID."
+                },
+                "manabox": {
+                    "line1": "Export the collection in ManaBox as a CSV file; with the Scryfall ID column every card keeps its exact printing.",
+                    "line2": "Binders are not imported: the container picked under 'Import to' takes every card, without one the cards are imported unsorted."
+                },
+                "delverlens": {
+                    "line1": "Export the collection in Delver Lens as a CSV file and include the Scryfall ID: without it, each card is found by its edition and collector number.",
+                    "line2": "Language, condition and foil are read where the export has these columns; without them a card is imported as English nonfoil without a condition."
+                },
+                "dragonshield": {
+                    "line1": "Export the collection in Dragon Shield's MTG Card Manager as a CSV file. Cards are found by set code and card number.",
+                    "line2": "Folders are not imported: the container picked under 'Import to' takes every card, without one the cards are imported unsorted."
+                },
+                "deckbox": {
+                    "line1": "Deckbox leaves the letters out of card numbers and numbers a few sets its own way: such cards are found by set and name.",
+                    "line2": "Etched cards are recognised by their printing note ('Foil Etched'). Tags and prices are not imported."
                 }
             },
             "results": {
@@ -845,7 +865,20 @@
                     "invalid_amount": "Invalid quantity",
                     "unmappable": "Row could not be parsed"
                 },
-                "import_another": "Import another file"
+                "import_another": "Import another file",
+                "adjusted": "{count} row(s) imported with a default value",
+                "adjusted_hint": "The file has values these rows could not be read with. Their cards were imported with a default - check them in your collection.",
+                "adjusted_table": {
+                    "value": "In the file",
+                    "imported_as": "Imported as"
+                },
+                "adjusted_value": "{field}: \"{value}\"",
+                "fields": {
+                    "language": "Language",
+                    "condition": "Condition",
+                    "finish": "Finish"
+                },
+                "no_condition": "No condition"
             },
             "steps": {
                 "upload": "Upload file",

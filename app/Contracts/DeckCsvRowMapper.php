@@ -6,7 +6,7 @@ namespace App\Contracts;
  * Contract for source-specific deck CSV row mappers.
  *
  * Each implementation handles one deck-export source format
- * (cantrip.me, Archidekt) and normalises raw CSV values to the canonical
+ * (cantrip.me, Archidekt, the card-scanner apps) and normalises raw CSV values to the canonical
  * shape the deck importer consumes.
  *
  * Distinct from {@see CsvRowMapper} (collection-side): collection rows
@@ -31,13 +31,15 @@ interface DeckCsvRowMapper
      * unparseable, etc.).
      *
      * `finish` (a label), `language` and `proxy` are the deck card's plan
-     * for its copies; null or absent leaves the deck's default.
+     * for its copies; null or absent leaves the deck's default. `set_name`
+     * names the set where the app writes no code.
      *
      * @param  array<string, string>  $row  Keyed by lowercase header name.
      * @return array{
      *     role: 'card'|'commander'|'companion',
      *     scryfall_id: ?string,
      *     set_code: string,
+     *     set_name?: string,
      *     collector_number: string,
      *     name: string,
      *     quantity: int,

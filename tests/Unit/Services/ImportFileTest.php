@@ -28,6 +28,24 @@ class ImportFileTest extends TestCase
         $this->assertSame([], ImportFile::headers(''));
     }
 
+    #[Test]
+    public function headers_read_tabs_and_the_delimiter_an_excel_sep_line_names(): void
+    {
+        $this->assertSame(['quantityx', 'name', "collector's number"], ImportFile::headers("QuantityX\tName\tCollector's number\n1x\tForest\t1\n"));
+        $this->assertSame(['folder name', 'card name'], ImportFile::headers("\"sep=,\"\r\nFolder Name,Card Name\r\nTV Wall,\"Gaea's Cradle\"\r\n"));
+        $this->assertSame(['a,b', 'c'], ImportFile::headers("sep=;\na,b;c\n1;2\n"));
+        $this->assertSame(['name', 'count'], ImportFile::headers("Name,Count\nKongming; \"Sleeping Dragon\";1\n"));
+    }
+
+    #[Test]
+    public function the_delimiter_is_the_most_frequent_of_comma_semicolon_and_tab_ties_going_to_the_comma(): void
+    {
+        $this->assertSame("\t", ImportFile::detectDelimiter("a\tb\tc,d\n"));
+        $this->assertSame(';', ImportFile::detectDelimiter("a;b;c\td\n"));
+        $this->assertSame(',', ImportFile::detectDelimiter("a,b\tc;d\n"));
+        $this->assertSame(',', ImportFile::detectDelimiter("a\n"));
+    }
+
     /**
      * @return array<string, array{0: string, 1: bool}>
      */

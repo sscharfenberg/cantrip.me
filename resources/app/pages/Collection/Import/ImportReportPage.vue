@@ -1,27 +1,42 @@
 <script setup lang="ts">
 /******************************************************************************
  * The report of the user's last collection import: what was imported,
- * merged and skipped, row by row. The server keeps it until the next import,
- * so a reload shows it again.
+ * merged and skipped, and the rows whose language, condition or finish the
+ * file has but could not be read — imported with the default — row by row.
+ * The server keeps it until the next import, so a reload shows it again.
  *****************************************************************************/
 import { Head, Link } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 import { useFormatting } from "Composables/useFormatting";
-defineProps<{
+type AdjustedField = "language" | "condition" | "finish";
+const props = defineProps<{
     report: {
         imported: number;
         merged: number;
         skipped: number;
         skipped_rows: Array<{ row: number; name: string; reason: string }>;
+        /** Rows imported with a default for a value of theirs; absent from older reports. */
+        adjusted_rows?: Array<{ row: number; name: string; field: AdjustedField; value: string }>;
         source: string;
         /** The container picked on the form, null when there was none. */
         container: { id: string; name: string } | null;
     };
 }>();
 const { formatDecimals } = useFormatting();
+const { t } = useI18n();
+const adjustedRows = computed(() => props.report.adjusted_rows ?? []);
+/** What a field that could not be read was imported as. */
+const importedAs = (field: AdjustedField): string =>
+    ({
+        language: t("enums.card_languages.en"),
+        condition: t("pages.import.results.no_condition"),
+        finish: t("enums.finishes.nonfoil")
+    })[field];
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([
     { labelKey: "pages.collection.link", href: "/collection", icon: "collection" },
@@ -67,6 +82,38 @@ setBreadcrumbs([
             </tr>
         </tbody>
     </table>
+    <template v-if="adjustedRows.length > 0">
+        <paragraph>
+            <strong>{{ $t("pages.import.results.adjusted", { count: formatDecimals(adjustedRows.length) }) }}</strong
+            ><br />
+            {{ $t("pages.import.results.adjusted_hint") }}
+        </paragraph>
+        <table class="dt__table">
+            <thead class="dt-head">
+                <tr>
+                    <th>{{ $t("pages.import.results.skipped_table.row") }}</th>
+                    <th>{{ $t("pages.import.results.skipped_table.name") }}</th>
+                    <th>{{ $t("pages.import.results.adjusted_table.value") }}</th>
+                    <th>{{ $t("pages.import.results.adjusted_table.imported_as") }}</th>
+                </tr>
+            </thead>
+            <tbody class="dt-body">
+                <tr v-for="row in adjustedRows" :key="`${row.row}-${row.field}`">
+                    <td>{{ row.row }}</td>
+                    <td>{{ row.name }}</td>
+                    <td>
+                        {{
+                            $t("pages.import.results.adjusted_value", {
+                                field: $t(`pages.import.results.fields.${row.field}`),
+                                value: row.value
+                            })
+                        }}
+                    </td>
+                    <td>{{ importedAs(row.field) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </template>
     <div class="actions">
         <Link v-if="report.container" class="btn-primary" :href="`/containers/${report.container.id}`">
             <icon name="storage" />

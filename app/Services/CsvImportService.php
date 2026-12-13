@@ -10,7 +10,6 @@ use App\Enums\ImportSource;
 use App\Models\CardStack;
 use App\Models\Container;
 use App\Models\DefaultCard;
-use App\Models\Set;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,11 +30,16 @@ class CsvImportService
      *
      * Uses bulk queries to avoid per-row DB overhead:
      * 1. Parse all rows and normalize via mapper
-     * 2. Bulk-resolve cards (Scryfall IDs + set/collector# fallback)
+     * 2. Bulk-resolve cards ({@see ImportPrintings}: Scryfall ids, else set and collector number with the name checked)
      * 3. Bulk-fetch existing stacks to detect merges
      * 4. Batch insert new stacks, batch update merged stacks
      *
-     * @return array{imported: int, merged: int, skipped: int, skipped_rows: array<array{row: int, name: string, reason: string}>}
+     * A language, condition or finish the file has but the mapper cannot
+     * read does not cost the row its cards: they are imported as English,
+     * without a condition, or nonfoil, and the row is listed in
+     * `adjusted_rows` with the value as the file has it.
+     *
+     * @return array{imported: int, merged: int, skipped: int, skipped_rows: array<array{row: int, name: string, reason: string}>, adjusted_rows: list<array{row: int, name: string, field: string, value: string}>}
      *
      * @throws ValidationException When the file is unparseable or missing required headers.
      */
@@ -63,15 +67,16 @@ class CsvImportService
         fclose($handle);
 
         // Phase 2: Bulk-resolve cards.
-        $cardMap = self::bulkResolveCards($parsedRows['rows']);
+        $cardIds = ImportPrintings::resolve(array_map(fn (array $row): array => $row['mapped'], $parsedRows['rows']));
 
         // Phase 3: Match cards to rows, separate valid from skipped.
         $validRows = [];
         $skipped = $parsedRows['skipped'];
         $skippedRows = $parsedRows['skipped_rows'];
+        $adjustedRows = [];
 
-        foreach ($parsedRows['rows'] as $row) {
-            $cardId = self::resolvedCardId($cardMap, $row['mapped']);
+        foreach ($parsedRows['rows'] as $index => $row) {
+            $cardId = $cardIds[$index] ?? null;
 
             if (! $cardId) {
                 $skipped++;
@@ -86,6 +91,9 @@ class CsvImportService
 
             $row['card_id'] = $cardId;
             $validRows[] = $row;
+            foreach ($row['adjusted'] as $field => $value) {
+                $adjustedRows[] = ['row' => $row['line'], 'name' => $row['mapped']['name'] ?: '?', 'field' => $field, 'value' => $value];
+            }
         }
 
         // Phase 3a: A finish the printing does not exist in becomes one it
@@ -120,6 +128,7 @@ class CsvImportService
             'merged' => $result['merged'],
             'skipped' => $skipped,
             'skipped_rows' => $skippedRows,
+            'adjusted_rows' => $adjustedRows,
         ];
     }
 
@@ -128,7 +137,7 @@ class CsvImportService
      *
      * @param  resource  $handle
      * @param  array<string, int>  $headerMap
-     * @return array{rows: array<array{line: int, mapped: array}>, skipped: int, skipped_rows: array<array{row: int, name: string, reason: string}>}
+     * @return array{rows: list<array{line: int, mapped: array, adjusted: array<string, string>}>, skipped: int, skipped_rows: array<array{row: int, name: string, reason: string}>}
      */
     private static function parseAllRows($handle, CsvRowMapper $mapper, array $headerMap, string $delimiter = ','): array
     {
@@ -155,15 +164,15 @@ class CsvImportService
             }
 
             $mapped = self::sanitize($mapped);
-            $skipReason = self::validateMappedRow($mapped);
-            if ($skipReason) {
+            if ($mapped['amount'] < 1 || $mapped['amount'] > CardStack::MAX_AMOUNT) {
                 $skipped++;
-                $skippedRows[] = ['row' => $lineNumber, 'name' => $mapped['name'] ?: '?', 'reason' => $skipReason];
+                $skippedRows[] = ['row' => $lineNumber, 'name' => $mapped['name'] ?: '?', 'reason' => 'invalid_amount'];
 
                 continue;
             }
 
-            $rows[] = ['line' => $lineNumber, 'mapped' => $mapped];
+            [$mapped, $adjusted] = self::withDefaults($mapped);
+            $rows[] = ['line' => $lineNumber, 'mapped' => $mapped, 'adjusted' => $adjusted];
         }
 
         return ['rows' => $rows, 'skipped' => $skipped, 'skipped_rows' => $skippedRows];
@@ -186,103 +195,47 @@ class CsvImportService
         $containerId = $mapped['container_id'] ?? null;
         $mapped['container_id'] = is_string($containerId) && Str::isUuid($containerId) ? $containerId : null;
         $mapped['proxy'] = (bool) ($mapped['proxy'] ?? false);
+        $mapped['name'] = (string) ($mapped['name'] ?? '');
+        $mapped['set_name'] = (string) ($mapped['set_name'] ?? '');
 
         return $mapped;
     }
 
     /**
-     * Bulk-resolve DefaultCard IDs by Scryfall ID, and by set and collector
-     * number for every row that has them — the fallback for a row without an
-     * id and for one whose id Scryfall no longer knows.
+     * The row with a default for each value it has that cannot be stored —
+     * English, no condition, nonfoil — and the values replaced, as the file
+     * has them (the mapper's `unread`, else the mapped value), shortened
+     * for the report.
      *
-     * Returns a map of lookup key → default_card_id.
-     *
-     * @param  array<array{mapped: array}>  $rows
-     * @return array<string, string>
+     * @param  array<string, mixed>  $mapped
+     * @return array{0: array<string, mixed>, 1: array<string, string>}
      */
-    private static function bulkResolveCards(array $rows): array
+    private static function withDefaults(array $mapped): array
     {
-        $cardMap = [];
+        $unread = is_array($mapped['unread'] ?? null) ? $mapped['unread'] : [];
+        $adjusted = [];
+        $note = function (string $field) use (&$adjusted, $unread, $mapped): void {
+            $value = (string) ($unread[$field] ?? $mapped[$field] ?? '');
+            $adjusted[$field] = mb_strlen($value) > 40 ? mb_substr($value, 0, 39).'…' : $value;
+        };
 
-        // Collect Scryfall IDs for direct lookup.
-        $scryfallIds = [];
-        $fallbackRows = [];
-
-        foreach ($rows as $row) {
-            $mapped = $row['mapped'];
-            if ($mapped['scryfall_id']) {
-                $scryfallIds[] = $mapped['scryfall_id'];
-            }
-            if ($mapped['set_code'] !== '' && $mapped['collector_number'] !== '') {
-                $fallbackRows[] = $mapped;
-            }
+        if (! is_string($mapped['language'] ?? null) || CardLanguage::tryFrom($mapped['language']) === null) {
+            $note('language');
+            $mapped['language'] = CardLanguage::En->value;
         }
 
-        // Bulk fetch by Scryfall ID.
-        if ($scryfallIds) {
-            $found = DefaultCard::whereIn('id', array_unique($scryfallIds))
-                ->pluck('id')
-                ->flip()
-                ->all();
-
-            foreach ($found as $id => $ignored) {
-                $cardMap["scryfall:{$id}"] = $id;
-            }
+        $condition = $mapped['condition'] ?? null;
+        if (($condition !== null && (! is_string($condition) || CardCondition::tryFrom($condition) === null)) || ($condition === null && isset($unread['condition']))) {
+            $note('condition');
+            $mapped['condition'] = null;
         }
 
-        // Bulk fetch by set code + collector number.
-        if ($fallbackRows) {
-            // Resolve all needed set codes → IDs in one query.
-            $setCodes = array_unique(array_column($fallbackRows, 'set_code'));
-            $setMap = Set::whereIn('code', $setCodes)->pluck('id', 'code')->all();
-
-            // Group by set_id to batch card lookups.
-            $bySet = [];
-            foreach ($fallbackRows as $mapped) {
-                $setId = $setMap[$mapped['set_code']] ?? null;
-                if ($setId) {
-                    $bySet[$setId][] = $mapped['collector_number'];
-                }
-            }
-
-            foreach ($bySet as $setId => $collectorNumbers) {
-                $cards = DefaultCard::where('set_id', $setId)
-                    ->whereIn('collector_number', array_unique($collectorNumbers))
-                    ->get(['id', 'collector_number']);
-
-                foreach ($cards as $card) {
-                    $cardMap["set:{$setId}:{$card->collector_number}"] = $card->id;
-                }
-            }
-
-            // Build reverse map from set_code to set_id for key generation.
-            foreach ($fallbackRows as $mapped) {
-                $setId = $setMap[$mapped['set_code']] ?? null;
-                if ($setId) {
-                    $key = "set:{$setId}:{$mapped['collector_number']}";
-                    // Already populated above, just ensure the alias key works.
-                    if (isset($cardMap[$key])) {
-                        $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"] = $cardMap[$key];
-                    }
-                }
-            }
+        if (! is_string($mapped['finish'] ?? null) || Finish::fromLabel($mapped['finish']) === null || isset($unread['finish'])) {
+            $note('finish');
+            $mapped['finish'] = Finish::Nonfoil->label();
         }
 
-        return $cardMap;
-    }
-
-    /**
-     * The printing a row names: its Scryfall id's, else the one at its set
-     * and collector number.
-     *
-     * @param  array<string, string>  $cardMap
-     * @param  array{scryfall_id: ?string, set_code: string, collector_number: string}  $mapped
-     */
-    private static function resolvedCardId(array $cardMap, array $mapped): ?string
-    {
-        return ($mapped['scryfall_id'] ? $cardMap["scryfall:{$mapped['scryfall_id']}"] ?? null : null)
-            ?? $cardMap["fallback:{$mapped['set_code']}:{$mapped['collector_number']}"]
-            ?? null;
+        return [$mapped, $adjusted];
     }
 
     /**
@@ -400,7 +353,7 @@ class CsvImportService
     /**
      * Bulk-verify which container IDs from mapped rows belong to the user.
      *
-     * @param  array<array{mapped: array}>  $validRows
+     * @param  array<array{mapped: array, ...}>  $validRows
      * @return array<string, true> Set of owned container UUIDs.
      */
     private static function resolveOwnedContainers(User $user, array $validRows): array
@@ -486,31 +439,5 @@ class CsvImportService
         }
 
         return $row;
-    }
-
-    /**
-     * Validate a mapped row's values. Returns a skip reason or null if valid.
-     *
-     * @param  array{amount: int, language: string, condition: ?string, finish: string}  $mapped
-     */
-    private static function validateMappedRow(array $mapped): ?string
-    {
-        if ($mapped['amount'] < 1 || $mapped['amount'] > CardStack::MAX_AMOUNT) {
-            return 'invalid_amount';
-        }
-
-        if (! CardLanguage::tryFrom($mapped['language'])) {
-            return 'invalid_language';
-        }
-
-        if ($mapped['condition'] !== null && ! CardCondition::tryFrom($mapped['condition'])) {
-            return 'invalid_condition';
-        }
-
-        if (! Finish::fromLabel($mapped['finish'])) {
-            return 'invalid_finish';
-        }
-
-        return null;
     }
 }

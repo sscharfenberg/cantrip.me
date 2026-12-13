@@ -66,8 +66,12 @@ class ArchidektMapper implements CsvRowMapper
             return null;
         }
 
-        $condition = trim($row['condition'] ?? '');
-        $finish = trim($row['finish'] ?? '');
+        $languageValue = trim($row['language'] ?? '');
+        $conditionValue = trim($row['condition'] ?? '');
+        $finishValue = trim($row['finish'] ?? '');
+        $language = $languageValue === '' ? 'en' : (self::LANGUAGE_MAP[strtoupper($languageValue)] ?? null);
+        $condition = self::CONDITION_MAP[$conditionValue] ?? null;
+        $finish = $finishValue === '' ? 'nonfoil' : (self::FINISH_MAP[$finishValue] ?? null);
 
         return [
             'scryfall_id' => trim($row['scryfall id'] ?? '') ?: null,
@@ -75,9 +79,14 @@ class ArchidektMapper implements CsvRowMapper
             'collector_number' => trim($row['collector number'] ?? ''),
             'amount' => $amount,
             'name' => trim($row['name'] ?? ''),
-            'language' => self::LANGUAGE_MAP[strtoupper(trim($row['language'] ?? 'EN'))] ?? null,
-            'condition' => self::CONDITION_MAP[$condition] ?? null,
-            'finish' => self::FINISH_MAP[$finish] ?? 'nonfoil',
+            'language' => $language,
+            'condition' => $condition,
+            'finish' => $finish ?? 'nonfoil',
+            'unread' => ImportValues::unread([
+                'language' => [$languageValue, $language],
+                'condition' => [$conditionValue, $condition],
+                'finish' => [$finishValue, $finish],
+            ]),
         ];
     }
 }

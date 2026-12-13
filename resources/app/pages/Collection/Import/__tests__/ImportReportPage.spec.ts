@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { setTestMessages } from "@/test/i18n.ts";
 import ImportReportPage from "../ImportReportPage.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
@@ -38,6 +39,51 @@ describe("Collection ImportReportPage", () => {
 
         expect(wrapper.find("table").exists()).toBe(false);
         expect(wrapper.text()).not.toContain("pages.import.results.skipped");
+    });
+
+    it("lists the rows imported with a default, the value as the file has it and what it became", () => {
+        setTestMessages({
+            de: {
+                enums: { card_languages: { en: "Englisch" }, finishes: { nonfoil: "Normal" } },
+                pages: {
+                    import: {
+                        results: {
+                            adjusted: "{count} mit Standardwert",
+                            adjusted_value: '{field}: "{value}"',
+                            fields: { language: "Sprache", condition: "Zustand", finish: "Finish" },
+                            no_condition: "Kein Zustand"
+                        }
+                    }
+                }
+            }
+        });
+        const wrapper = mount(ImportReportPage, {
+            props: {
+                report: report({
+                    adjusted_rows: [
+                        { row: 4, name: "Arcane Signet", field: "language", value: "tlh" },
+                        { row: 4, name: "Arcane Signet", field: "condition", value: "gem_mint" },
+                        { row: 9, name: "Sol Ring", field: "finish", value: "shiny" }
+                    ]
+                })
+            }
+        });
+
+        expect(wrapper.text()).toContain("3 mit Standardwert");
+        const rows = wrapper.findAll("tbody tr").map(row => row.findAll("td").map(cell => cell.text()));
+        expect(rows).toEqual([
+            ["4", "Arcane Signet", 'Sprache: "tlh"', "Englisch"],
+            ["4", "Arcane Signet", 'Zustand: "gem_mint"', "Kein Zustand"],
+            ["9", "Sol Ring", 'Finish: "shiny"', "Normal"]
+        ]);
+    });
+
+    it("reads a report from before rows could be imported with a default", () => {
+        const older = report();
+        delete older.adjusted_rows;
+        const wrapper = mount(ImportReportPage, { props: { report: older } });
+
+        expect(wrapper.find("table").exists()).toBe(false);
     });
 
     it("leads to the container the cards went into, else to the collection", () => {

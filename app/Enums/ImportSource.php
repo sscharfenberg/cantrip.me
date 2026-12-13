@@ -5,6 +5,10 @@ namespace App\Enums;
 use App\Contracts\CsvRowMapper;
 use App\Services\CsvMappers\ArchidektMapper;
 use App\Services\CsvMappers\CantripMapper;
+use App\Services\CsvMappers\DeckboxMapper;
+use App\Services\CsvMappers\DelverLensMapper;
+use App\Services\CsvMappers\DragonShieldMapper;
+use App\Services\CsvMappers\ManaBoxMapper;
 use App\Services\CsvMappers\MoxfieldMapper;
 use App\Services\ImportFile;
 
@@ -19,6 +23,10 @@ enum ImportSource: string
     case Cantrip = 'cantrip';
     case Moxfield = 'moxfield';
     case Archidekt = 'archidekt';
+    case ManaBox = 'manabox';
+    case DelverLens = 'delverlens';
+    case DragonShield = 'dragonshield';
+    case Deckbox = 'deckbox';
 
     /** The mapper that reads this source's rows. */
     public function mapper(): CsvRowMapper
@@ -27,6 +35,10 @@ enum ImportSource: string
             self::Cantrip => new CantripMapper,
             self::Moxfield => new MoxfieldMapper,
             self::Archidekt => new ArchidektMapper,
+            self::ManaBox => new ManaBoxMapper,
+            self::DelverLens => new DelverLensMapper,
+            self::DragonShield => new DragonShieldMapper,
+            self::Deckbox => new DeckboxMapper,
         };
     }
 

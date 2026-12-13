@@ -31,7 +31,7 @@ class CantripMapper implements CsvRowMapper
             'collector_number' => trim($row['collector number'] ?? ''),
             'amount' => $amount,
             'name' => CsvCell::untext(trim($row['name'] ?? '')),
-            'language' => trim($row['language'] ?? 'en'),
+            'language' => trim($row['language'] ?? '') ?: 'en',
             'condition' => trim($row['condition'] ?? '') ?: null,
             'finish' => trim($row['foil'] ?? 'nonfoil') ?: 'nonfoil',
             'container_id' => trim($row['container id'] ?? '') ?: null,

@@ -814,7 +814,11 @@
             "sources": {
                 "cantrip": "cantrip.me",
                 "moxfield": "Moxfield",
-                "archidekt": "Archidekt"
+                "archidekt": "Archidekt",
+                "manabox": "ManaBox",
+                "delverlens": "Delver Lens",
+                "dragonshield": "Dragon Shield",
+                "deckbox": "Deckbox"
             },
             "explanations": {
                 "cantrip": {
@@ -824,6 +828,22 @@
                 "archidekt": {
                     "line1": "Archidekt ermöglicht es die Spalten auszuwählen die man exportiert.",
                     "line2": "Bitte nutze diese Spalten damit wir die Karten richtig zuordnen können: Quantity, Card Name, Foil, Condition, Language, Edition Code, Collector Number, Scryfall ID."
+                },
+                "manabox": {
+                    "line1": "Exportiere die Sammlung in ManaBox als CSV-Datei; mit der Spalte Scryfall ID behält jede Karte genau ihre Druckversion.",
+                    "line2": "Binder werden nicht übernommen: Ein unter 'Importieren nach' gewählter Container nimmt alle Karten auf, ohne Auswahl werden sie unsortiert importiert."
+                },
+                "delverlens": {
+                    "line1": "Exportiere die Sammlung in Delver Lens als CSV-Datei mit der Scryfall ID: Ohne sie wird jede Karte über ihre Edition und Sammlernummer gesucht.",
+                    "line2": "Sprache, Zustand und Foil werden gelesen, wenn der Export diese Spalten enthält; ohne sie wird eine Karte als englisch, normal und ohne Zustand importiert."
+                },
+                "dragonshield": {
+                    "line1": "Exportiere die Sammlung im MTG Card Manager von Dragon Shield als CSV-Datei. Karten werden über Set-Code und Kartennummer gefunden.",
+                    "line2": "Ordner werden nicht übernommen: Ein unter 'Importieren nach' gewählter Container nimmt alle Karten auf, ohne Auswahl werden sie unsortiert importiert."
+                },
+                "deckbox": {
+                    "line1": "Deckbox lässt die Buchstaben in Kartennummern weg und nummeriert einige Sets auf eigene Art: Solche Karten werden über Set und Name gefunden.",
+                    "line2": "Geätzte Karten werden an ihrer Druckanmerkung ('Foil Etched') erkannt. Tags und Preise werden nicht übernommen."
                 }
             },
             "results": {
@@ -845,7 +865,20 @@
                     "invalid_amount": "Ungültige Anzahl",
                     "unmappable": "Zeile konnte nicht verarbeitet werden"
                 },
-                "import_another": "Weitere Datei importieren"
+                "import_another": "Weitere Datei importieren",
+                "adjusted": "{count} Zeile(n) mit einem Standardwert importiert",
+                "adjusted_hint": "Die Datei enthält Werte, die für diese Zeilen nicht erkannt wurden. Ihre Karten wurden mit einem Standardwert importiert - prüfe sie in deiner Sammlung.",
+                "adjusted_table": {
+                    "value": "In der Datei",
+                    "imported_as": "Importiert als"
+                },
+                "adjusted_value": "{field}: \"{value}\"",
+                "fields": {
+                    "language": "Sprache",
+                    "condition": "Zustand",
+                    "finish": "Finish"
+                },
+                "no_condition": "Kein Zustand"
             },
             "steps": {
                 "upload": "Datei hochladen",

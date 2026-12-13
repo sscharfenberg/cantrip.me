@@ -36,6 +36,8 @@ const props = defineProps<{
 }>();
 /** How long "done" shows before the report opens. */
 const REPORT_DELAY_MS = 800;
+/** Sources with a note on how their export is read (`pages.import.explanations.<source>`). */
+const SOURCES_WITH_EXPLANATION = ["cantrip", "archidekt", "manabox", "delverlens", "dragonshield", "deckbox"];
 const { t } = useI18n();
 const page = usePage();
 const { setBreadcrumbs } = useBreadcrumbs();
@@ -200,7 +202,7 @@ const submit = async (): Promise<void> => {
                     @change="selectedSource = $event"
                 />
             </form-group>
-            <form-group v-if="['cantrip', 'archidekt'].includes(selectedSource)">
+            <form-group v-if="SOURCES_WITH_EXPLANATION.includes(selectedSource)">
                 <form-legend
                     :items="[
                         { slot: 'line1', icon: 'info' },

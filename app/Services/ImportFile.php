@@ -6,7 +6,7 @@ namespace App\Services;
  * What every import file has in common, whichever app wrote it.
  *
  * Files arrive from cantrip.me, Moxfield, Archidekt and the card-scanner
- * apps: comma- or semicolon-separated tables, or plain deck lists. The upload
+ * apps: comma-, semicolon- or tab-separated tables, or plain deck lists. The upload
  * turns them into clean UTF-8 text once ({@see normalize()}); detection and
  * the imports then read the header row the same way ({@see readHeader()}),
  * and the upload tells a table from a deck list ({@see isTable()},
@@ -38,8 +38,10 @@ final class ImportFile
 
     /**
      * Read a table up to and including its header row: step over a byte
-     * order mark and the extra first line Excel's data import writes
-     * ("Column1;Column2;…"), then take the delimiter from the header.
+     * order mark and an extra first line — the placeholder names Excel's
+     * data import writes ("Column1;Column2;…"), or the `sep=,` line that
+     * tells Excel the delimiter (Dragon Shield) — then take the delimiter
+     * from that line or the header.
      *
      * @param  resource  $handle  at the start of the file
      * @return array{headers: list<string>, delimiter: string}|null null when
@@ -53,11 +55,12 @@ final class ImportFile
 
         $position = ftell($handle);
         $firstLine = fgets($handle);
-        if ($firstLine === false || ! self::isExcelPlaceholderLine($firstLine)) {
+        $named = $firstLine === false ? null : self::separatorLineDelimiter($firstLine);
+        if ($firstLine === false || ($named === null && ! self::isExcelPlaceholderLine($firstLine))) {
             fseek($handle, (int) $position);
         }
 
-        $delimiter = self::detectDelimiter($handle);
+        $delimiter = $named ?? self::detectDelimiter($handle);
 
         $row = fgetcsv($handle, separator: $delimiter, escape: '\\');
         if (! is_array($row) || $row === [null]) {
@@ -146,8 +149,9 @@ final class ImportFile
     }
 
     /**
-     * The delimiter of a table, read from its first line: a semicolon when
-     * it has more of them than commas, otherwise a comma.
+     * The delimiter of a table, read from its first line: a tab or a
+     * semicolon when the line has more of it than of the other two
+     * (Delver Lens writes tabs), otherwise a comma.
      *
      * @param  string|resource  $input  the text, or a stream at its first line (left where it was)
      */
@@ -161,7 +165,11 @@ final class ImportFile
             fseek($input, $position);
         }
 
-        return substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+        $counts = [',' => substr_count($firstLine, ','), ';' => substr_count($firstLine, ';'), "\t" => substr_count($firstLine, "\t")];
+        arsort($counts);
+        $delimiter = array_key_first($counts);
+
+        return $counts[$delimiter] > $counts[','] ? (string) $delimiter : ',';
     }
 
     /**
@@ -201,6 +209,15 @@ final class ImportFile
     private static function isExcelPlaceholderLine(string $line): bool
     {
         return preg_match('/^"?Column\d+([;,\t]Column\d+)*"?$/i', trim($line)) === 1;
+    }
+
+    /**
+     * The delimiter an Excel `sep=` line names ("sep=,", quoted or not), or
+     * null when the line is none.
+     */
+    private static function separatorLineDelimiter(string $line): ?string
+    {
+        return preg_match('/^"?sep=([,;\t])"?$/i', rtrim($line, "\r\n"), $match) === 1 ? $match[1] : null;
     }
 
     /**
