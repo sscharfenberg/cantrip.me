@@ -75,7 +75,6 @@
         "stylelint-order": "^9.0.0",
         "stylelint-scss": "^7.5.0",
         "svgo": "^4.1.0",
-        "svgstore": "^3.0.1",
         "typescript": "~6.0.3",
         "vite": "^8.3.5",
         "vite-plugin-image-optimizer": "^2.0.3",
