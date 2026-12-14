@@ -214,7 +214,7 @@ class ImportUploadTest extends TestCase
             ],
             'Deckbox with them' => [
                 "Count,Name,Section,Scryfall ID\n1,Sol Ring,main,".self::SCRYFALL_ID."\n",
-                "1 Sol Ring\n",
+                "Deck\n1 Sol Ring\n",
                 'deckbox', null,
             ],
             'Delver Lens, tab-separated, its commander flagged' => [
@@ -224,7 +224,7 @@ class ImportUploadTest extends TestCase
             ],
             'Dragon Shield, below its sep line' => [
                 "\"sep=,\"\r\nCard Type,Quantity,Card Name,Mana Cost,Min Price (MARKET)\r\ncreature,1,Lotus Cobra,{1}{G},4.38\r\nland,30,Forest,,0.10\r\n",
-                "1 Lotus Cobra\n30 Forest\n",
+                "Deck\n1 Lotus Cobra\n30 Forest\n",
                 'dragonshield', null,
             ],
         ];
@@ -238,6 +238,44 @@ class ImportUploadTest extends TestCase
 
         $this->assertSame(['kind' => 'list', 'source' => null, 'app' => $app, 'hint' => $hint], array_intersect_key($response->json(), array_flip(['kind', 'source', 'app', 'hint'])));
         $this->assertSame($list, Storage::disk('tmp')->get($response->json('filename')));
+    }
+
+    /**
+     * Real deck exports, as each site or app wrote them. All are Commander
+     * decks; Deckbox, Delver Lens and Dragon Shield mark no commander, and
+     * Moxfield's "Copy Plain Text" and Deckbox's text export only list it
+     * first, so those suggest the format by their 100 cards.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string|null, 3: string|null, 4: string|null}>
+     */
+    public static function exportedDeckFiles(): array
+    {
+        return [
+            'Archidekt' => ['archidekt/deck-omnomnomnath.csv', 'csv', 'archidekt', 'commander', null],
+            'Archidekt with secondary categories' => ['archidekt/deck-equipment-voltron.csv', 'csv', 'archidekt', 'commander', null],
+            'Deckbox' => ['deckbox/deck-auntie-ool.csv', 'list', null, 'commander', 'deckbox'],
+            'Deckbox with Scryfall ids' => ['deckbox/deck-auntie-ool-scryfall-id.csv', 'list', null, 'commander', 'deckbox'],
+            'Deckbox as text' => ['deckbox/deck-auntie-ool.txt', 'list', null, 'commander', null],
+            'Delver Lens' => ['delver-lens/deck-grixis.csv', 'list', null, 'commander', 'delverlens'],
+            'Dragon Shield' => ['dragon-shield/deck-omnath.csv', 'list', null, 'commander', 'dragonshield'],
+            'ManaBox' => ['manabox/deck-angels.txt', 'list', null, 'commander', null],
+            'ManaBox, another deck' => ['manabox/deck-federation-fleet.txt', 'list', null, 'commander', null],
+            'Moxfield, Copy Plain Text' => ['moxfield/deck-queen-marchesa.txt', 'list', null, 'commander', null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('exportedDeckFiles')]
+    public function each_real_deck_export_is_recognised(string $file, string $kind, ?string $source, ?string $format, ?string $app): void
+    {
+        $content = (string) file_get_contents(__DIR__.'/../Fixtures/exports/'.$file);
+
+        $response = $this->upload('/decks/import/upload', basename($file), $content)->assertOk();
+
+        $this->assertSame(
+            ['kind' => $kind, 'source' => $source, 'format' => $format, 'app' => $app],
+            array_intersect_key($response->json(), array_flip(['kind', 'source', 'format', 'app'])),
+        );
     }
 
     #[Test]

@@ -4,6 +4,7 @@ import { makeCommanderResult, makeDeckListCard, makeDeckListLine, makeParseResul
 import type { ChosenCommandZone, LineChoice } from "../deckListImport.ts";
 import {
     blockingLines,
+    commandZonePrintings,
     effectiveLines,
     lineWarnings,
     submissionRows,
@@ -250,5 +251,55 @@ describe("zoneTotals and submissionRows", () => {
                 finish: null
             }
         ]);
+    });
+});
+
+describe("commandZonePrintings", () => {
+    const marchesa = makeDeckListCard("Queen Marchesa", { default_card_id: "printing-cmr-531" });
+    const zoneOf = (commander: string) => ({ ...noCommandZone, commander: makeCommanderResult(commander) });
+
+    it("keeps the printing and finish of a pre-filled card, and of no card left out of the zone", () => {
+        const zone = zoneOf("Krenko, Mob Boss");
+        const prefilled = {
+            printings: { "oracle-Krenko, Mob Boss": "printing-ddt-52", "oracle-Picked Over": "printing-x" },
+            finishes: { "oracle-Krenko, Mob Boss": "foil" as const, "oracle-Picked Over": "etched" as const }
+        };
+
+        expect(commandZonePrintings(zone, prefilled, [])).toEqual({
+            printings: { "oracle-Krenko, Mob Boss": "printing-ddt-52" },
+            finishes: { "oracle-Krenko, Mob Boss": "foil" }
+        });
+    });
+
+    it("gives a card picked from the list the printing and finish of the line it took its copy from", () => {
+        const zone = zoneOf("Queen Marchesa");
+        const lines = [makeDeckListLine(marchesa, { finish: "etched" }), makeDeckListLine()];
+        const effective = effectiveLines(makeParseResult(lines).lines, {}, {}, zone);
+
+        expect(commandZonePrintings(zone, { printings: {}, finishes: {} }, effective)).toEqual({
+            printings: { "oracle-Queen Marchesa": "printing-cmr-531" },
+            finishes: { "oracle-Queen Marchesa": "etched" }
+        });
+    });
+
+    it("gives a picked card nothing when no line of the list held it, or the line no copy", () => {
+        const zone = zoneOf("Queen Marchesa");
+        const unpicked = effectiveLines(makeParseResult([makeDeckListLine()]).lines, {}, {}, zone);
+        // A side-board copy is not taken out for the command zone.
+        const side = effectiveLines(
+            makeParseResult([makeDeckListLine(marchesa, { zone: "side", finish: "foil" })]).lines,
+            {},
+            {},
+            zone
+        );
+
+        expect(commandZonePrintings(zone, { printings: {}, finishes: {} }, unpicked)).toEqual({
+            printings: {},
+            finishes: {}
+        });
+        expect(commandZonePrintings(zone, { printings: {}, finishes: {} }, side)).toEqual({
+            printings: {},
+            finishes: {}
+        });
     });
 });

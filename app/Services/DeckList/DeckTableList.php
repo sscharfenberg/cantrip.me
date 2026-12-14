@@ -15,7 +15,10 @@ use Illuminate\Support\Facades\DB;
  * Lens's tab-separated `QuantityX`, `Is Commander?` and `Scryfall ID`, Dragon
  * Shield's `Card Type,Quantity,Card Name`. None of them marks the commander
  * reliably, so instead of the deck CSV import they go through the list
- * import's review, which asks for the command zone. Any table with a count
+ * import's review, which asks for the command zone. Every section is written
+ * under its header, the main deck under `Deck` too: a list that opens with
+ * cards leads with its command zone ({@see DeckListResolver}), and a table's
+ * first row is only the first by name or by type. Any table with a count
  * and a card name column is read so: one line per row, the printing kept as
  * `(SET) number` where a Scryfall id or set and number find it
  * ({@see ImportPrintings}; an `Edition` is tried as a set code, as Moxfield
@@ -143,14 +146,11 @@ final class DeckTableList
         }
 
         $text = [];
-        $onlyMain = array_keys($sections) === ['Deck'];
         foreach (self::ORDER as $section) {
             if (! isset($sections[$section])) {
                 continue;
             }
-            if (! $onlyMain) {
-                $text[] = $section;
-            }
+            $text[] = $section;
             array_push($text, ...$sections[$section]);
         }
 

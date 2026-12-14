@@ -142,6 +142,7 @@ const confirm = async (): Promise<void> => {
     if (!canConfirm.value) return;
     submitting.value = true;
     errors.value = {};
+    const pasted = commandZonePrintings(commandZone.value, props.result.command_zone, effective.value);
     try {
         const response = await fetch("/decks/import-list", {
             method: "POST",
@@ -160,9 +161,8 @@ const confirm = async (): Promise<void> => {
                     props.result.rules.hasSignatureSpell && partner.value
                         ? (partnerSignatureSpell.value?.id ?? null)
                         : null,
-                command_zone_printings: commandZonePrintings(commandZone.value, props.result.command_zone.printings),
-                // Same rule as the printings: only for cards still the pre-filled ones.
-                command_zone_finishes: commandZonePrintings(commandZone.value, props.result.command_zone.finishes),
+                command_zone_printings: pasted.printings,
+                command_zone_finishes: pasted.finishes,
                 rows: submissionRows(effective.value)
             })
         });

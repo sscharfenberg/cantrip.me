@@ -1,0 +1,80 @@
+"sep=,"
+Card Type,Quantity,Card Name,Mana Cost,Min Price (MARKET)
+creature,1,Lotus Cobra,{1}{G},4.38
+creature,1,Sakura-Tribe Elder,{1}{G},0.35
+creature,1,"Azusa, Lost but Seeking",{2}{G},11.32
+creature,1,Ramunap Excavator,{2}{G},4.04
+creature,1,Scute Swarm,{2}{G},4.43
+creature,1,Tireless Tracker,{2}{G},0.23
+creature,1,Traveling Chocobo,{2}{G},18.37
+creature,1,"Mina and Denn, Wildborn",{2}{R}{G},0.91
+creature,1,Oracle of Mul Daya,{3}{G},3.68
+creature,1,"Purphoros, God of the Forge",{3}{R},24.60
+creature,1,Terror of the Peaks,{3}{R}{R},29.61
+creature,1,"Titania, Protector of Argoth",{3}{G}{G},0.39
+creature,1,Ancient Greenwarden,{4}{G}{G},5.08
+creature,1,Rampaging Baloths,{4}{G}{G},0.33
+creature,1,Avenger of Zendikar,{5}{G}{G},0.54
+creature,1,Cultivator Colossus,{4}{G}{G}{G},5.01
+creature,1,"Omnath, Locus of Rage",{3}{R}{R}{G}{G},0.39
+planeswalker,1,Wrenn and Six,{R}{G},7.85
+instant,1,Harrow,{2}{G},0.32
+instant,1,Roiling Regrowth,{2}{G},0.33
+instant,1,Volcanic Fallout,{1}{R}{R},0.15
+instant,1,Force of Vigor,{2}{G}{G},5.29
+instant,1,Return of the Wildspeaker,{4}{G},2.15
+sorcery,1,End the Festivities,{R},0.37
+sorcery,1,"Green Sun's Zenith",{X}{G},28.66
+sorcery,1,Rolling Earthquake,{X}{R},2.83
+sorcery,1,Shattering Spree,{R},0.67
+sorcery,1,Farseek,{1}{G},0.56
+sorcery,1,"Nature's Lore",{1}{G},2.30
+sorcery,1,Rampant Growth,{1}{G},0.36
+sorcery,1,Savage Twister,{X}{R}{G},0.11
+sorcery,1,Sylvan Scrying,{1}{G},0.26
+sorcery,1,Cultivate,{2}{G},0.38
+sorcery,1,Far Wanderings,{2}{G},0.19
+sorcery,1,"Kodama's Reach",{2}{G},1.79
+sorcery,1,"Nissa's Pilgrimage",{2}{G},0.29
+sorcery,1,Explosive Vegetation,{3}{G},0.27
+sorcery,1,Fiery Confluence,{2}{R}{R},0.36
+sorcery,1,Migration Path,{3}{G},0.30
+sorcery,1,Scapeshift,{2}{G}{G},43.61
+sorcery,1,Skyshroud Claim,{3}{G},0.81
+sorcery,1,Shamanic Revelation,{3}{G}{G},0.52
+sorcery,1,"Rishkar's Expertise",{4}{G}{G},3.02
+sorcery,1,Blasphemous Act,{8}{R},0.84
+artifact,1,Zuran Orb,{0},1.55
+artifact,1,Amulet of Vigor,{1},48.39
+artifact,1,Sol Ring,{1},1.13
+artifact,1,"Ashnod's Altar",{3},8.95
+artifact,1,Crucible of Worlds,{3},25.97
+artifact,1,"Nevinyrral's Disk",{4},0.41
+enchantment,1,Exploration,{G},15.64
+enchantment,1,Goblin Bombardment,{1}{R},1.51
+enchantment,1,Khalni Heart Expedition,{1}{G},0.30
+enchantment,1,Sylvan Library,{1}{G},24.56
+enchantment,1,Elemental Bond,{2}{G},2.34
+enchantment,1,"Garruk's Uprising",{2}{G},0.42
+enchantment,1,Parallel Lives,{3}{G},26.32
+enchantment,1,Doubling Season,{4}{G},31.30
+enchantment,1,Where Ancients Tread,{4}{R},0.75
+enchantment,1,Warstorm Surge,{5}{R},0.50
+land,1,Blighted Woodland,,0.27
+land,1,Cinder Glade,,0.29
+land,1,Command Tower,,0.19
+land,1,Evolving Wilds,,0.09
+land,1,Fabled Passage,,0.69
+land,1,Ghost Quarter,,0.44
+land,1,Gruul Turf,,0.20
+land,1,Kessig Wolf Run,,0.37
+land,4,Mountain,,0.10
+land,1,Mountain Valley,,0.20
+land,1,Myriad Landscape,,0.26
+land,1,Prismatic Vista,,29.41
+land,1,Rootbound Crag,,0.33
+land,20,Snow-Covered Forest,,1.04
+land,1,Stomping Ground,,5.40
+land,1,Taiga,,229.93
+land,1,Terramorphic Expanse,,0.10
+land,1,Wooded Foothills,,18.95

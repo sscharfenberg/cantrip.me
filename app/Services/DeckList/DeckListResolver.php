@@ -47,7 +47,9 @@ use Illuminate\Support\Facades\DB;
  *
  * The command zone is pre-filled from the lines the paste put there, when
  * they pass the picker's own eligibility rules; anything else in the command
- * zone falls back to the main deck with a `not_commander` notice.
+ * zone falls back to the main deck with a `not_commander` notice. A list
+ * without a command zone that opens with cards leads with it instead, as
+ * Moxfield's "Copy Plain Text" and Deckbox's text export write it.
  *
  * @phpstan-import-type CardFilter from CardSearchParser
  */
@@ -154,7 +156,8 @@ final class DeckListResolver
             }
         }
 
-        [$commandZone, $resolved] = self::commandZone($resolved, $oracles, $profile, $format);
+        $opensWithCards = isset($parsed['sections'][0]) && $parsed['sections'][0]['label'] === null;
+        [$commandZone, $resolved] = self::commandZone($resolved, $oracles, $profile, $format, $opensWithCards);
         $resolved = self::placeCompanions($resolved, $profile);
 
         return [
@@ -508,6 +511,15 @@ final class DeckListResolver
      * other command-zone line moves to the main deck with a `not_commander`
      * notice, so nothing the user pasted silently vanishes.
      *
+     * A list without a command-zone line that opens with cards, no header
+     * above them, puts its command zone first: Moxfield's "Copy Plain Text"
+     * and Deckbox's text export list the commander as the first card,
+     * unmarked. Its first lines ({@see leadingLines()}) are then read as the
+     * command zone, and kept only when the cards used are exactly the lines
+     * the list opens with — a commander further down is a card of the 99 in
+     * a list sorted by name, not one the list leads with. The lines not used
+     * stay in the main deck without a notice: nothing marked them.
+     *
      * Never paste order: sites sort the command zone by name, so a
      * Background is as likely to come before its commander as after it. The
      * head of the zone is chosen first, preferring a commander whose pairing
@@ -517,18 +529,22 @@ final class DeckListResolver
      *
      * @param  list<array>  $lines
      * @param  Collection<string, OracleCard>  $oracles
+     * @param  bool  $opensWithCards  the list's first section has no header
      * @return array{0: array{commander: array|null, partner: array|null, signature_spell: array|null, partner_signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>}, 1: list<array>}
      */
-    private static function commandZone(array $lines, Collection $oracles, FormatProfile $profile, CardFormat $format): array
+    private static function commandZone(array $lines, Collection $oracles, FormatProfile $profile, CardFormat $format, bool $opensWithCards): array
     {
         $zone = ['commander' => null, 'partner' => null, 'signature_spell' => null, 'partner_signature_spell' => null, 'printings' => [], 'finishes' => []];
+
+        $marked = array_keys(array_filter($lines, fn (array $line): bool => $line['zone'] === DeckListParser::ZONE_COMMAND));
+        $leading = $marked === [] && $opensWithCards && $profile->requiresCommander();
 
         /** @var array<int, OracleCard> $eligible Resolved command-zone lines in the command zone's pool, by line index. */
         $eligible = [];
         if ($profile->requiresCommander()) {
-            foreach ($lines as $i => $line) {
-                if ($line['zone'] === DeckListParser::ZONE_COMMAND && $line['card'] !== null) {
-                    $card = $oracles->get($line['card']['oracle_card_id']);
+            foreach ($leading ? self::leadingLines($lines, $profile) : $marked as $i) {
+                if ($lines[$i]['card'] !== null) {
+                    $card = $oracles->get($lines[$i]['card']['oracle_card_id']);
                     // Pauper Commander's commanders are not legal in the 99,
                     // which is what `is_legal` says; the command zone has a
                     // pool of its own.
@@ -563,12 +579,16 @@ final class DeckListResolver
             $slots[] = ['signature_spell', $spell];
             $slots[] = ['partner_signature_spell', $partnerSpell];
         }
+        $slots = array_values(array_filter($slots, fn (array $slot): bool => $slot[1] !== null));
+
+        $used = array_column($slots, 1);
+        sort($used);
+        if ($leading && $used !== [] && $used !== range(0, count($used) - 1)) {
+            $slots = [];
+        }
 
         $used = [];
         foreach ($slots as [$slot, $i]) {
-            if ($i === null) {
-                continue;
-            }
             $zone[$slot] = CommandZoneService::mapCommanderCard($eligible[$i]);
             $zone['printings'][$eligible[$i]->id] = $lines[$i]['card']['default_card_id'];
             if (($lines[$i]['finish'] ?? null) !== null) {
@@ -592,6 +612,30 @@ final class DeckListResolver
         }
 
         return [$zone, $rest];
+    }
+
+    /**
+     * The lines a list without a command-zone section may open its command
+     * zone with: from the first line on, single copies in the main deck of
+     * the list's first section, at most as many as the command zone holds —
+     * two commanders, and in Oathbreaker each one's signature spell.
+     *
+     * @param  list<array>  $lines
+     * @return list<int>
+     */
+    private static function leadingLines(array $lines, FormatProfile $profile): array
+    {
+        $size = max(1, $profile->maxCommanders()) * ($profile->hasSignatureSpell() ? 2 : 1);
+        $leading = [];
+        foreach ($lines as $i => $line) {
+            if (count($leading) === $size || $line['section'] !== 0
+                || $line['zone'] !== DeckListParser::ZONE_MAIN || $line['quantity'] !== 1) {
+                break;
+            }
+            $leading[] = $i;
+        }
+
+        return $leading;
     }
 
     /**

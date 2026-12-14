@@ -1,0 +1,89 @@
+1 Queen Marchesa (CMR) 531 *E*
+1 Anguished Unmaking (TRC) 472
+1 Arcane Signet (TMC) 57
+1 Arid Mesa (MH2) 244
+1 Assemble the Legion (ONC) 115
+1 Authority of the Consuls (PFDN) 137p
+1 Badlands (SUM) 282
+1 Blasphemous Act (CMR) 162
+1 Blood Crypt (TRK) 278
+1 Bloodstained Mire (KTK) 230
+1 Bojuka Bog (C19) 232
+1 Boros Charm (C13) 179
+1 Boros Signet (RAV) 255
+1 Champions of Minas Tirith (LTC) 10
+1 Chaos Warp (MKC) 149
+1 Clifftop Retreat (TRC) 518
+1 Command Tower (TMC) 63
+1 Court of Ambition (PLST) CMR-114
+1 Court of Grace (FDC) 21
+1 Court of Ire (LTC) 213
+1 Crackling Doom (FIC) 322
+1 Curse of Opulence (MOC) 274
+1 Custodi Lich (NCC) 244
+1 Damn (DRC) 89
+1 Deflecting Palm (SOA) 128
+1 Despark (FRC) 50
+1 Disrupt Decorum (TRC) 452
+1 Dragonskull Summit (TMC) 64
+1 Elesh Norn, Grand Cenobite (NPH) 9
+1 Emberwilde Captain (CMR) 175
+1 Esper Sentinel (MH2) 12
+1 Farewell (WHO) 207
+1 Fetid Heath (FRC) 72
+1 Generous Gift (CMM) 26
+1 Geode Rager (ZNC) 6
+1 Ghostly Prison (CN2) 86
+1 Gisela, Blade of Goldnight (A25) 204
+1 Godless Shrine (TRK) 285
+1 Grand Abolisher (PBIG) 2p
+1 Graven Cairns (FIC) 401
+1 Inkshield (DSC) 221
+1 Insurrection (HOP) 57
+1 Isolated Chapel (TRC) 539
+1 Kardur, Doomscourge (KHM) 216
+1 Keeper of the Accord (PIP) 164
+1 Knights of the Black Rose (PLST) MOC-332
+1 Laser Screwdriver (WHO) 178
+1 Lightning Helix (RVR) 197
+1 Marchesa's Decree (FDC) 113
+1 Marsh Flats (MH2) 248
+1 Massacre Girl (WAR) 99
+1 Mermaid's Pendant (SLD) 2802
+1 Mirage Mirror (PLST) M3C-300
+1 Mortify (RNA) 192
+4 Mountain (M20) 273
+1 Night's Whisper (TRC) 446
+1 Orzhov Signet (C16) 266
+1 Palace Jailer (CMM) 47
+1 Path to Exile (MMA) 25
+1 Phyrexian Arena (PFDN) 180p
+8 Plains (XLN) 262
+1 Plateau (3ED) 284
+1 Protector of the Crown (CN2) 21
+1 Rakdos Charm (C17) 190
+1 Rakdos Signet (FRC) 60
+1 Reliquary Tower (CMR) 488
+1 Rogue's Passage (TRC) 552
+1 Royal Assassin (ACR) 164
+1 Rugged Prairie (FIC) 417
+1 Ruinous Ultimatum (TRC) 479
+1 Sacred Foundry (TRK) 295
+1 Savai Triome (PIKO) 253p
+1 Scrubland (SUM) 286
+1 Skyline Despot (CMM) 254
+1 Sol Ring (CMR) 472
+1 Sonya Gomez, Learning Together (TRC) 424
+2 Swamp (C19) 294
+1 Swords to Plowshares (MOC) 211
+1 Talisman of Conviction (TRC) 503
+1 Talisman of Hierarchy (TRC) 506
+1 Talisman of Indulgence (FRC) 63
+1 Taunt from the Rampart (MSC) 188
+1 Terminate (TRC) 481
+1 The One Ring (LTR) 451
+1 Thought Vessel (C15) 55
+1 Throne of the High City (MSC) 274
+1 Vault of the Archangel (MD1) 17
+1 Windborn Muse (VOC) 101
+1 Xantcha, Sleeper Agent (SLC) 24

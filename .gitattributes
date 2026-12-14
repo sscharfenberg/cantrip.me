@@ -6,6 +6,10 @@
 *.md diff=markdown
 *.php diff=php
 
+# Exports as each app writes them (CRLF, tabs, BOM): stored byte for byte
+/tests/Fixtures/exports/**/*.csv -text
+/tests/Fixtures/exports/**/*.txt -text
+
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

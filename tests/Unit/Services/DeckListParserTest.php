@@ -396,4 +396,34 @@ class DeckListParserTest extends TestCase
         $this->assertSame(CardFormat::Oathbreaker, $suggest("1 Crop Rotation\n\nSignature Spell:\n1 Crop Rotation\n\nDeck\n58 Forest"));
         $this->assertNull($suggest("4 Lightning Bolt\n\nSideboard\n2 Duress"));
     }
+
+    #[Test]
+    public function a_main_deck_of_a_hundred_cards_suggests_commander(): void
+    {
+        $suggest = fn (string $text): ?CardFormat => DeckListParser::suggestedFormat(DeckListParser::parse($text));
+
+        $this->assertSame(CardFormat::Commander, $suggest("1 Queen Marchesa\n1 Sol Ring\n98 Plains"));
+        $this->assertSame(CardFormat::Commander, $suggest("1 Queen Marchesa\n99 Plains\n\nSideboard\n2 Duress"));
+        $this->assertNull($suggest("1 Queen Marchesa\n98 Plains"));
+        $this->assertNull($suggest("1 Queen Marchesa\n100 Plains"));
+        $this->assertNull($suggest("1 Queen Marchesa\n89 Plains\n\nSideboard\n10 Duress"));
+    }
+
+    #[Test]
+    public function moxfields_copy_plain_text_puts_the_commander_first_without_a_header(): void
+    {
+        $parsed = DeckListParser::parse((string) file_get_contents(__DIR__.'/../../Fixtures/exports/moxfield/deck-queen-marchesa.txt'));
+        $lines = $parsed['lines'];
+
+        $this->assertSame([null], array_column($parsed['sections'], 'label'));
+        $this->assertCount(89, $lines);
+        $this->assertSame(100, array_sum(array_column($lines, 'quantity')));
+        $this->assertSame(['main'], array_values(array_unique(array_column($lines, 'zone'))));
+        $this->assertSame([], array_filter($lines, fn (array $line): bool => $line['set'] === null || $line['number'] === null));
+        $this->assertSame(['Queen Marchesa', 'cmr', '531', 'etched'], [$lines[0]['name'], $lines[0]['set'], $lines[0]['number'], $lines[0]['finish']]);
+        $byName = array_column($lines, null, 'name');
+        $this->assertSame(['plst', 'CMR-114'], [$byName['Court of Ambition']['set'], $byName['Court of Ambition']['number']]);
+        $this->assertSame(['pfdn', '137p'], [$byName['Authority of the Consuls']['set'], $byName['Authority of the Consuls']['number']]);
+        $this->assertSame(CardFormat::Commander, DeckListParser::suggestedFormat($parsed));
+    }
 }

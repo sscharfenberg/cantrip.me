@@ -1,0 +1,90 @@
+Quantity,Name,Edition code,Category,Secondary categories,Collector number,Scryfall ID
+1,"Akiri, Fearless Voyager",cmm,Creature,"",335,fa135775-abcd-4a21-abb7-3aeb5a39df28
+1,Ancient Tomb,plst,Land,"",TMP-315,2189b1cb-94c4-4477-a5ef-17a1ae2c6708
+1,Arcane Signet,fic,Artifact,"",333,f4f7cc5b-a52a-470b-8970-260b61c91ad5
+1,Arid Mesa,mh2,Land,"",244,25ac5405-df7b-4097-914a-022cb18e20d4
+1,Beast Within,tdc,Instant,"",249,79cd18e8-bffd-4937-b912-1b09bb4d2d4c
+1,Behemoth Sledge,arb,Artifact,"",65,84e4a224-2db7-47d0-ba8b-98aeb50ad5d3
+1,Blackblade Reforged,plst,Artifact,"",SS2-8,d58c18f2-a1ad-4dc8-8210-6aa675e03e75
+1,Blasphemous Act,tdc,Sorcery,"",207,2c971698-c0e4-4b68-808f-a3d1a73d80e4
+1,Bountiful Promenade,clb,Land,"",348,5125a8d8-344d-4419-b37a-ddf343493c5f
+1,Bruenor Battlehammer,afr,Creature,"",219,53e1eb00-412e-4c25-bc7b-6d074330fd97
+1,"Bugenhagen, Wise Elder",fic,Creature,"",66,99155fae-507a-4eab-918a-bdee021e2262
+1,Bureau Headmaster,acr,Creature,"",296,58766566-6e19-4f74-bfce-5a61429ffaa9
+1,Buster Sword,fin,Artifact,"",255,374d7383-a1a7-4eea-91f7-290180e14cc9
+1,Chaos Warp,tdc,Instant,"",208,3e78cf93-3b4e-4cd7-a9f8-0a8737013856
+1,"Cid, Freeflier Pilot",fic,Creature,"",131,73e1ba99-2a8b-43de-b03c-196a1907ca19
+1,Clever Concealment,onc,Instant,"",5,5d84cc58-0965-4c7f-a408-7630f23fb8f3
+1,Clifftop Retreat,eoc,Land,"",155,f795f6fd-eac9-4c6d-90f5-bc475c8d69ac
+1,"Cloud, Ex-SOLDIER",fic,Commander,"",202,15ce92a3-0d51-4c8e-bbce-d225021b4c35
+1,"Cloud, Midgar Mercenary",fin,Creature,"",10,2cf7e8a3-fad7-413d-b17c-7519a9cf5fb5
+1,Colossus Hammer,afc,Artifact,"",202,897a134e-7e61-4fe1-bbae-23ef1fe5c0cf
+1,Commercial District,mkm,Land,"",259,bf220c06-3cce-4bdd-aa58-83940c223e9c
+1,Conqueror's Flail,2x2,Artifact,"",302,d5f5399a-26c6-4ecd-9715-f6440f6958f1
+1,Cultivate,tdc,Sorcery,"",253,6bb4dff5-4486-4ba5-9b85-9f005d988108
+1,"Danitha, New Benalia's Light",mat,Creature,"",29,039e43f2-cf3b-4c60-ac55-d2aafb20eb34
+1,Darksteel Axe,2xm,Artifact,"",247,4d6bfe57-872d-4f69-bff5-a3f2584d6e0a
+1,Elegant Parlor,mkm,Land,"",260,72c6d541-e2cb-4d6e-acac-90a8f53b7006
+1,Embercleave,spg,Artifact,"",77,32bee083-859e-407c-99ad-3fb74b1d4233
+1,Farewell,mkc,Sorcery,"",64,114d2180-093b-4838-97ad-badbc8ee50b0
+1,Farseek,tdc,Sorcery,"",255,9cc7c928-2e45-4653-883d-d13166ccb0df
+5,Forest,tdm,Land,"",286,8e3e83d2-96ba-4d5c-a1ed-6c08a90b339c
+1,Forge Anew,ltr,Enchantment,"",17,56274b88-6e3f-4538-bb0c-eb5e52a58ef3
+1,Freya Crescent,fin,Creature,"",460,e5aa0b07-9ebb-46d7-a80f-2e644dbd9d36
+1,"Halvar, God of Battle // Sword of the Realms",khm,Creature,"",15,97502411-5c93-434c-b77b-ceb2c32feae7
+1,Hammer of Nazahn,cmm,Artifact,"",388,e77a8ac1-f40d-423e-a0b3-0a8e236a6c1e
+1,Heroic Intervention,pip,Instant,"",202,0bdaecd3-fc71-4c86-a65e-27681e1ba41f
+1,Kaldra Compleat,cmm,Artifact,"",958,572fb0dc-d876-4e1b-91d1-9c595f6f6f04
+1,Kessig Wolf Run,tdc,Land,"",375,32da0d6c-64dd-4aec-b63e-953e96164603
+1,Kodama of the West Tree,j25,Creature,"",78,a4f53a56-eb8e-44cd-ab13-8ac068052c68
+1,Lush Portico,mkm,Land,"",263,c17816e8-28b1-4295-a637-efb0e5c18873
+1,Mage Slayer,nec,Artifact,"",140,e3226808-493e-4df2-9446-cb7cb47aaf2c
+1,Mithril Coat,ltr,Artifact,"",245,0fd1fc09-a09d-45e6-8a07-3a8a83b4e6ec
+2,Mountain,eoe,Land,"",273,5cd39b01-9a06-4575-9c63-9fb3ba9ef101
+1,Nature's Lore,mkc,Sorcery,"",178,f5615c05-eb1e-4d27-a323-72d643d7c1d8
+1,Path to Exile,blc,Instant,"",147,a5b070f2-f2f2-4ccd-9a4b-d19ea01b2298
+7,Plains,eoe,Land,"",267,df31f72c-076e-4d8e-9975-6d6281ab71f6
+1,Plateau,3ed,Land,"",284,c6ae9cff-8646-4069-8761-df734e067beb
+1,Professor Hojo,fic,Creature,"",69,107ffe2e-47eb-43de-bc9e-c68013b62912
+1,Puresteel Paladin,pip,Creature,"",170,73e496f4-ec53-4e3c-a27d-5c1b5a54a642
+1,Rampant Growth,tdc,Sorcery,"",265,b7c47024-5e08-4b17-b41a-7647f8b814b9
+1,"Raubahn, Bull of Ala Mhigo",fin,Creature,"",388,90ee46cc-12fc-499f-8c13-a289d5fdbaba
+1,"Red XIII, Proud Warrior",fic,Creature,"",91,10407b26-be28-4628-9567-746681e5c834
+1,"Reyav, Master Smith",cmr,Creature,"",290,90307dd6-196d-4d51-9b3f-6ff339882d31
+1,Rogue's Passage,otc,Land,"",313,45f5d989-d0df-4d6d-822b-cc76b415f9d1
+1,Rootbound Crag,tdc,Land,"",388,1a88057c-0997-4b86-bcd5-b1127e4f1f28
+1,Sacred Foundry,eoe,Land,"",256,8b4e2642-3c87-4708-b9b4-2e7f7359ac7d
+1,Savannah,3ed,Land,"",285,5ae71290-c133-406c-8b17-9ea22b437806
+1,"Sephiroth, Fallen Hero",fic,Creature,"",92,df919eb8-9eff-4777-9c46-94c795cda918
+1,Shadowspear,plst,Artifact,"",THB-236,769326d4-60af-4b19-85d9-d96d3acdb56e
+1,Sigarda's Aid,cmr,Enchantment,"",384,531da950-dc96-4050-94a8-e01b73ddd965
+1,Slayers' Stronghold,mkc,Land,"",295,3b2c82ea-6793-407c-ac9f-5fc14d4d09ea
+1,Sol Ring,fic,Artifact,"",357,d105068a-d4f1-4971-b5a0-72806a798497
+1,Spectator Seating,cmm,Land,"",427,dcf3140f-d5c8-45ff-8be4-622b1a129b3d
+1,Spire Garden,clb,Land,"",361,72aed540-7833-4442-90a9-aa5468014c65
+1,"Sram, Senior Edificer",cmr,Creature,"",386,e1ab1ef1-f4e8-461e-801a-a498e4946fa1
+1,Steelshaper's Gift,cmm,Sorcery,"",59,55d61383-b739-4422-a76c-d8cbca13c5b2
+1,Stomping Ground,eoe,Land,"",258,69be21b4-c613-47c6-ba57-f4785861af3e
+1,Stoneforge Mystic,2xm,Creature,"",31,4d3473d0-b46f-41f5-ac1e-ba217f7747d4
+1,Stroke of Midnight,tdc,Instant,"",132,b000f605-177f-459d-a197-fcf54efec2fb
+1,Sunpetal Grove,tdc,Land,"",399,565b4aaa-1990-4cb2-b519-2c0b1c9d5d18
+1,Swiftfoot Boots,tdc,Artifact,"",328,1969b151-3192-4d35-80ca-c4e180601ec8
+1,Sword of Feast and Famine,acr,Artifact,"",99,dfb6176a-3938-4c59-b485-8751969358ad
+1,Sword of Fire and Ice,2xm,Artifact,"",297,2626d4c9-fcef-4057-a154-7d987a4a4b84
+1,Swords to Plowshares,tdc,Instant,"",134,f87cf997-14b5-4a2c-a7d1-34b7de6561a2
+1,Taiga,3ed,Land,"",287,54c5c65a-a444-4e0f-ae44-a3722cdd32a1
+1,Teferi's Protection,2x2,Instant,"",32,483fa1cb-1e35-44f2-a143-98c0f107f5ca
+1,Temple Garden,rvr,Land,"",290,18d2e383-d380-4d18-8aad-bd8ea093a16c
+1,The Aetherspark,dft,Artifact,"",231,05690d52-06c4-40b1-8360-380418a83250
+1,The One Ring,ltr,Artifact,"",246,d5806e68-1054-458e-866d-1f2470f682b2
+1,Three Visits,otc,Sorcery,"",209,4ee4ea37-621f-4ef7-b220-f4da3008e399
+1,"Tifa, Martial Artist",fic,Creature,"",188,40df262f-e567-4be2-99e4-6b62e864d259
+1,Trailblazer's Boots,otc,Artifact,"",269,aa05985b-e2cb-412f-a2ad-b8d723d9f451
+1,Ultima Weapon,fin,Artifact,"",563,b9162d08-a6ba-4e6e-b82c-9b092bd781dd
+1,Ultimate Magic: Holy,fic,Instant,"",32,8fdb8414-2f08-42fb-ae0a-c7f0af1e144e
+1,Umezawa's Jitte,plst,Artifact,"",BOK-163,a50b29dd-6807-4859-8425-1958b9b99428
+1,"Vincent, Vengeful Atoner",fic,Creature,"",64,9e53d0b2-eeb0-4d54-86e5-723e05aaf6da
+1,Windswept Heath,mh3,Land,"",235,bd1d13f7-fd38-4f0b-a8e0-1eac78668117
+1,Wooded Foothills,mh3,Land,"",236,4e11ea8a-f895-438d-a3b7-f070238e4161
+1,Wrecking Ball Arm,fic,Artifact,"",100,e1f16620-08d6-49bd-9f75-d89ae46bfd1f
+1,Zack Fair,fin,Creature,"",45,f21f9161-5945-40da-8da0-446f6a4a1c23

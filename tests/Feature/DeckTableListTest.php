@@ -37,7 +37,7 @@ class DeckTableListTest extends TestCase
             "1x\tThe List\tSol Ring\t\t\t\t{$sol->id}",
         ]));
 
-        $this->assertSame("1 Arcane Signet (CMM) 1009 *F*\n1 Adventurer's Inn (FIN) 271\n2 Command Tower *E*\n1 Sol Ring (PLST) ZEN-213\n", $list['text']);
+        $this->assertSame("Deck\n1 Arcane Signet (CMM) 1009 *F*\n1 Adventurer's Inn (FIN) 271\n2 Command Tower *E*\n1 Sol Ring (PLST) ZEN-213\n", $list['text']);
         $this->assertSame('delverlens', $list['app']);
 
         $lines = DeckListParser::parse($list['text'])['lines'];
@@ -77,7 +77,7 @@ class DeckTableListTest extends TestCase
             "1,0,Lion's Eye Diamond,Mirage,Near Mint,English,foil,307",
         ]));
 
-        $this->assertSame("1 Sol Ring (C21) 263\n1 Lion's Eye Diamond (MIR) 307 *F*\n", $list['text']);
+        $this->assertSame("Deck\n1 Sol Ring (C21) 263\n1 Lion's Eye Diamond (MIR) 307 *F*\n", $list['text']);
     }
 
     #[Test]
@@ -92,7 +92,7 @@ class DeckTableListTest extends TestCase
             '1,Lightning Bolt,[Removal]',
         ]));
 
-        $this->assertSame("1 Krenko Mob Boss [Commander]\n1 Pyroblast [Sideboard]\n1 Sol Ring [Ramp]\n1 Goblin Lackey [Creature]\n1 Lightning Bolt [Removal]\n", $list['text']);
+        $this->assertSame("Deck\n1 Krenko Mob Boss [Commander]\n1 Pyroblast [Sideboard]\n1 Sol Ring [Ramp]\n1 Goblin Lackey [Creature]\n1 Lightning Bolt [Removal]\n", $list['text']);
         $lines = DeckListParser::parse($list['text'])['lines'];
         $this->assertSame(
             [['command', null], ['side', null], ['main', 'Ramp'], ['main', null], ['main', 'Removal']],

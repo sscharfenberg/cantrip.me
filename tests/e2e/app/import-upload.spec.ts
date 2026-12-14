@@ -69,7 +69,7 @@ test("a Deckbox deck table is read as a deck list, with the hint to export its S
     await expect(page.locator(".form-select__button").nth(0)).toContainText("Deckliste (Text)");
     await expect(page.locator(".form-legend li", { hasText: "Scryfall ID" })).toBeVisible();
 
-    /* Deckbox marks no commander, so no format is suggested. */
+    /* Deckbox marks no commander, and 35 cards are no Commander deck: no format is suggested. */
     await page.locator(".form-select__button").nth(1).click();
     await page.locator('.form-select button[data-value="legacy"]').click();
     await page.getByRole("button", { name: "Deckliste prüfen" }).click();

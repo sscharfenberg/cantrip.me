@@ -786,6 +786,80 @@ class DeckListImportTest extends TestCase
         $this->assertSame(['not_commander'], $offResponse->json('lines.0.notices'));
     }
 
+    /**
+     * Moxfield's "Copy Plain Text" and Deckbox's text export name the
+     * commander only by listing it first, without a header.
+     */
+    #[Test]
+    public function a_list_without_a_command_zone_is_led_by_its_first_card(): void
+    {
+        $user = $this->user();
+        $marchesa = $this->legendaryCreature('Queen Marchesa', 'BRW');
+        $cmr = $this->printing($marchesa, $this->set('cmr', '2020-11-20'), '531');
+        $this->printing($marchesa, $this->set('sld', '2024-01-01'), '9');
+        $this->printing($this->oracle('Anguished Unmaking', 'BW'), $this->set('trc', '2025-01-01'), '472');
+
+        $response = $this->parse($user, "1 Queen Marchesa (CMR) 531 *E*\n1 Anguished Unmaking (TRC) 472", CardFormat::Commander)->assertOk();
+
+        $this->assertSame($marchesa->id, $response->json('command_zone.commander.id'));
+        $this->assertSame([$marchesa->id => $cmr->id], $response->json('command_zone.printings'));
+        $this->assertSame([$marchesa->id => 'etched'], $response->json('command_zone.finishes'));
+        $this->assertSame([['Anguished Unmaking', 'main', []]], array_map(fn (array $l): array => [$l['name'], $l['zone'], $l['notices']], $response->json('lines')));
+    }
+
+    #[Test]
+    public function the_cards_a_list_opens_with_fill_the_slots_they_fit(): void
+    {
+        $user = $this->user();
+        $set = $this->set('cmr', '2020-11-20');
+        $akiri = $this->legendaryCreature('Akiri, Fearless Voyager', 'RW', 'Partner');
+        $thrasios = $this->legendaryCreature('Thrasios, Triton Hero', 'GU', 'Partner');
+        $krenko = $this->legendaryCreature('Krenko, Mob Boss');
+        $chandra = $this->oracle('Chandra, Fire Artisan', 'R', [['type_line' => 'Legendary Planeswalker — Chandra', 'loyalty' => '4']]);
+        $bolt = $this->oracle('Lightning Bolt', 'R');
+        foreach ([$akiri, $thrasios, $krenko, $chandra, $bolt, $this->legendaryCreature('Zada, Hedron Grinder'), $this->oracle('Shock'), $this->oracle('Sol Ring', 'C')] as $n => $card) {
+            $this->printing($card, $set, (string) ($n + 1));
+        }
+
+        $partners = $this->parse($user, "1 Akiri, Fearless Voyager\n1 Thrasios, Triton Hero\n1 Sol Ring", CardFormat::Commander)->assertOk();
+        // A second legend that does not pair is a card of the 99, unmarked.
+        $solo = $this->parse($user, "1 Krenko, Mob Boss\n1 Zada, Hedron Grinder\n1 Sol Ring", CardFormat::Commander)->assertOk();
+        $oathbreaker = $this->parse($user, "1 Lightning Bolt\n1 Chandra, Fire Artisan\n1 Shock", CardFormat::Oathbreaker)->assertOk();
+
+        $this->assertSame([$akiri->id, $thrasios->id], [$partners->json('command_zone.commander.id'), $partners->json('command_zone.partner.id')]);
+        $this->assertSame(['Sol Ring'], array_column($partners->json('lines'), 'name'));
+        $this->assertSame([$krenko->id, null], [$solo->json('command_zone.commander.id'), $solo->json('command_zone.partner')]);
+        $this->assertSame([['Zada, Hedron Grinder', []], ['Sol Ring', []]], array_map(fn (array $l): array => [$l['name'], $l['notices']], $solo->json('lines')));
+        $this->assertSame([$chandra->id, $bolt->id], [$oathbreaker->json('command_zone.commander.id'), $oathbreaker->json('command_zone.signature_spell.id')]);
+        $this->assertSame(['Shock'], array_column($oathbreaker->json('lines'), 'name'));
+    }
+
+    /**
+     * Only the cards a list opens with lead it: a commander further down is
+     * a card of the 99 in a list sorted by name, a list opening with a header
+     * says where its cards go, and two copies are no commander.
+     */
+    #[Test]
+    public function nothing_else_is_taken_for_the_command_zone(): void
+    {
+        $user = $this->user();
+        $set = $this->set('ddt', '2017-11-10');
+        $this->printing($this->legendaryCreature('Krenko, Mob Boss'), $set, '52');
+        $this->printing($this->oracle('Sol Ring', 'C'), $set, '1');
+
+        foreach ([
+            ["1 Sol Ring\n1 Krenko, Mob Boss", CardFormat::Commander],
+            ["Deck\n1 Krenko, Mob Boss\n1 Sol Ring", CardFormat::Commander],
+            ["2 Krenko, Mob Boss\n1 Sol Ring", CardFormat::Commander],
+            ["1 Krenko, Mob Boss\n1 Sol Ring", CardFormat::Legacy],
+        ] as [$paste, $format]) {
+            $response = $this->parse($user, $paste, $format)->assertOk();
+
+            $this->assertNull($response->json('command_zone.commander'), $paste);
+            $this->assertCount(2, $response->json('lines'), $paste);
+        }
+    }
+
     #[Test]
     public function only_one_companion_and_only_where_the_format_has_one(): void
     {

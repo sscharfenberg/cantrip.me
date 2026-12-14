@@ -347,6 +347,29 @@ describe("DeckListReview — confirm", () => {
         expect(rows.map(row => row.zone)).toEqual(["main", "main"]);
     });
 
+    it("gives a commander picked from the list the printing and finish of its line", async () => {
+        http.json("/decks/import-list", { redirect: "/decks/x" });
+        const marchesa = makeDeckListCard("Queen Marchesa", { default_card_id: "printing-cmr-531" });
+        const result = makeParseResult(
+            [makeDeckListLine(marchesa, { finish: "etched" }), makeDeckListLine(makeDeckListCard("Sol Ring"))],
+            { rules: commanderRules() }
+        );
+        const wrapper = render(result);
+
+        wrapper
+            .findComponent({ name: "CommandZoneField" })
+            .vm.$emit("update:commander", makeCommanderResult("Queen Marchesa"));
+        await flushPromises();
+        await confirm(wrapper);
+
+        expect(http.lastCall("/decks/import-list")?.body).toMatchObject({
+            commander_id: "oracle-Queen Marchesa",
+            command_zone_printings: { "oracle-Queen Marchesa": "printing-cmr-531" },
+            command_zone_finishes: { "oracle-Queen Marchesa": "etched" },
+            rows: [expect.objectContaining({ oracle_card_id: "oracle-Sol Ring" })]
+        });
+    });
+
     it("shows a spinner in the button while the deck is being created", async () => {
         http.hang("/decks/import-list");
         const wrapper = render(makeParseResult([makeDeckListLine()]));

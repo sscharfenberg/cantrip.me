@@ -207,19 +207,36 @@ export function submissionRows(effective: EffectiveLine[]): Array<{
         }));
 }
 
+/** Each command-zone card's printing and pasted finish marker, by oracle id. */
+export interface CommandZonePrintings {
+    printings: Record<string, string>;
+    finishes: Record<string, "foil" | "etched">;
+}
+
 /**
- * Printings for the command-zone cards that are still the pre-filled ones.
- * A card picked in the picker instead has no printing here and gets the
- * newest, as on the create form. The pasted finish markers follow the same
- * rule, through the same function.
+ * The printing and finish the paste gave each command-zone card. A card
+ * still the pre-filled one keeps those the server read from its line. A card
+ * picked in the picker takes those of the main-deck line it took its copy
+ * from ({@link effectiveLines}) — the list named the commander only by
+ * listing it — and without one gets none: the newest printing, as on the
+ * create form.
  */
 export function commandZonePrintings(
     commandZone: ChosenCommandZone,
-    prefilled: Record<string, string>
-): Record<string, string> {
-    return Object.fromEntries(
-        commandZoneIds(commandZone)
-            .filter(id => prefilled[id] !== undefined)
-            .map(id => [id, prefilled[id]])
-    );
+    prefilled: CommandZonePrintings,
+    effective: EffectiveLine[]
+): CommandZonePrintings {
+    const result: CommandZonePrintings = { printings: {}, finishes: {} };
+    for (const id of commandZoneIds(commandZone)) {
+        if (prefilled.printings[id] !== undefined) {
+            result.printings[id] = prefilled.printings[id];
+            if (prefilled.finishes[id] !== undefined) result.finishes[id] = prefilled.finishes[id];
+            continue;
+        }
+        const line = effective.find(entry => entry.deduped > 0 && entry.card.oracle_card_id === id);
+        if (line === undefined) continue;
+        result.printings[id] = line.card.default_card_id;
+        if (line.finish !== null) result.finishes[id] = line.finish;
+    }
+    return result;
 }

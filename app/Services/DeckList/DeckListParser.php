@@ -11,7 +11,8 @@ use App\Models\DeckCategory;
  *
  * Deck-building sites all copy a deck to the clipboard as one card per line
  * with optional section headers mixed in, but each with its own dialect:
- * Moxfield's bulk edit has no headers and no commander, Draftsim has card
+ * Moxfield's bulk edit has no headers and no commander, its "Copy Plain
+ * Text" no headers and the commander as the first card, Draftsim has card
  * type headlines and no printings, MTGA wraps the list in `About` / `Deck` /
  * `Sideboard`, MTGO separates the sideboard with nothing but a blank line,
  * and cantrip.me's own print view (`resources/app/utils/printableDeck.ts`)
@@ -62,6 +63,9 @@ final class DeckListParser
 
     /** Largest quantity accepted on one line; anything above is a typo, not a deck. */
     private const MAX_QUANTITY = 999;
+
+    /** Cards in a Commander deck, command zone included — see {@see suggestedFormat()}. */
+    private const COMMANDER_DECK_SIZE = 100;
 
     /** Command-zone headers only an Oathbreaker deck has, see {@see suggestedFormat()}. */
     private const OATHBREAKER_HEADERS = ['oathbreaker', 'signature spell'];
@@ -143,14 +147,20 @@ final class DeckListParser
      * The format a parsed list suggests by its command zone: Oathbreaker when
      * a card sits under an `Oathbreaker` or `Signature Spell` header,
      * Commander for any other command zone (a `Commander` section, MTGA's
-     * `Commander` block), none without one.
+     * `Commander` block). Without one, a main deck of exactly 100 cards
+     * suggests Commander — a list that names its commander only by putting
+     * it first (Moxfield's "Copy Plain Text"); anything else suggests none.
      *
-     * @param  array{sections: list<array{label: string|null, ...}>, lines: list<array{section: int, zone: string, ...}>, ...}  $parsed  what {@see parse()} returned
+     * @param  array{sections: list<array{label: string|null, ...}>, lines: list<array{section: int, zone: string, quantity: int, ...}>, ...}  $parsed  what {@see parse()} returned
      */
     public static function suggestedFormat(array $parsed): ?CardFormat
     {
         $format = null;
+        $mainDeck = 0;
         foreach ($parsed['lines'] as $line) {
+            if ($line['zone'] === self::ZONE_MAIN) {
+                $mainDeck += $line['quantity'];
+            }
             if ($line['zone'] !== self::ZONE_COMMAND) {
                 continue;
             }
@@ -161,7 +171,7 @@ final class DeckListParser
             $format = CardFormat::Commander;
         }
 
-        return $format;
+        return $format ?? ($mainDeck === self::COMMANDER_DECK_SIZE ? CardFormat::Commander : null);
     }
 
     /**
