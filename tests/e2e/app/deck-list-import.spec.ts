@@ -15,13 +15,14 @@ import { expect, test } from "../support/test";
  * folder stays the busiest one, so it still opens by default.
  *
  * The paste is shaped like Moxfield's bulk edit: no headers, and the commander
- * listed among the 99 — so the commander has to be picked, and its copy in the
- * list must not be imported a second time.
+ * listed among the 99, not first — a list that opens with its commander gets
+ * it pre-filled. So the commander has to be picked, and its copy in the list
+ * must not be imported a second time.
  *****************************************************************************/
 
 const DECK_NAME = "Krenko Paste Import";
 
-const PASTE = ["1 Krenko, Mob Boss", "1 Sol Ring", "1 Arcane Signet", "4 Lightnig Bolt", "30 Mountain"].join("\n");
+const PASTE = ["1 Sol Ring", "1 Krenko, Mob Boss", "1 Arcane Signet", "4 Lightnig Bolt", "30 Mountain"].join("\n");
 
 test("a pasted list becomes a deck once its typo is fixed and its commander picked", async ({ page }) => {
     await page.goto("/decks");
