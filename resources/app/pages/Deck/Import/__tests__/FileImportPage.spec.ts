@@ -72,7 +72,9 @@ describe("Deck FileImportPage — the file first", () => {
         expect(wrapper.findComponent(FileUpload).props("action")).toBe("/decks/import/upload");
         expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
         expect(wrapper.find("#deck_name").exists()).toBe(false);
-        expect(wrapper.find('a[href="/decks/import-list"]').exists()).toBe(true);
+        const paste = wrapper.find('a[href="/decks/import-list"]');
+        expect(paste.classes()).toContain("btn-default");
+        expect(paste.find("use").attributes("xlink:href")).toBe("#copy");
     });
 
     it("picks the recognised source and the format the file suggests", async () => {
@@ -415,6 +417,7 @@ describe("Deck FileImportPage — the import help", () => {
         const wrapper = render();
         expect(helpLink(wrapper)).toBe("/help/import#deck-files");
         expect(wrapper.find('a[href^="/help/import"]').attributes("target")).toBe("_blank");
+        expect(wrapper.find('a[href^="/help/import"]').classes()).toContain("btn-default");
 
         await uploaded(wrapper, { filename: "a.csv", kind: "csv", source: "archidekt", format: null });
         expect(helpLink(wrapper)).toBe("/help/import#deck-archidekt");
