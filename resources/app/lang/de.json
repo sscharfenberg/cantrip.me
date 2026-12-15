@@ -1733,6 +1733,82 @@
                 "memorabilia": "Memorabilia",
                 "minigame": "Minispiele"
             }
+        },
+        "help": {
+            "api": {
+                "link": "API",
+                "title": "Öffentliche Deck-API",
+                "intro": "Jedes öffentliche Deck auf cantrip.me lässt sich als JSON lesen: Eine andere Seite kann es zeigen, testen oder importieren. Ein Konto oder Schlüssel ist dafür nicht nötig.",
+                "intro_scope": "Die API liest nur öffentliche Decks, eines nach dem anderen, über die ID in der Adresse des Decks. Sie listet keine Decks auf und schreibt nichts. Ein Deck, das privat wird, antwortet ab diesem Moment mit 404.",
+                "request": {
+                    "title": "Anfrage",
+                    "id": "Die ID ist der letzte Teil der Adresse des Decks: Die Seite https://cantrip.me/decks/{id} liest man unter /api/v1/decks/{id}.",
+                    "example": "Beispielanfrage"
+                },
+                "answer": {
+                    "title": "Antwort",
+                    "intro": "Ein Deck als ein JSON-Objekt unter \"data\". Die Karten jeder Liste sind nach Namen sortiert.",
+                    "example": "Beispielantwort",
+                    "deck_fields": "Felder des Decks",
+                    "card_fields": "Felder einer Karte",
+                    "card_intro": "Jede Karte hat dieselben Felder, in der Kommandozone wie in den Listen.",
+                    "not_sent": "Die Antwort verrät nichts über das Konto, dem das Deck gehört, oder dessen Sammlung: keinen Benutzernamen, keine eigenen Exemplare, keine Preise. Das Finish einer Karte ist das für das Deck geplante."
+                },
+                "table": {
+                    "field": "Feld",
+                    "type": "Typ",
+                    "meaning": "Bedeutung"
+                },
+                "deck": {
+                    "id": "Die ID des Decks.",
+                    "name": "Der Name des Decks.",
+                    "format": "Das Format, wie Scryfall es in seinen Legalitäten nennt: commander, oathbreaker, paupercommander, modern, …",
+                    "description": "Die Beschreibung des Decks oder null.",
+                    "colors": "Die Farben des Decks aus seiner Kommandozone in WUBRG-Reihenfolge; leer außerhalb der Commander-Formate.",
+                    "bracket": "Das Commander-Bracket von 1 bis 5 oder null.",
+                    "url": "Die Seite des Decks auf cantrip.me.",
+                    "updated_at": "Wann sich das Deck oder eine seiner Karten zuletzt geändert hat, in UTC.",
+                    "command_zone": "Die Kommandozone nach Rolle: commander, partner, signature_spell, partner_signature_spell und companion, jeweils eine Karte oder null.",
+                    "main": "Das Hauptdeck, ohne die Kommandozone.",
+                    "sideboard": "Das Sideboard.",
+                    "maybeboard": "Das Maybeboard: erwogene Karten, die nicht zum Deck gehören."
+                },
+                "card": {
+                    "name": "Der Name der Karte; die Seiten einer doppelseitigen Karte sind mit \" // \" verbunden.",
+                    "quantity": "Wie viele Exemplare.",
+                    "oracle_id": "Scryfalls Oracle-ID: die Karte, gleich in welcher Druckversion.",
+                    "scryfall_id": "Scryfalls ID der Druckversion, die für das Deck gewählt ist.",
+                    "set": "Der Set-Code der Druckversion, kleingeschrieben.",
+                    "collector_number": "Die Sammlernummer der Druckversion.",
+                    "finish": "nonfoil, foil oder etched.",
+                    "category": "Die eigene Gruppe des Decks, in der die Karte liegt, oder null."
+                },
+                "images": {
+                    "title": "Kartenbilder",
+                    "text": "Die Antwort enthält keine Bildadressen. Über die scryfall_id jeder Karte liefert die {scryfall} ihre Bilder, wie Scryfalls Richtlinien es beschreiben."
+                },
+                "status": {
+                    "title": "Statuscodes",
+                    "code": "Status",
+                    "not_modified": "Das Deck hat sich seit dem gesendeten ETag nicht geändert.",
+                    "not_found": "Kein öffentliches Deck hat diese ID: Es ist privat, gelöscht oder hat nie existiert.",
+                    "not_allowed": "Die API liest nur: nur GET (und HEAD).",
+                    "too_many": "Zu viele Anfragen von deiner Adresse. Retry-After sagt, wann du wieder fragen kannst.",
+                    "errors": "Jede Antwort ist JSON; ein Fehler nennt seinen Grund unter \"message\"."
+                },
+                "limits": {
+                    "title": "Grenzen und Caching",
+                    "rate": "{count} Anfragen pro Minute und Adresse. Antworten tragen X-RateLimit-Limit und X-RateLimit-Remaining.",
+                    "etag": "Jede Antwort trägt ein ETag. Schick es in If-None-Match zurück, und ein unverändertes Deck antwortet mit 304 ohne Inhalt – häufiges Nachsehen kostet so wenig.",
+                    "cors": "Seiten auf jeder Website dürfen die API aus dem Browser lesen (Access-Control-Allow-Origin: *). Cookies werden weder gesendet noch gelesen.",
+                    "json": "Die Antwort ist JSON, gleich was der Accept-Header der Anfrage sagt.",
+                    "etag_example": "Beispiel einer bedingten Anfrage"
+                },
+                "stability": {
+                    "title": "Stabilität",
+                    "text": "Version 1 behält ihre Felder: Neue Felder können hinzukommen, keines wird umbenannt oder entfernt. Eine Änderung, die Aufrufer brechen würde, kommt als /api/v2 neben v1."
+                }
+            }
         }
     },
     "form": {

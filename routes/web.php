@@ -23,6 +23,7 @@ use App\Http\Controllers\Decks\DecksController;
 use App\Http\Controllers\Decks\ExportController as DeckExportController;
 use App\Http\Controllers\Decks\ImportController as DeckImportController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\User\CollectionIntegrationController;
 use App\Http\Controllers\User\DashboardController;
@@ -49,6 +50,8 @@ Route::get('/imprint', [GuestController::class, 'imprint'])
     ->name('imprint');
 Route::get('/b+r', [BannedRestrictedController::class, 'show'])
     ->name('banned_restricted');
+Route::get('/help/api', [HelpController::class, 'api'])
+    ->name('help.api');
 
 /******************************************************************************
  * Authed pages

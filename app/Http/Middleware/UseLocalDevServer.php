@@ -24,6 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
  * The URL comes from the configuration only, never from the request: a cookie
  * can switch the dev server on, not name where scripts come from.
  *
+ * The public API (`/api/v1/…`) renders no page and sets no cookie, so the
+ * switch leaves it alone.
+ *
  * Runs before {@see ContentSecurityPolicy}, which sends no policy while Vite
  * runs hot. Outside the web group, so it reads and writes its cookie
  * unencrypted (`bootstrap/app.php` exempts it from encryption).
@@ -39,7 +42,7 @@ class UseLocalDevServer
     public function handle(Request $request, Closure $next): Response
     {
         $url = config('cantrip.dev_server.url');
-        if (! is_string($url) || $url === '' || app()->isProduction()) {
+        if (! is_string($url) || $url === '' || app()->isProduction() || $request->is('api/v1', 'api/v1/*')) {
             return $next($request);
         }
 

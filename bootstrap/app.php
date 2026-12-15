@@ -3,10 +3,13 @@
 use App\Http\Middleware\ConfigureLocale;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PublicApiResponse;
 use App\Http\Middleware\UseLocalDevServer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -29,7 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
             ConfigureLocale::class, // determine the correct locale
             HandleInertiaRequests::class, // handle inertia requests
         ]);
+        // Laravel sorts a route's middleware by priority, the throttle near
+        // the front: the public API's headers wrap it, so a 429 carries them.
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: PublicApiResponse::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // The public API answers JSON, whatever the caller accepts — an
+        // unknown path or method under it included, which no route's
+        // middleware sees.
+        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('api/v1', 'api/v1/*') || $request->expectsJson());
     })->create();

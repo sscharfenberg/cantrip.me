@@ -36,6 +36,7 @@ $pages: (
 
 // typo for components
 $components: (
+    "code-block": map.get(t.$font, "mono"),
     "rulings": (
         "source": map.get(t.$font, "headline")
     )

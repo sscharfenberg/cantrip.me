@@ -1733,6 +1733,82 @@
                 "memorabilia": "Memorabilia",
                 "minigame": "Minigames"
             }
+        },
+        "help": {
+            "api": {
+                "link": "API",
+                "title": "Public deck API",
+                "intro": "Every public deck on cantrip.me can be read as JSON: another site can show it, playtest it or import it. No account and no key are needed.",
+                "intro_scope": "The API reads public decks only, one at a time, by the id in the deck's address. It lists no decks and writes nothing. A deck made private answers 404 from that moment.",
+                "request": {
+                    "title": "Request",
+                    "id": "The id is the last part of the deck's address: the page https://cantrip.me/decks/{id} is read at /api/v1/decks/{id}.",
+                    "example": "Example request"
+                },
+                "answer": {
+                    "title": "Answer",
+                    "intro": "A deck as one JSON object under \"data\". Cards in each list are sorted by name.",
+                    "example": "Example answer",
+                    "deck_fields": "Deck fields",
+                    "card_fields": "Card fields",
+                    "card_intro": "Every card, in the command zone as in the lists, has the same fields.",
+                    "not_sent": "The answer says nothing about the deck's owner or their collection: no user name, no copies they own, no prices. A card's finish is the one planned for the deck."
+                },
+                "table": {
+                    "field": "Field",
+                    "type": "Type",
+                    "meaning": "Meaning"
+                },
+                "deck": {
+                    "id": "The deck's id.",
+                    "name": "The deck's name.",
+                    "format": "The format, as Scryfall names it in its legalities: commander, oathbreaker, paupercommander, modern, …",
+                    "description": "The deck's description, or null.",
+                    "colors": "The deck's colours from its command zone, in WUBRG order; empty outside the commander formats.",
+                    "bracket": "The Commander bracket from 1 to 5, or null.",
+                    "url": "The deck's page on cantrip.me.",
+                    "updated_at": "When the deck or one of its cards last changed, in UTC.",
+                    "command_zone": "The command zone by role: commander, partner, signature_spell, partner_signature_spell and companion, each a card or null.",
+                    "main": "The main deck, without the command zone.",
+                    "sideboard": "The sideboard.",
+                    "maybeboard": "The maybeboard: cards considered, not part of the deck."
+                },
+                "card": {
+                    "name": "The card's name; a double-faced card's faces are joined with \" // \".",
+                    "quantity": "How many copies.",
+                    "oracle_id": "Scryfall's oracle id: the card, whatever its printing.",
+                    "scryfall_id": "Scryfall's id of the printing chosen for the deck.",
+                    "set": "The printing's set code, lower case.",
+                    "collector_number": "The printing's collector number.",
+                    "finish": "nonfoil, foil or etched.",
+                    "category": "The deck's own group the card is in, or null."
+                },
+                "images": {
+                    "title": "Card images",
+                    "text": "The answer holds no image addresses. Each card's scryfall_id gets its images from the {scryfall}, as Scryfall's guidelines describe."
+                },
+                "status": {
+                    "title": "Status codes",
+                    "code": "Status",
+                    "not_modified": "The deck has not changed since the ETag you sent.",
+                    "not_found": "No public deck has this id: it is private, deleted or never existed.",
+                    "not_allowed": "The API only reads: GET (and HEAD) only.",
+                    "too_many": "Too many requests from your address. Retry-After says when to ask again.",
+                    "errors": "Every answer is JSON; an error carries its reason under \"message\"."
+                },
+                "limits": {
+                    "title": "Limits and caching",
+                    "rate": "{count} requests a minute per address. Answers carry X-RateLimit-Limit and X-RateLimit-Remaining.",
+                    "etag": "Every answer carries an ETag. Send it back in If-None-Match and an unchanged deck answers 304 without a body, so checking a deck often costs little.",
+                    "cors": "Pages on any site may read the API from the browser (Access-Control-Allow-Origin: *). No cookies are sent or read.",
+                    "json": "The answer is JSON whatever the request's Accept header says.",
+                    "etag_example": "Example of a conditional request"
+                },
+                "stability": {
+                    "title": "Stability",
+                    "text": "Version 1 keeps its fields: new fields may be added, none is renamed or removed. A change that would break callers comes as /api/v2, beside v1."
+                }
+            }
         }
     },
     "form": {

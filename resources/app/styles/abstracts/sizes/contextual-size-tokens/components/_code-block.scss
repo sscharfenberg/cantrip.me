@@ -1,0 +1,9 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "../../global-size-tokens" as s;
+
+$code-block: (
+    "border": map.get(s.$border, "base"),
+    "padding": 0.75lh 1.5ch,
+    "radius": map.get(s.$radius, "base"),
+    "font-size": 0.85rem
+);
