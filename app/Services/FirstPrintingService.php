@@ -6,8 +6,9 @@ use App\Models\DefaultCard;
 
 /**
  * Picks the printing that pictures an oracle card where no printing is
- * implied — the welcome page's Oracle card lookup and the banned &
- * restricted lists: the card's first regular paper printing, see
+ * implied — the welcome page's Oracle card lookup, the banned &
+ * restricted lists and the Game Changers on the brackets help page: the
+ * card's first regular paper printing, see
  * {@see self::compare()}.
  *
  * Not the newest printing the deck pages default to. A card shown on its

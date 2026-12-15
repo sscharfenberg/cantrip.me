@@ -24,6 +24,7 @@ use App\Http\Requests\Decks\DuplicateDeckRequest;
 use App\Http\Requests\Decks\EditDeckRequest;
 use App\Http\Requests\Decks\GenerateDeckQrRequest;
 use App\Http\Requests\Decks\ModifyDeckCardRequest;
+use App\Http\Requests\Decks\SetDeckBracketRequest;
 use App\Http\Requests\Decks\SetDeckCollectionModeRequest;
 use App\Http\Requests\Decks\SetDeckHeroImageRequest;
 use App\Http\Requests\Decks\SetDeckRulebreakerColorRequest;
@@ -578,6 +579,7 @@ class DecksController extends Controller
                 'copy_limit' => $profile->ownCopyLimit($dc->oracleCard, $dc->oracleCard->legalities->first()?->legality),
                 'is_illegal' => isset($illegalDeckCardIds[$dc->id]),
                 'is_game_changer' => (bool) $dc->oracleCard->game_changer,
+                'is_fast_mana' => $dc->oracleCard->isPermanentFastMana(),
                 'is_mld' => (bool) $dc->oracleCard->mld,
                 'zone' => $dc->zone->value,
                 'quantity' => $dc->quantity,
@@ -707,6 +709,11 @@ class DecksController extends Controller
                 'visibility' => $deck->visibility->value,
                 'colors' => $deck->colors,
                 'bracket' => $deck->bracket,
+                // The bracket picker's hint, for the owner of a deck with
+                // brackets only — see {@see BracketSuggestionService}.
+                'suggested_bracket' => $request->user()?->id === $deck->user_id && $profile->usesGameChangerList()
+                    ? BracketSuggestionService::suggest($deck)
+                    : null,
                 'card_count' => $cardCount,
                 'total_worth' => $totalWorth,
                 'max_sideboard_size' => $profile->maxSideboardSize(),
@@ -1496,7 +1503,7 @@ class DecksController extends Controller
                 'visibility' => $deck->visibility->value,
                 'bracket' => $deck->bracket,
                 // Auto-suggested *minimum* bracket based on the cards
-                // currently in the deck (game changers + MLD). Null when
+                // currently in the deck (game changers, fast mana, MLD). Null when
                 // there's nothing to suggest. Surfaced as a hint, never a
                 // forced value — see {@see BracketSuggestionService}.
                 'suggestedBracket' => BracketSuggestionService::suggest($deck),
@@ -1555,6 +1562,28 @@ class DecksController extends Controller
                 'mode' => __('decks.collection_mode.modes.'.$mode),
             ],
         ));
+        $request->session()->flash('type', 'success');
+
+        return redirect(route('decks.show', $deck));
+    }
+
+    /**
+     * Set the deck's Commander Bracket, or clear it with null — owner-only,
+     * fired from the bracket picker in the deck header.
+     */
+    public function setBracket(SetDeckBracketRequest $request, Deck $deck): RedirectResponse
+    {
+        $bracket = $request->validated('bracket');
+
+        $deck->update(['bracket' => $bracket === null ? null : (int) $bracket]);
+
+        $request->session()->flash('message', $bracket === null
+            ? __('decks.bracket.cleared_flash', ['name' => $deck->name])
+            : __('decks.bracket.set_flash', [
+                'name' => $deck->name,
+                'bracket' => (int) $bracket,
+                'label' => __('decks.bracket.names.'.(int) $bracket),
+            ]));
         $request->session()->flash('type', 'success');
 
         return redirect(route('decks.show', $deck));

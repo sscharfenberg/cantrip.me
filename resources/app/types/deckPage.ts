@@ -211,6 +211,20 @@ export function totalDeckCardCount(count: DeckCardCount): number {
     return count.main + count.companion + count.side;
 }
 
+/**
+ * The lowest bracket a deck's cards allow (`BracketSuggestionService`): Game
+ * Changers, the Permanent Fast Mana ones among them, and mass land denial,
+ * counted over the main deck, command zone and companion. `reason` names the
+ * count that sets `minimum`.
+ */
+export interface BracketSuggestion {
+    minimum: number;
+    reason: "mld" | "game_changers" | "fast_mana";
+    game_changers: number;
+    fast_mana: number;
+    mld: number;
+}
+
 /** Deck metadata as passed by the controller. */
 export interface DeckMeta {
     id: string;
@@ -221,6 +235,8 @@ export interface DeckMeta {
     visibility: string;
     colors: string | null;
     bracket: number | null;
+    /** The bracket picker's hint — owner-only, null for a format without brackets or a deck with nothing to suggest. */
+    suggested_bracket: BracketSuggestion | null;
     card_count: DeckCardCount;
     /** Sum of (deck_cards.quantity × default_card price) + commanders + companion, in the request user's currency (eur/usd). */
     total_worth: number;
@@ -369,6 +385,8 @@ export interface DeckCardRow {
     is_illegal: boolean;
     /** True when the card is on Wizards' Game Changer list. Display gated by `DeckMeta.uses_game_changer_list`. */
     is_game_changer: boolean;
+    /** True when the card is a Game Changer of the Permanent Fast Mana category (`OracleCard::PERMANENT_FAST_MANA`). */
+    is_fast_mana: boolean;
     /** True when the card is tagged as mass land denial (Scryfall `otag:mass-land-denial`). Display gated by `DeckMeta.uses_game_changer_list` (same Commander-Bracket axis). */
     is_mld: boolean;
     zone: string;

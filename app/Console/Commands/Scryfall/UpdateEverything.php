@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands\Scryfall;
 
+use App\Models\OracleCard;
 use App\Services\FormatService;
+use App\Services\Scryfall\GameChangerListCheck;
 use App\Services\Scryfall\ImageDownloadService;
 use App\Services\Scryfall\ImageOrphanScanner;
 use App\Services\Scryfall\ScryfallFailureAlert;
@@ -75,6 +77,8 @@ class UpdateEverything extends Command
 
     private ScryfallFailureAlert $alert;
 
+    private GameChangerListCheck $gameChangerList;
+
     /**
      * Section → list of [label, value] tuples. Built up across the run
      * and emitted as the end-of-run summary block.
@@ -94,6 +98,7 @@ class UpdateEverything extends Command
         $this->sets = new SetsService;
         $this->swapper = new ShadowSwapper($this->shadow);
         $this->alert = new ScryfallFailureAlert;
+        $this->gameChangerList = new GameChangerListCheck;
     }
 
     /**
@@ -299,7 +304,8 @@ class UpdateEverything extends Command
      *      off until step 5 is done. Order:
      *        - bulk first (writes download URIs to bulk_data__shadow)
      *        - sets, symbols (no bulk_data dependency)
-     *        - oracle (reads bulk_data__shadow)
+     *        - oracle (reads bulk_data__shadow); then the Permanent Fast
+     *          Mana list is checked against its Game Changers (warns only)
      *        - oracle-tags (UPDATEs oracle_cards__shadow)
      *        - translations (streams all_cards from Scryfall;
      *          reads oracle_cards__shadow + oracle_card_faces__shadow
@@ -447,6 +453,7 @@ class UpdateEverything extends Command
         $this->runStep('scryfall:symbols', shadow: true);
         $waitTime += $this->sleep();
         $this->runStep('scryfall:oracle', shadow: true);
+        $this->warnAboutGameChangerList();
         $waitTime += $this->sleep();
         // oracle-tags: hits the Scryfall search endpoint and UPDATEs
         // oracle_cards__shadow (mld, fetch_pattern, land_search_pattern
@@ -590,6 +597,26 @@ class UpdateEverything extends Command
     }
 
     /**
+     * Warn when the hand-kept Permanent Fast Mana list no longer matches
+     * the Game Changers of the new build ({@see GameChangerListCheck}).
+     * Housekeeping: the bracket hint is only off until the list is
+     * updated, so a failure here alerts and the run carries on.
+     */
+    protected function warnAboutGameChangerList(): void
+    {
+        try {
+            $problems = $this->gameChangerList->problems();
+        } catch (Throwable $e) {
+            $problems = ["checking the Permanent Fast Mana list failed: {$e->getMessage()}"];
+        }
+        foreach ($problems as $message) {
+            Log::channel('scryfall')->warning("scryfall:oracle $message");
+            $this->warn("scryfall:oracle $message");
+            $this->alert->warn('scryfall:oracle', $message);
+        }
+    }
+
+    /**
      * Build the end-of-run summary by querying the now-live tables and
      * pulling cross-step counters from {@see ScryfallRunStats}.
      *
@@ -615,6 +642,11 @@ class UpdateEverything extends Command
             'kept from the previous run',
             ScryfallRunStats::$oracleTagColumnsCarriedOver === [] ? 'none' : implode(', ', array_keys(ScryfallRunStats::$oracleTagColumnsCarriedOver)),
         );
+
+        // Game Changers, and those of them on the Permanent Fast Mana list.
+        $gameChangers = DB::table('oracle_cards')->where('game_changer', true)->pluck('name')->all();
+        $this->pushSummary('Game Changers', 'marked by Scryfall', $this->fmtCount(count($gameChangers)).' cards');
+        $this->pushSummary('Game Changers', 'of them permanent fast mana', $this->fmtCount(count(array_intersect($gameChangers, OracleCard::PERMANENT_FAST_MANA))).' of '.count(OracleCard::PERMANENT_FAST_MANA).' listed');
 
         // Bulk downloads (cross-step counter from ScryfallService).
         $this->pushSummary('Bulk downloads', 'reconnects (dropped or failed connection)', $this->fmtCount(ScryfallRunStats::$bulkReconnects));

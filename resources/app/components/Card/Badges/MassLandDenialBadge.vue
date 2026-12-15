@@ -2,7 +2,7 @@
 /******************************************************************************
  * Inline badge marking a card as Mass Land Denial — Scryfall's
  * `otag:mass-land-denial` overlay used by the Commander bracket
- * suggestion (bracket 4+). Mirrors `ProxyBadge` and `GameChangerBadge`.
+ * suggestion (bracket 5). Mirrors `ProxyBadge` and `GameChangerBadge`.
  *
  * Use `show-label` to surface the short "Mass Land Denial" label next
  * to the icon (roomy contexts like the card preview modal). When

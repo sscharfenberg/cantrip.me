@@ -71,6 +71,7 @@ class CardPreviewService
                 ? str_split($card->oracle->produced_mana)
                 : null,
             'is_game_changer' => (bool) $card->oracle?->game_changer,
+            'is_fast_mana' => (bool) $card->oracle?->isPermanentFastMana(),
             'is_mld' => (bool) $card->oracle?->mld,
             'legalities' => collect(CardFormat::cases())->map(function (CardFormat $format) use ($card) {
                 $match = $card->oracle?->legalities->first(fn ($l) => $l->format === $format->value);

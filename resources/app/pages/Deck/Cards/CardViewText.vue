@@ -260,7 +260,13 @@ const openPreview = (id: string | null, quantity?: number): void => {
                             />
                             <icon
                                 v-if="card.is_game_changer && deck.uses_game_changer_list"
-                                v-tooltip="$t('pages.deck.game_changer')"
+                                v-tooltip="
+                                    $t(
+                                        card.is_fast_mana
+                                            ? 'pages.deck.game_changer_fast_mana'
+                                            : 'pages.deck.game_changer'
+                                    )
+                                "
                                 name="balance"
                                 :additional-classes="['card__game-changer']"
                             />

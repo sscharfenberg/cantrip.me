@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { UnavailableCard } from "@/utils/unavailableCards.ts";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
+import BracketBadge from "Components/Deck/BracketBadge.vue";
 import CollectionModeBadge from "Components/Deck/CollectionModeBadge.vue";
 import DeckCardCount from "Components/Deck/DeckCardCount.vue";
 import DeckState from "Components/Deck/DeckState.vue";
@@ -101,6 +102,16 @@ const explainState = computed<boolean>(
  * picker comes back when the deck is set to finished.
  */
 const showCollectionModeBadge = computed<boolean>(() => explainState.value && props.deck.state !== "planned");
+/**
+ * Whether the owner may pick the bracket from its badge: a format with
+ * brackets, on a deck that is not archived. The badge then shows even
+ * while no bracket is set, so that one can be picked.
+ */
+const canEditBracket = computed<boolean>(() => props.isOwner && !props.isArchived && props.deck.uses_game_changer_list);
+/** Everyone else sees the bracket of a commander deck that names one. */
+const showBracket = computed<boolean>(
+    () => canEditBracket.value || (props.hasCommanders && props.deck.bracket !== null)
+);
 const heroBackgroundStyle = computed<Record<string, string> | undefined>(() =>
     props.heroArtCrop ? { "--hero-art-crop": `url('${props.heroArtCrop}')` } : undefined
 );
@@ -143,12 +154,13 @@ const { formatPrice } = useFormatting();
             <badge type="info" v-tooltip="`${t('pages.deck.format')}: ${t('enums.card_formats.' + deck.format)}`"
                 ><icon name="spell" :size="1" />{{ $t(`enums.card_formats.${deck.format}`) }}</badge
             >
-            <badge
-                v-if="hasCommanders && deck.bracket"
-                v-tooltip="`${t('pages.deck.bracket')} ${deck.bracket}: ${t('enums.bracket.' + deck.bracket)}`"
-            >
-                <icon name="swords" :size="1" />{{ deck.bracket }}
-            </badge>
+            <bracket-badge
+                v-if="showBracket"
+                :deck-id="deck.id"
+                :bracket="deck.bracket"
+                :can-edit="canEditBracket"
+                :suggestion="deck.suggested_bracket"
+            />
             <deck-state :state="deck.state" :explain="explainState" :deck-id="isOwner ? deck.id : undefined" />
             <deck-card-count :count="deck.card_count" />
             <badge type="info" v-tooltip="$t('pages.deck.total_worth')">

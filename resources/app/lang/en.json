@@ -127,10 +127,10 @@
         },
         "bracket": {
             "1": "Exhibition",
-            "2": "Core",
-            "3": "Upgraded",
-            "4": "Optimized",
-            "5": "cEDH"
+            "2": "Battlecruiser",
+            "3": "Clash",
+            "4": "High-Power",
+            "5": "Unlimited"
         }
     },
     "header": {
@@ -1142,6 +1142,9 @@
             "visibility": "Visibility",
             "colors": "Colors",
             "bracket": "Bracket",
+            "bracket_picker": {
+                "error": "The bracket could not be saved."
+            },
             "card_count": "Cards",
             "card_count_tooltip": {
                 "title": "Cards in this deck:",
@@ -1157,10 +1160,11 @@
             "no_cards": "No cards in this deck yet.",
             "illegal": "This card is illegal in this deck.",
             "game_changer": "This card is on the Game Changer list.",
+            "game_changer_fast_mana": "This card is on the Game Changer list, as permanent fast mana (none in bracket 3, at most three in bracket 4).",
             "source_share": "Counts as a source for {color}: {steps}.",
             "source_share_step": "{share} from mana value {mv}",
             "source_share_later": "Not counted yet for spells of mana value {mv}.",
-            "mld": "This card counts as mass land denial (bracket 4+).",
+            "mld": "This card counts as mass land denial (bracket 5 only).",
             "clear_selection": "Clear all selections",
             "collection_status": {
                 "claimed_for_this_deck": "Claimed from your collection for this deck.",
@@ -1959,6 +1963,147 @@
                 "link_here": "What can I import?",
                 "link_source": "About this export",
                 "link_report": "Why a card did not come through"
+            },
+            "brackets": {
+                "link": "Brackets",
+                "link_form": "How do the brackets differ?",
+                "title": "Commander Brackets",
+                "intro": "The Commander Brackets are a communication tool from Wizards of the Coast to guide pregame conversations about game expectations and player intent. Rather than hard rules, brackets are baseline expectations that players can adjust in pregame conversation, if agreed upon.",
+                "contents": "Contents",
+                "toc": {
+                    "brackets": "The five brackets",
+                    "game-changers": "Game Changers",
+                    "turns-and-combos": "Extra turns and combos",
+                    "cantrip": "On cantrip.me"
+                },
+                "steps_label": "What sets each bracket apart from the one below",
+                "difference": "The difference is",
+                "steps": {
+                    "2": "synergy",
+                    "3": "Game Changers",
+                    "4": "fast mana",
+                    "5": "no restrictions"
+                },
+                "expressive": "Expressive deck building",
+                "competitive": "Competitive deck building",
+                "players_expect": "Players expect",
+                "unless_agreed": "Unless agreed upon",
+                "no_restrictions": "No deck restrictions",
+                "expect": {
+                    "1": {
+                        "first": {
+                            "lead": "Flexible format rules,",
+                            "text": "guided by the “rule of cool” as agreed upon by the table."
+                        },
+                        "second": {
+                            "lead": "Thematic decks",
+                            "text": "that intentionally sacrifice power to maintain maximum flavour, novelty, or entertainment."
+                        }
+                    },
+                    "2": {
+                        "first": {
+                            "lead": "Low-pressure, proactive gameplay",
+                            "text": "that showcases each deck. Players build with creativity and mutual enjoyment in mind."
+                        },
+                        "second": {
+                            "lead": "Incremental win conditions,",
+                            "text": "telegraphed over several turns."
+                        }
+                    },
+                    "3": {
+                        "first": {
+                            "lead": "Dynamic, splashy gameplay,",
+                            "text": "featuring decks with consistent game plans and regular disruption."
+                        },
+                        "second": {
+                            "lead": "Archetypal win conditions,",
+                            "text": "capable of converting a strong board into a win in a turn or two."
+                        }
+                    },
+                    "4": {
+                        "first": {
+                            "lead": "Explosive, powerful gameplay",
+                            "text": "full of potent threats, incisive disruption, and protection."
+                        },
+                        "second": {
+                            "lead": "Abrupt win conditions",
+                            "text": "that can achieve victory from little to no prior board position."
+                        }
+                    },
+                    "5": {
+                        "first": {
+                            "lead": "Fast, intricate gameplay",
+                            "text": "with thin margins for error. Players prioritize victory over all else."
+                        },
+                        "second": {
+                            "lead": "Turbo-charged decks",
+                            "text": "designed to perform under any circumstances."
+                        }
+                    }
+                },
+                "setup": "Around {turns} of setup before losing.",
+                "setup_turns": "{count} turns",
+                "any_turn": "Games could end on {turn}.",
+                "any_turn_strong": "any turn",
+                "rules": {
+                    "no": "No",
+                    "game_changers": "Game Changers",
+                    "not_fast_mana": "not from the Permanent Fast Mana category",
+                    "fast_mana_up_to": "up to {count} from the Permanent Fast Mana category",
+                    "extra_turns": "Intentional extra turns",
+                    "combos": "Two-card combos",
+                    "combos_note": "that create a loop, lock, or win",
+                    "mld": "Mass land denial"
+                },
+                "cedh": "If you want to play Commander at its most competitive, consider cEDH. Its decks are meticulously designed to battle in a metagame with only the best cards and strategies.",
+                "game_changers": {
+                    "title": "Game Changers",
+                    "intro": "Game Changers are cards Wizards lists because they can swing a game on their own: brackets 1 and 2 play none of them, bracket 3 up to {bracket3}, bracket 4 up to {bracket4}. Wizards sorts them into five categories:",
+                    "categories": {
+                        "disruption": {
+                            "name": "Disruption",
+                            "text": "make it hard to interact with you, or for the others to play their game."
+                        },
+                        "tutors": {
+                            "name": "Tutors",
+                            "text": "search your library for one or more cards and make a deck more consistent."
+                        },
+                        "resource_advantage": {
+                            "name": "Resource Advantage",
+                            "text": "give a tremendous advantage in resources, at once or snowballing over time."
+                        },
+                        "fast_mana": {
+                            "name": "Permanent Fast Mana",
+                            "text": "permanents that speed up how much mana you have."
+                        },
+                        "combo": {
+                            "name": "Combo Pieces",
+                            "text": "cards whose main purpose is a combo, often one that brings an extreme advantage or ends the game."
+                        }
+                    },
+                    "fast_mana_title": "Permanent Fast Mana",
+                    "fast_mana_text": "Only this category has a limit of its own: bracket 3 allows none of these cards, bracket 4 up to {count}. Sol Ring is not among them — every Commander deck may play one.",
+                    "others_title": "The other Game Changers"
+                },
+                "turns": {
+                    "title": "Intentional extra turns",
+                    "text": "Brackets 1 to 3 ask one question: do you intend to take more than one extra turn? A single Time Warp is fine; two, or one in a deck that keeps recurring instants and sorceries, are not. An extra turn you never built for — cards interacting in a way you did not plan — does not count. Rule of thumb: no more than one extra-turn card per deck."
+                },
+                "combos": {
+                    "title": "Two-card combos",
+                    "text": "Brackets 1 to 3 play no two cards that together create a loop, a lock or a win. They mean combos you built for: one that only works with an opponent's card, or that you did not know was in your deck, is not barred — but replace it once you find it, and do not win with it."
+                },
+                "cantrip": {
+                    "title": "What cantrip.me checks",
+                    "hint": "The bracket field of the deck form and the bracket picker in the deck header suggest the lowest bracket a Commander deck's cards allow. They count the main deck, the command zone and the companion — not the sideboard or the maybeboard — and read three things from the card data: Game Changers, the permanent fast mana among them, and mass land denial.",
+                    "not_checked": "The turns of setup, two-card combos and extra turns are not in the card data, so judge them yourself. The suggestion is a floor, never a verdict, and it never sets the bracket for you.",
+                    "badges": "In the deck view, {gameChanger} marks each Game Changer — its tooltip says when it is fast mana — and {mld} marks mass land denial.",
+                    "game_changer_icon": "the Game Changer icon",
+                    "mld_icon": "the mass land denial icon",
+                    "source": "Source: {announcement} by Wizards of the Coast, and its {infographic}.",
+                    "announcement": "Commander Brackets Beta Update – December 14, 2026",
+                    "infographic": "infographic (PDF)"
+                }
             }
         }
     },
@@ -2025,12 +2170,13 @@
             "deck_bracket": "Bracket",
             "deck_bracket_unset": "Not specified",
             "deck_bracket_1": "Bracket 1 - Exhibition",
-            "deck_bracket_2": "Bracket 2 - Core",
-            "deck_bracket_3": "Bracket 3 - Upgraded",
-            "deck_bracket_4": "Bracket 4 - Optimized",
-            "deck_bracket_5": "Bracket 5 - cEDH",
+            "deck_bracket_2": "Bracket 2 - Battlecruiser",
+            "deck_bracket_3": "Bracket 3 - Clash",
+            "deck_bracket_4": "Bracket 4 - High-Power",
+            "deck_bracket_5": "Bracket 5 - Unlimited",
             "deck_bracket_suggested_mld": "Suggested minimum: Bracket {minimum} - your deck contains mass land denial.",
             "deck_bracket_suggested_gc": "Suggested minimum: Bracket {minimum} - your deck contains {count} game changer(s).",
+            "deck_bracket_suggested_fast_mana": "Suggested minimum: Bracket {minimum} - your deck contains {count} fast-mana game changer(s).",
             "group_name": "Group name",
             "format": "Format",
             "created_at": "Added",
@@ -2226,6 +2372,7 @@
         },
         "badges": {
             "game_changer": "Game Changer",
+            "game_changer_fast_mana": "Game Changer · Fast Mana",
             "mass_land_denial": "Mass Land Denial"
         },
         "commander_picker": {

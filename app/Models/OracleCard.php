@@ -7,6 +7,7 @@ use App\Enums\CardLegality;
 use App\Enums\Scryfall\ScryfallCardLayout;
 use App\Enums\Scryfall\ScryfallLang;
 use App\Enums\Scryfall\ScryfallRarity;
+use App\Services\Scryfall\GameChangerListCheck;
 use App\Services\Scryfall\RulingsService;
 use App\Services\Scryfall\TranslationsService;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,6 +76,29 @@ class OracleCard extends Model
         'fetch_pattern',
         'land_search_pattern',
         'scryfall_uri',
+    ];
+
+    /**
+     * The Game Changers Wizards files under "Permanent Fast Mana"
+     * (Commander Brackets, December 14, 2026): none in bracket 3, at most
+     * three in bracket 4. Scryfall marks Game Changers (`game_changer`) but
+     * not their category, so this is a hand-kept list; `scryfall:update`
+     * warns when a card on it stops being a Game Changer and when a new
+     * Game Changer appears ({@see GameChangerListCheck}).
+     */
+    public const PERMANENT_FAST_MANA = [
+        'Ancient Tomb',
+        'Chrome Mox',
+        "Gaea's Cradle",
+        'Gemstone Caverns',
+        'Grim Monolith',
+        "Lion's Eye Diamond",
+        'Mana Vault',
+        "Mishra's Workshop",
+        'Mox Amber',
+        'Mox Diamond',
+        'Mox Opal',
+        "Serra's Sanctum",
     ];
 
     /**
@@ -205,6 +229,16 @@ class OracleCard extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Whether this card is a Game Changer of the Permanent Fast Mana
+     * category ({@see PERMANENT_FAST_MANA}). A listed card Scryfall no
+     * longer marks as a Game Changer is none.
+     */
+    public function isPermanentFastMana(): bool
+    {
+        return $this->game_changer && in_array($this->name, self::PERMANENT_FAST_MANA, true);
     }
 
     /**

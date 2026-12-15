@@ -35,6 +35,21 @@ return [
     'deck_state_built' => 'Deck ":name" is now finished.',
     'deck_state_archived' => 'Deck ":name" has been archived.',
 
+    'bracket' => [
+        'set_flash' => 'Deck ":name" is now bracket :bracket (:label).',
+        'cleared_flash' => 'Deck ":name" no longer names a bracket.',
+        'names' => [
+            1 => 'Exhibition',
+            2 => 'Battlecruiser',
+            3 => 'Clash',
+            4 => 'High-Power',
+            5 => 'Unlimited',
+        ],
+        'errors' => [
+            'no_brackets' => 'This deck\'s format has no brackets.',
+        ],
+    ],
+
     'bulk_claim' => [
         'flash' => 'Claims persisted for deck ":name".',
     ],

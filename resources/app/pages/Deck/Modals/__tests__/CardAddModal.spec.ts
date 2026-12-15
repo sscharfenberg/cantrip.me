@@ -22,6 +22,7 @@ const deck = (cardCount: DeckCardCount = { main: 0, companion: 0, side: 0 }, max
         visibility: "private",
         colors: "R",
         bracket: null,
+        suggested_bracket: null,
         card_count: cardCount,
         total_worth: 0,
         max_sideboard_size: maxSideboardSize,

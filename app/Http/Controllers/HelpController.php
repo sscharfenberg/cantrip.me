@@ -12,8 +12,11 @@ use App\Enums\DeckSite;
 use App\Enums\Finish;
 use App\Enums\ImportSource;
 use App\Http\Requests\Decks\ParseDeckListRequest;
+use App\Models\OracleCard;
 use App\Providers\AppServiceProvider;
+use App\Services\BracketSuggestionService;
 use App\Services\DeckCsvMappers\CantripDeckMapper;
+use App\Services\FirstPrintingService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,6 +34,41 @@ class HelpController extends Controller
         return Inertia::render('Guest/Help/ApiHelp', [
             'baseUrl' => url('/api/v1'),
             'perMinute' => AppServiceProvider::PUBLIC_API_PER_MINUTE,
+        ]);
+    }
+
+    /**
+     * The Commander Brackets: what each bracket expects and allows, the Game
+     * Changers — the Permanent Fast Mana ones apart — and what the bracket
+     * hint on the deck form reads ({@see BracketSuggestionService}). The
+     * limits and lists come from the code and the card data, so the page
+     * says what the hint checks. Each Game Changer comes with the printing
+     * that pictures it ({@see FirstPrintingService}, as on the banned &
+     * restricted lists): its hover preview and its detail modal.
+     */
+    public function brackets(): Response
+    {
+        $oracles = OracleCard::query()
+            ->where('game_changer', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $printings = FirstPrintingService::forOracles($oracles->pluck('id')->all());
+        $names = $oracles->pluck('name')->all();
+
+        return Inertia::render('Guest/Help/BracketsHelp', [
+            'gameChangers' => $oracles->map(fn (OracleCard $oracle): array => [
+                'name' => $oracle->name,
+                'printing' => $printings[$oracle->id] ?? null,
+            ])->all(),
+            // A listed card counts only while Scryfall marks it as a Game
+            // Changer ({@see OracleCard::isPermanentFastMana()}), so the page
+            // names only those.
+            'fastMana' => array_values(array_intersect(OracleCard::PERMANENT_FAST_MANA, $names)),
+            'limits' => [
+                'bracket3' => BracketSuggestionService::BRACKET_3_GAME_CHANGERS,
+                'bracket4' => BracketSuggestionService::BRACKET_4_GAME_CHANGERS,
+                'bracket4FastMana' => BracketSuggestionService::BRACKET_4_FAST_MANA,
+            ],
         ]);
     }
 

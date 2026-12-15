@@ -6,9 +6,14 @@ use App\Enums\DeckImportSource;
 use App\Enums\DeckSite;
 use App\Enums\ImportSource;
 use App\Http\Requests\Decks\ParseDeckListRequest;
+use App\Models\DefaultCard;
+use App\Models\OracleCard;
+use App\Models\Set;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
+use App\Services\BracketSuggestionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -61,11 +66,79 @@ class HelpPageTest extends TestCase
     }
 
     #[Test]
+    public function a_guest_reads_the_brackets_help_with_the_limits_and_lists_the_hint_uses(): void
+    {
+        $oracles = [];
+        foreach (['Rhystic Study' => true, 'Mana Vault' => true, 'Mox Opal' => false, 'Sol Ring' => false] as $name => $gameChanger) {
+            $oracles[$name] = OracleCard::create([
+                'id' => (string) Str::uuid(),
+                'name' => $name,
+                'searchable_name' => strtolower($name),
+                'collector_number' => '1',
+                'layout' => 'normal',
+                'lang' => 'en',
+                'cmc' => 1,
+                'color_identity' => '',
+                'scryfall_uri' => 'https://example.com/'.Str::slug($name),
+                'game_changer' => $gameChanger,
+            ]);
+        }
+        $vault = $this->makePrinting($oracles['Mana Vault'], '1995-01-01');
+        $this->makePrinting($oracles['Mana Vault'], '2026-01-01');
+
+        $this->get('/help/brackets')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Guest/Help/BracketsHelp')
+                ->where('gameChangers', [
+                    ['name' => 'Mana Vault', 'printing' => ['id' => $vault->id, 'image' => '/card-images/1995-01-01.webp']],
+                    ['name' => 'Rhystic Study', 'printing' => null],
+                ])
+                ->where('fastMana', ['Mana Vault'])
+                ->where('limits', [
+                    'bracket3' => BracketSuggestionService::BRACKET_3_GAME_CHANGERS,
+                    'bracket4' => BracketSuggestionService::BRACKET_4_GAME_CHANGERS,
+                    'bracket4FastMana' => BracketSuggestionService::BRACKET_4_FAST_MANA,
+                ])
+            );
+    }
+
+    #[Test]
     public function a_signed_in_user_reads_it_too(): void
     {
         $this->actingAs(User::factory()->create())
             ->get('/help/api')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Guest/Help/ApiHelp'));
+    }
+
+    /** A printing of the card in a set of its own, released on the given day. */
+    private function makePrinting(OracleCard $oracle, string $releasedAt): DefaultCard
+    {
+        $set = Set::create([
+            'id' => (string) Str::uuid(),
+            'name' => 'Test Set '.Str::random(6),
+            'code' => Str::lower(Str::random(3)),
+            'released_at' => $releasedAt,
+            'card_count' => 1,
+            'set_type' => 'expansion',
+            'scryfall_uri' => 'https://example.com/set',
+            'path' => 'tst',
+        ]);
+
+        return DefaultCard::create([
+            'id' => (string) Str::uuid(),
+            'name' => $oracle->name,
+            'searchable_name' => mb_strtolower($oracle->name),
+            'collector_number' => '1',
+            'layout' => 'normal',
+            'lang' => 'en',
+            'card_image_0' => "/card-images/{$releasedAt}.webp",
+            'finishes' => 1,
+            'games' => 1,
+            'rarity' => 'rare',
+            'set_id' => $set->id,
+            'oracle_id' => $oracle->id,
+        ]);
     }
 }

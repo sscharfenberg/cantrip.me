@@ -23,6 +23,7 @@ const deck = (): DeckMeta => ({
     visibility: "private",
     colors: "W",
     bracket: null,
+    suggested_bracket: null,
     card_count: { main: 16, companion: 0, side: 0 },
     total_worth: 0,
     max_sideboard_size: 15,

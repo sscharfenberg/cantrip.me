@@ -12,7 +12,9 @@ import RadioButtonGroup from "Components/Form/Radio/RadioButtonGroup.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
+import LabelledLink from "Components/UI/LabelledLink.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
+import type { BracketSuggestion } from "Types/deckPage.ts";
 import type { FormatCapabilities } from "Types/formatCapabilities.ts";
 import DeckHeroImagePicker from "./DeckHeroImagePicker.vue";
 /** Server-rendered shape for "edit existing deck" mode. */
@@ -30,16 +32,11 @@ export interface ExistingDeck {
     /** Currently chosen Commander Bracket (1-5), or null when unset. */
     bracket: number | null;
     /**
-     * Auto-suggested minimum bracket based on the deck's contents
-     * (game changers + mass land denial). Null when there's nothing to
-     * suggest. Surfaced as a hint, never a forced value.
+     * Auto-suggested minimum bracket based on the deck's contents. Null
+     * when there's nothing to suggest. Surfaced as a hint, never a forced
+     * value.
      */
-    suggestedBracket: {
-        minimum: number;
-        reason: "mld" | "game_changers";
-        game_changers: number;
-        mld: number;
-    } | null;
+    suggestedBracket: BracketSuggestion | null;
     commander: CommanderResult | null;
     /** The second command-zone slot — in Oathbreaker, the partner Oathbreaker. */
     companion: CommanderResult | null;
@@ -384,11 +381,22 @@ setBreadcrumbs(
             />
             <input type="hidden" name="bracket" :value="bracket" />
             <template #text>
-                <form-legend v-if="bracketSuggestion" :items="[{ slot: 'bracket-suggestion', icon: 'info' }]">
-                    <template #bracket-suggestion>
+                <form-legend
+                    :items="[
+                        { slot: 'bracket-suggestion', icon: 'info' },
+                        { slot: 'bracket-help', icon: 'question' }
+                    ]"
+                >
+                    <template v-if="bracketSuggestion" #bracket-suggestion>
                         <span v-if="bracketSuggestion.reason === 'mld'">{{
                             $t("form.fields.deck_bracket_suggested_mld", {
                                 minimum: bracketSuggestion.minimum
+                            })
+                        }}</span>
+                        <span v-else-if="bracketSuggestion.reason === 'fast_mana'">{{
+                            $t("form.fields.deck_bracket_suggested_fast_mana", {
+                                minimum: bracketSuggestion.minimum,
+                                count: bracketSuggestion.fast_mana
                             })
                         }}</span>
                         <span v-else>{{
@@ -397,6 +405,11 @@ setBreadcrumbs(
                                 count: bracketSuggestion.game_changers
                             })
                         }}</span>
+                    </template>
+                    <template #bracket-help>
+                        <labelled-link href="/help/brackets" new-tab>{{
+                            $t("pages.help.brackets.link_form")
+                        }}</labelled-link>
                     </template>
                 </form-legend>
             </template>

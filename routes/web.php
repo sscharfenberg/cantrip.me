@@ -54,6 +54,8 @@ Route::get('/help/api', [HelpController::class, 'api'])
     ->name('help.api');
 Route::get('/help/import', [HelpController::class, 'import'])
     ->name('help.import');
+Route::get('/help/brackets', [HelpController::class, 'brackets'])
+    ->name('help.brackets');
 
 /******************************************************************************
  * Authed pages
@@ -201,6 +203,8 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
         ->name('decks.set-state');
     Route::patch('/decks/{deck}/collection-mode', [DecksController::class, 'setCollectionMode'])
         ->name('decks.collection-mode.set');
+    Route::patch('/decks/{deck}/bracket', [DecksController::class, 'setBracket'])
+        ->name('decks.bracket.set');
 
     Route::patch('/decks/{deck}/rulebreaker-color', [DecksController::class, 'setRulebreakerColor'])
         ->name('decks.rulebreaker-color.set');

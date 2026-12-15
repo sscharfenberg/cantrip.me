@@ -35,6 +35,21 @@ return [
     'deck_state_built' => 'Deck ":name" ist jetzt fertig.',
     'deck_state_archived' => 'Deck ":name" wurde archiviert.',
 
+    'bracket' => [
+        'set_flash' => 'Deck ":name" ist jetzt Bracket :bracket (:label).',
+        'cleared_flash' => 'Deck ":name" nennt kein Bracket mehr.',
+        'names' => [
+            1 => 'Exhibition',
+            2 => 'Battlecruiser',
+            3 => 'Clash',
+            4 => 'High-Power',
+            5 => 'Unlimited',
+        ],
+        'errors' => [
+            'no_brackets' => 'Das Format dieses Decks hat keine Brackets.',
+        ],
+    ],
+
     'bulk_claim' => [
         'flash' => 'Reservierungen für Deck „:name" gespeichert.',
     ],

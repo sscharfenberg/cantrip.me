@@ -67,6 +67,7 @@ export function makeDeckCard(overrides: Partial<DeckCardRow> = {}): DeckCardRow 
         copy_limit: null,
         is_illegal: false,
         is_game_changer: false,
+        is_fast_mana: false,
         is_mld: false,
         zone: "main",
         quantity: 1,

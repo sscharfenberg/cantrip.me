@@ -98,6 +98,8 @@ export interface CardPreview {
     produced_mana: string[] | null;
     /** True when the card is on Wizards' Commander Game Changer list. Format-agnostic — surfaced in the preview modal regardless of caller context. */
     is_game_changer: boolean;
+    /** True when the card is a Game Changer of the Permanent Fast Mana category (`OracleCard::PERMANENT_FAST_MANA`). */
+    is_fast_mana: boolean;
     /** True when the card is tagged as mass land denial (Scryfall `otag:mass-land-denial`). Format-agnostic. */
     is_mld: boolean;
     legalities: CardLegality[];

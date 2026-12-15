@@ -127,10 +127,10 @@
         },
         "bracket": {
             "1": "Exhibition",
-            "2": "Core",
-            "3": "Upgraded",
-            "4": "Optimized",
-            "5": "cEDH"
+            "2": "Battlecruiser",
+            "3": "Clash",
+            "4": "High-Power",
+            "5": "Unlimited"
         }
     },
     "header": {
@@ -1142,6 +1142,9 @@
             "visibility": "Sichtbarkeit",
             "colors": "Farben",
             "bracket": "Bracket",
+            "bracket_picker": {
+                "error": "Das Bracket konnte nicht gespeichert werden."
+            },
             "card_count": "Karten",
             "card_count_tooltip": {
                 "title": "Karten in diesem Deck:",
@@ -1157,10 +1160,11 @@
             "no_cards": "Noch keine Karten in diesem Deck.",
             "illegal": "Diese Karte ist in diesem Deck nicht legal.",
             "game_changer": "Diese Karte steht auf der Game-Changer-Liste.",
+            "game_changer_fast_mana": "Diese Karte steht auf der Game-Changer-Liste, als Permanent Fast Mana (keine in Bracket 3, höchstens drei in Bracket 4).",
             "source_share": "Zählt als Quelle für {color}: {steps}.",
             "source_share_step": "{share} ab Manawert {mv}",
             "source_share_later": "Zählt noch nicht für Zauber mit Manawert {mv}.",
-            "mld": "Diese Karte zählt als Massen Landzerstörung (Bracket 4+).",
+            "mld": "Diese Karte zählt als Massen-Landzerstörung (nur Bracket 5).",
             "clear_selection": "Alle Auswahlen aufheben",
             "collection_status": {
                 "claimed_for_this_deck": "Aus deiner Sammlung für dieses Deck reserviert.",
@@ -1959,6 +1963,147 @@
                 "link_here": "Was kann ich importieren?",
                 "link_source": "Zu diesem Export",
                 "link_report": "Warum eine Karte nicht übernommen wurde"
+            },
+            "brackets": {
+                "link": "Brackets",
+                "link_form": "Wie unterscheiden sich die Brackets?",
+                "title": "Commander-Brackets",
+                "intro": "Die Commander-Brackets sind ein Werkzeug von Wizards of the Coast für das Gespräch vor einer Partie – über die Erwartungen an das Spiel und die Absichten der Spieler. Sie sind keine festen Regeln, sondern Grunderwartungen, die die Spieler im Gespräch vor der Partie anpassen können, wenn sie sich einig sind.",
+                "contents": "Inhalt",
+                "toc": {
+                    "brackets": "Die fünf Brackets",
+                    "game-changers": "Game Changer",
+                    "turns-and-combos": "Extrazüge und Kombos",
+                    "cantrip": "Auf cantrip.me"
+                },
+                "steps_label": "Was ein Bracket vom nächstniedrigeren unterscheidet",
+                "difference": "Der Unterschied ist",
+                "steps": {
+                    "2": "Synergie",
+                    "3": "Game Changer",
+                    "4": "Fast Mana",
+                    "5": "keine Einschränkungen"
+                },
+                "expressive": "Expressiver Deckbau",
+                "competitive": "Kompetitiver Deckbau",
+                "players_expect": "Die Spieler erwarten",
+                "unless_agreed": "Sofern nicht vereinbart",
+                "no_restrictions": "Keine Deck-Einschränkungen",
+                "expect": {
+                    "1": {
+                        "first": {
+                            "lead": "Flexible Formatregeln,",
+                            "text": "geleitet von der „Rule of Cool“, wie der Tisch es vereinbart."
+                        },
+                        "second": {
+                            "lead": "Thematische Decks,",
+                            "text": "die bewusst auf Stärke verzichten, um möglichst viel Flavor, Originalität oder Unterhaltung zu bieten."
+                        }
+                    },
+                    "2": {
+                        "first": {
+                            "lead": "Entspanntes, proaktives Spiel,",
+                            "text": "das jedes Deck zur Geltung bringt. Gebaut wird mit Kreativität und mit Blick auf den Spaß aller."
+                        },
+                        "second": {
+                            "lead": "Schrittweise Siegbedingungen,",
+                            "text": "die sich über mehrere Züge ankündigen."
+                        }
+                    },
+                    "3": {
+                        "first": {
+                            "lead": "Dynamisches, spektakuläres Spiel",
+                            "text": "mit Decks, die einen beständigen Spielplan haben und regelmäßig stören."
+                        },
+                        "second": {
+                            "lead": "Siegbedingungen ihres Archetyps,",
+                            "text": "die aus einem starken Board in ein, zwei Zügen einen Sieg machen."
+                        }
+                    },
+                    "4": {
+                        "first": {
+                            "lead": "Explosives, starkes Spiel",
+                            "text": "voller gefährlicher Bedrohungen, gezielter Störung und Schutz."
+                        },
+                        "second": {
+                            "lead": "Abrupte Siegbedingungen,",
+                            "text": "die auch aus wenig oder gar keinem Board heraus gewinnen."
+                        }
+                    },
+                    "5": {
+                        "first": {
+                            "lead": "Schnelles, vertracktes Spiel",
+                            "text": "mit wenig Spielraum für Fehler. Der Sieg geht über alles."
+                        },
+                        "second": {
+                            "lead": "Turbo-Decks,",
+                            "text": "die unter allen Umständen funktionieren sollen."
+                        }
+                    }
+                },
+                "setup": "Etwa {turns} Aufbau, bevor jemand verliert.",
+                "setup_turns": "{count} Züge",
+                "any_turn": "Partien können in {turn} enden.",
+                "any_turn_strong": "jedem Zug",
+                "rules": {
+                    "no": "Keine",
+                    "game_changers": "Game Changer",
+                    "not_fast_mana": "keiner aus der Kategorie Permanent Fast Mana",
+                    "fast_mana_up_to": "bis zu {count} aus der Kategorie Permanent Fast Mana",
+                    "extra_turns": "beabsichtigte Extrazüge",
+                    "combos": "Zwei-Karten-Kombos",
+                    "combos_note": "die eine Schleife, einen Lock oder einen Sieg ergeben",
+                    "mld": "Massen-Landzerstörung"
+                },
+                "cedh": "Wer Commander in seiner kompetitivsten Form spielen will, sollte sich cEDH ansehen. Seine Decks sind akribisch gebaut, um in einem Metagame aus nur den besten Karten und Strategien zu bestehen.",
+                "game_changers": {
+                    "title": "Game Changer",
+                    "intro": "Game Changer sind Karten, die Wizards auflistet, weil sie eine Partie allein kippen können: Brackets 1 und 2 spielen keine davon, Bracket 3 bis zu {bracket3}, Bracket 4 bis zu {bracket4}. Wizards ordnet sie fünf Kategorien zu:",
+                    "categories": {
+                        "disruption": {
+                            "name": "Disruption",
+                            "text": "erschweren es, mit dir zu interagieren, oder den anderen, ihr Spiel zu spielen."
+                        },
+                        "tutors": {
+                            "name": "Tutors",
+                            "text": "durchsuchen deine Bibliothek nach einer oder mehreren Karten und machen ein Deck beständiger."
+                        },
+                        "resource_advantage": {
+                            "name": "Resource Advantage",
+                            "text": "verschaffen einen gewaltigen Ressourcenvorteil, sofort oder über die Zeit anwachsend."
+                        },
+                        "fast_mana": {
+                            "name": "Permanent Fast Mana",
+                            "text": "bleibende Karten, die beschleunigen, wie viel Mana du zur Verfügung hast."
+                        },
+                        "combo": {
+                            "name": "Combo Pieces",
+                            "text": "Karten, deren Hauptzweck eine Kombo ist, oft eine, die einen extremen Vorteil bringt oder die Partie beendet."
+                        }
+                    },
+                    "fast_mana_title": "Permanent Fast Mana",
+                    "fast_mana_text": "Nur diese Kategorie hat eine eigene Grenze: Bracket 3 erlaubt keine dieser Karten, Bracket 4 bis zu {count}. Sol Ring gehört nicht dazu – jedes Commander-Deck darf einen spielen.",
+                    "others_title": "Die übrigen Game Changer"
+                },
+                "turns": {
+                    "title": "Beabsichtigte Extrazüge",
+                    "text": "Brackets 1 bis 3 stellen eine Frage: Willst du mehr als einen Extrazug nehmen? Ein einzelnes Time Warp ist in Ordnung; zwei, oder eines in einem Deck, das Spontanzauber und Hexereien immer wieder zurückholt, nicht. Ein Extrazug, auf den du nie hingebaut hast – Karten, die anders zusammenwirken als geplant –, zählt nicht. Faustregel: höchstens eine Extrazug-Karte pro Deck."
+                },
+                "combos": {
+                    "title": "Zwei-Karten-Kombos",
+                    "text": "Brackets 1 bis 3 spielen keine zwei Karten, die zusammen eine Schleife, einen Lock oder einen Sieg ergeben. Gemeint sind Kombos, auf die du hingebaut hast: Eine, die nur mit der Karte eines Gegners funktioniert oder von der du nicht wusstest, ist nicht verboten – aber ersetze sie, sobald du sie findest, und gewinne nicht damit."
+                },
+                "cantrip": {
+                    "title": "Was cantrip.me prüft",
+                    "hint": "Das Bracket-Feld im Deck-Formular und die Bracket-Auswahl im Kopf der Deckseite schlagen das niedrigste Bracket vor, das die Karten eines Commander-Decks erlauben. Sie zählen das Hauptdeck, die Kommandozone und den Gefährten – nicht Sideboard oder Maybeboard – und lesen drei Dinge aus den Kartendaten: Game Changer, die Permanent-Fast-Mana-Karten darunter und Massen-Landzerstörung.",
+                    "not_checked": "Züge Aufbau, Zwei-Karten-Kombos und Extrazüge stehen nicht in den Kartendaten – die beurteilst du selbst. Der Vorschlag ist eine Untergrenze, nie ein Urteil, und er setzt das Bracket nie für dich.",
+                    "badges": "In der Deckansicht markiert {gameChanger} jeden Game Changer – sein Tooltip sagt, wenn er Fast Mana ist – und {mld} Massen-Landzerstörung.",
+                    "game_changer_icon": "das Game-Changer-Symbol",
+                    "mld_icon": "das Symbol für Massen-Landzerstörung",
+                    "source": "Quelle: {announcement} von Wizards of the Coast und die zugehörige {infographic}.",
+                    "announcement": "Commander Brackets Beta Update – December 14, 2026",
+                    "infographic": "Infografik (PDF)"
+                }
             }
         }
     },
@@ -2025,12 +2170,13 @@
             "deck_bracket": "Bracket",
             "deck_bracket_unset": "Nicht festgelegt",
             "deck_bracket_1": "Bracket 1 - Exhibition",
-            "deck_bracket_2": "Bracket 2 - Core",
-            "deck_bracket_3": "Bracket 3 - Upgraded",
-            "deck_bracket_4": "Bracket 4 - Optimized",
-            "deck_bracket_5": "Bracket 5 - cEDH",
+            "deck_bracket_2": "Bracket 2 - Battlecruiser",
+            "deck_bracket_3": "Bracket 3 - Clash",
+            "deck_bracket_4": "Bracket 4 - High-Power",
+            "deck_bracket_5": "Bracket 5 - Unlimited",
             "deck_bracket_suggested_mld": "Empfohlenes Minimum: Bracket {minimum} - dein Deck enthält Massen Landzerstörung.",
             "deck_bracket_suggested_gc": "Empfohlenes Minimum: Bracket {minimum} - dein Deck enthält {count} Game Changer.",
+            "deck_bracket_suggested_fast_mana": "Empfohlenes Minimum: Bracket {minimum} - dein Deck enthält {count} Fast-Mana-Game-Changer.",
             "group_name": "Gruppenname",
             "format": "Format",
             "created_at": "Hinzugefügt",
@@ -2226,6 +2372,7 @@
         },
         "badges": {
             "game_changer": "Game Changer",
+            "game_changer_fast_mana": "Game Changer · Fast Mana",
             "mass_land_denial": "Massen-Landzerstörung"
         },
         "commander_picker": {

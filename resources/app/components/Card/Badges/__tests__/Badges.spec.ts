@@ -61,3 +61,14 @@ describe("badge identity", () => {
         expect(new Set(classes).size).toBe(BADGES.length);
     });
 });
+
+describe("GameChangerBadge for permanent fast mana", () => {
+    it("says so in the tooltip and in the label", () => {
+        expect(mount(GameChangerBadge, { props: { fastMana: true } }).attributes("data-tooltip")).toBe(
+            "pages.deck.game_changer_fast_mana"
+        );
+        expect(mount(GameChangerBadge, { props: { fastMana: true, showLabel: true } }).text()).toBe(
+            "components.badges.game_changer_fast_mana"
+        );
+    });
+});

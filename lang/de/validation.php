@@ -280,6 +280,7 @@ return [
         'deck_name' => 'Deckname',
         'deck_description' => 'Deckbeschreibung',
         'deck_visibility' => 'Sichtbarkeit',
+        'bracket' => 'Bracket',
         'name' => 'Name',
         'email' => 'E-Mail-Adresse',
         'password' => 'Passwort',

@@ -177,7 +177,7 @@ onMounted(async () => {
                     <template v-if="card.is_game_changer">
                         <dt></dt>
                         <dd class="cardstack-preview__flag">
-                            <game-changer-badge :show-label="true" />
+                            <game-changer-badge :show-label="true" :fast-mana="card.is_fast_mana" />
                         </dd>
                     </template>
                     <template v-if="card.is_mld">

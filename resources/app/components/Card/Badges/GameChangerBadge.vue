@@ -8,6 +8,9 @@
  * the icon (roomy contexts like the card preview modal). When omitted
  * (default), the badge is icon-only and the long-form sentence lives in
  * the tooltip — appropriate in tight contexts.
+ *
+ * `fast-mana` marks a Game Changer of the Permanent Fast Mana category,
+ * which brackets 3 and 4 limit on their own.
  *****************************************************************************/
 import { useI18n } from "vue-i18n";
 import Badge from "Components/UI/Badge.vue";
@@ -16,16 +19,23 @@ withDefaults(
     defineProps<{
         /** When true, renders the localised "Game Changer" label next to the icon. */
         showLabel?: boolean;
+        /** When true, the card is one of the Permanent Fast Mana Game Changers. */
+        fastMana?: boolean;
     }>(),
-    { showLabel: false }
+    { showLabel: false, fastMana: false }
 );
 const { t } = useI18n();
 </script>
 
 <template>
-    <badge class="game-changer-badge" v-tooltip="showLabel ? false : t('pages.deck.game_changer')">
+    <badge
+        class="game-changer-badge"
+        v-tooltip="showLabel ? false : t(fastMana ? 'pages.deck.game_changer_fast_mana' : 'pages.deck.game_changer')"
+    >
         <icon name="balance" :size="1" :additional-classes="['card__game-changer']" />
-        <template v-if="showLabel">{{ t("components.badges.game_changer") }}</template>
+        <template v-if="showLabel">{{
+            t(fastMana ? "components.badges.game_changer_fast_mana" : "components.badges.game_changer")
+        }}</template>
     </badge>
 </template>
 

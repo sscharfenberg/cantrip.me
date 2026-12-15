@@ -1,0 +1,33 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+/* The help pages: the framed card names of a list (the Game Changers on
+   /help/brackets) — zebra rows like the deck list import's, hovered like the
+   banned & restricted lists' cards, which open the same preview. */
+$help: (
+    "card": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+            ),
+        "background": (
+            "even": light-dark(
+                    color.adjust(map.get(c.$grey, "infra"), $alpha: -0.5),
+                    color.adjust(map.get(c.$grey, "bunker"), $alpha: -0.5)
+                ),
+            "odd": light-dark(
+                    color.adjust(map.get(c.$grey, "astral"), $alpha: -0.5),
+                    color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.5)
+                ),
+            "hover": light-dark(
+                    color.adjust(map.get(c.$brand, "light1", "color"), $alpha: -0.85),
+                    color.adjust(map.get(c.$brand, "dark1", "contrast"), $alpha: -0.85)
+                )
+        ),
+        "border-hover": light-dark(
+                color.adjust(map.get(c.$brand, "light1", "color"), $alpha: -0.3),
+                color.adjust(map.get(c.$brand, "dark1", "contrast"), $alpha: -0.3)
+            )
+    )
+);

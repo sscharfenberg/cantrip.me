@@ -14,6 +14,7 @@ const deck = (state: string): DeckMeta => ({
     visibility: "private",
     colors: "WU",
     bracket: null,
+    suggested_bracket: null,
     card_count: { main: 100, companion: 0, side: 0 },
     total_worth: 0,
     max_sideboard_size: 0,
@@ -128,5 +129,41 @@ describe("DeckHeader — the state and visibility badges change them", () => {
 
         expect(stateBadge(wrapper).props("deckId")).toBeUndefined();
         expect(visibilityBadge(wrapper).props("endpoint")).toBeUndefined();
+    });
+});
+
+describe("DeckHeader — the bracket badge", () => {
+    const bracketBadge = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "BracketBadge" });
+    const withBracket = (bracket: number | null, overrides: Record<string, unknown> = {}) =>
+        render("built", { deck: { ...deck("built"), bracket }, ...overrides });
+
+    it("lets the owner pick a bracket even while none is set", () => {
+        const badge = bracketBadge(withBracket(null));
+
+        expect(badge.exists()).toBe(true);
+        expect(badge.props("canEdit")).toBe(true);
+    });
+
+    it("is read-only on an archived deck", () => {
+        const wrapper = render("archived", { deck: { ...deck("archived"), bracket: 3 }, hasCommanders: true });
+
+        expect(bracketBadge(wrapper).props("canEdit")).toBe(false);
+    });
+
+    it("shows a visitor the bracket of a commander deck that names one, read-only", () => {
+        const badge = bracketBadge(withBracket(3, { isOwner: false, hasCommanders: true }));
+
+        expect(badge.exists()).toBe(true);
+        expect(badge.props("canEdit")).toBe(false);
+    });
+
+    it("shows a visitor nothing while no bracket is set", () => {
+        expect(bracketBadge(withBracket(null, { isOwner: false, hasCommanders: true })).exists()).toBe(false);
+    });
+
+    it("offers no picker in a format without brackets", () => {
+        const wrapper = render("built", { deck: { ...deck("built"), uses_game_changer_list: false } });
+
+        expect(bracketBadge(wrapper).exists()).toBe(false);
     });
 });

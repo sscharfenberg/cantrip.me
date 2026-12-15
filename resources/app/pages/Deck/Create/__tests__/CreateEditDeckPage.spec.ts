@@ -1,8 +1,10 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCommanderResult } from "@/test/factories/deckList.ts";
+import { setTestMessages } from "@/test/i18n.ts";
 import { formMocks, setPageProps } from "@/test/inertia.ts";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
+import type { BracketSuggestion } from "Types/deckPage.ts";
 import CreateEditDeckPage from "../CreateEditDeckPage.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
@@ -134,5 +136,50 @@ describe("CreateEditDeckPage — an Oathbreaker deck with a partner", () => {
 
         expect(field.props("partnerSignatureSpell")).toEqual(bolt);
         expect(field.props("companion")).toEqual(card("Rowan Kenrith"));
+    });
+});
+
+describe("CreateEditDeckPage — the bracket field of a Commander deck", () => {
+    const commander = {
+        format: "commander",
+        minDeckSize: 100,
+        maxDeckSize: 100,
+        maxSideboardSize: 0,
+        maxCopies: 1,
+        isSingleton: true,
+        requiresCommander: true,
+        maxCommanders: 2,
+        enforcesColorIdentity: true,
+        hasSignatureSpell: false,
+        companionPlacement: "outside" as const,
+        usesGameChangerList: true
+    };
+    const renderCommander = (suggestedBracket: BracketSuggestion | null) =>
+        mount(CreateEditDeckPage, {
+            props: {
+                mode: "edit",
+                formats: ["commander"],
+                capabilities: { commander },
+                nameMax: 100,
+                descriptionMax: 1000,
+                existingDeck: { ...existingDeck, format: "commander", suggestedBracket }
+            },
+            global: { stubs: { CommandZoneField: true, DeckHeroImagePicker: true, DeckFormatCapabilities: true } }
+        });
+
+    it("links to the help page that tells the brackets apart", () => {
+        const link = renderCommander(null).find('a[href="/help/brackets"]');
+
+        expect(link.exists()).toBe(true);
+        expect(link.attributes("target")).toBe("_blank");
+    });
+
+    it("names the fast-mana Game Changers when they set the suggestion", () => {
+        setTestMessages({
+            de: { form: { fields: { deck_bracket_suggested_fast_mana: "Bracket {minimum}: {count} Fast Mana" } } }
+        });
+        const wrapper = renderCommander({ minimum: 4, reason: "fast_mana", game_changers: 2, fast_mana: 1, mld: 0 });
+
+        expect(wrapper.text()).toContain("Bracket 4: 1 Fast Mana");
     });
 });

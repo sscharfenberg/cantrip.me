@@ -28,6 +28,7 @@ const payload = (): CardPreview =>
         scryfall_uri: null,
         produced_mana: null,
         is_game_changer: false,
+        is_fast_mana: false,
         is_mld: false,
         legalities: [],
         rulings: [],
