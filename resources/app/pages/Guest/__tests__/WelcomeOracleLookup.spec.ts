@@ -95,6 +95,8 @@ describe("WelcomeOracleLookup — searching", () => {
         await search(wrapper, "sol");
 
         expect(wrapper.find(".loading-spinner").exists()).toBe(true);
+        // The spinner sits where the (i) does: the button steps aside.
+        expect(wrapper.find(".search-tokens-field__help--hidden").exists()).toBe(true);
     });
 
     it("keeps spinning while a newer lookup runs, though the one it overtook has ended", async () => {
@@ -120,6 +122,7 @@ describe("WelcomeOracleLookup — searching", () => {
         expect(first.signal?.aborted).toBe(true);
         expect(names(wrapper)).toEqual(["Sol Ring"]);
         expect(wrapper.find(".loading-spinner").exists()).toBe(false);
+        expect(wrapper.find(".search-tokens-field__help--hidden").exists()).toBe(false);
     });
 });
 

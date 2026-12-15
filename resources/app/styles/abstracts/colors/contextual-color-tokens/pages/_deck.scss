@@ -63,7 +63,7 @@ $deck: (
                 color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.25)
             ),
         "item-background": light-dark(
-                color.adjust(map.get(c.$grey, "mystic"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "infra"), $alpha: -0.25),
                 color.adjust(map.get(c.$grey, "bunker"), $alpha: -0.25)
             ),
         "item-background-hover": light-dark(map.get(c.$brand, "light2", "color"), map.get(c.$brand, "dark2", "color")),

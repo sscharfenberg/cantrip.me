@@ -195,7 +195,7 @@ onUnmounted(() => {
             <div class="form-group__input">
                 <div class="form-group__slot">
                     <div class="form-group__field">
-                        <search-tokens-field>
+                        <search-tokens-field :busy="processing">
                             <input
                                 ref="inputRef"
                                 v-model="quickAddQuery"

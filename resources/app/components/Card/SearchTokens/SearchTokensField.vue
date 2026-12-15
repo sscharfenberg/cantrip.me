@@ -5,12 +5,20 @@
  * button, so typed text never runs under it.
  */
 import SearchTokensHelp from "./SearchTokensHelp.vue";
+defineProps<{
+    /**
+     * A search is running and the box's spinner shows where the (i) sits:
+     * the button steps aside meanwhile — out of sight and out of the tab
+     * order, its help still open if it was (the modal lives in `<body>`).
+     */
+    busy?: boolean;
+}>();
 </script>
 
 <template>
     <div class="search-tokens-field">
         <slot />
-        <search-tokens-help class="search-tokens-field__help" />
+        <search-tokens-help class="search-tokens-field__help" :class="{ 'search-tokens-field__help--hidden': busy }" />
     </div>
 </template>
 
@@ -32,6 +40,10 @@ import SearchTokensHelp from "./SearchTokensHelp.vue";
         position: absolute;
         inset: 0 0.75rem 0 auto;
         align-items: center;
+
+        &--hidden {
+            visibility: hidden;
+        }
     }
 }
 </style>

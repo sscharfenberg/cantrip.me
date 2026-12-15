@@ -139,7 +139,7 @@ onUnmounted(() => {
                 <div class="form-group__slot">
                     <div class="form-group__addon" aria-hidden="true"><icon name="search" /></div>
                     <div class="form-group__field">
-                        <search-tokens-field>
+                        <search-tokens-field :busy="processing">
                             <input
                                 ref="inputRef"
                                 v-model="query"

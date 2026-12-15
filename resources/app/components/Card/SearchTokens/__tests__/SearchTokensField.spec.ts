@@ -25,6 +25,25 @@ describe("SearchTokensField", () => {
         expect(field.find("button").attributes("aria-label")).toBe("card.search.tokens.open");
     });
 
+    it("steps the (i) aside while a search is busy, keeping its open help open", async () => {
+        const wrapper = mount(SearchTokensField, {
+            props: { busy: false },
+            slots: { default: '<input class="form-input" />' },
+            attachTo: document.body
+        });
+        const help = () => wrapper.find(".search-tokens-field__help");
+        expect(help().classes()).not.toContain("search-tokens-field__help--hidden");
+        await wrapper.find("button").trigger("click");
+
+        await wrapper.setProps({ busy: true });
+
+        expect(help().classes()).toContain("search-tokens-field__help--hidden");
+        expect(document.querySelector("dialog.modal-dialog")).not.toBeNull();
+
+        await wrapper.setProps({ busy: false });
+        expect(help().classes()).not.toContain("search-tokens-field__help--hidden");
+    });
+
     it("never submits the form it sits in, so Enter in the input still searches", () => {
         const wrapper = mountField();
 
