@@ -39,16 +39,18 @@ describe("BracketsHelpCards", () => {
         ]);
     });
 
-    it("keeps the list in alphabetical order, down each column, and stripes it by row", async () => {
+    it("keeps the list in alphabetical order, down each column, and shades it like a checkerboard", async () => {
         const wrapper = await render(12);
         const items = wrapper.findAll("li");
 
         expect(items.map(item => item.text())).toEqual(cards(12).map(card => card.name));
-        expect(items.filter(item => item.classes("help-cards__card--even")).map(item => item.text())).toEqual([
+        // Column + row odd: 1/2, 2/1, 2/3, 3/2, 4/1, 5/2 — neighbours differ across and down.
+        expect(items.filter(item => item.classes("help-cards__card--shaded")).map(item => item.text())).toEqual([
             "Card 02",
-            "Card 05",
+            "Card 04",
+            "Card 06",
             "Card 08",
-            "Card 10",
+            "Card 09",
             "Card 12"
         ]);
     });

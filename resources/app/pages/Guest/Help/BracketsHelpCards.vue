@@ -47,7 +47,10 @@ const placed = computed(() =>
             v-for="{ card, column, row } in placed"
             :key="card.name"
             class="help-cards__card"
-            :class="{ 'help-cards__card--previewable': card.printing, 'help-cards__card--even': row % 2 === 0 }"
+            :class="{
+                'help-cards__card--previewable': card.printing,
+                'help-cards__card--shaded': (column + row) % 2 === 1
+            }"
             :style="{ '--column': column, '--row': row }"
         >
             <card-image-preview
@@ -69,7 +72,7 @@ const placed = computed(() =>
 @use "Abstracts/sizes" as s;
 @use "Abstracts/timings" as ti;
 
-/* As many columns as `useResponsiveColumns` fits; each name in the place it was dealt. Zebra by row. */
+/* As many columns as `useResponsiveColumns` fits; each name in the place it was dealt, shaded like a checkerboard. */
 .help-cards {
     display: grid;
     grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
@@ -93,7 +96,7 @@ const placed = computed(() =>
             background-color map.get(ti.$timings, "fast") linear,
             border-color map.get(ti.$timings, "fast") linear;
 
-        &--even {
+        &--shaded {
             background-color: map.get(c.$pages, "help", "card", "background", "even");
         }
 
