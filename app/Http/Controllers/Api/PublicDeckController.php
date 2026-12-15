@@ -21,16 +21,19 @@ use Illuminate\Support\Str;
  */
 class PublicDeckController extends Controller
 {
+    /** Why a deck id answers 404: the same for every case, so none tells a private deck from a missing one. */
+    public const NOT_FOUND = 'No public deck with this id.';
+
     public function __invoke(string $id): JsonResponse
     {
-        abort_unless(Str::isUuid($id), 404);
+        abort_unless(Str::isUuid($id), 404, self::NOT_FOUND);
 
         $deck = Deck::query()
             ->whereKey($id)
             ->where('visibility', ContainerVisibility::Public->value)
             ->with([
                 'deckCards' => fn ($query) => $query->select(
-                    'id', 'deck_id', 'oracle_card_id', 'default_card_id', 'category_id', 'zone', 'role', 'quantity', 'finish', 'updated_at'
+                    'id', 'deck_id', 'oracle_card_id', 'default_card_id', 'category_id', 'zone', 'role', 'quantity', 'finish', 'proxy', 'updated_at'
                 ),
                 'deckCards.oracleCard:id,name',
                 'deckCards.defaultCard:id,set_id,collector_number',
@@ -38,7 +41,7 @@ class PublicDeckController extends Controller
                 'categories:id,deck_id,name',
             ])
             ->first();
-        abort_if($deck === null, 404);
+        abort_if($deck === null, 404, self::NOT_FOUND);
 
         return (new PublicDeckResource($deck))
             ->response()

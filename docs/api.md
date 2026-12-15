@@ -20,7 +20,9 @@ it, this file and the code together:
 GET /api/v1/decks/{id}
 ```
 
-`{id}` is the deck's id, the last part of its page's address: `https://cantrip.me/decks/{id}`. `HEAD` works too.
+`{id}` is the deck's id, the last part of its page's address: `https://cantrip.me/decks/{id}`. `HEAD` works too. The
+deck id in the examples is made up, so the request below answers 404; the card ids in the example answer are real
+Scryfall ids.
 
 ```bash
 curl -H "Accept: application/json" https://cantrip.me/api/v1/decks/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f
@@ -36,17 +38,17 @@ curl -H "Accept: application/json" https://cantrip.me/api/v1/decks/0193a5c4-7e2b
   site.
 - **Read only.** `GET` and `HEAD`; any other method answers 405.
 - **Nothing about the owner or their collection:** no user name or id, no claims, coverage, availability, deckbox or
-  containers, no prices or worth. A card's `finish` is the deck's plan for it (`deck_cards.finish`), never the finish
-  of a copy the owner holds. The deck's state (planned, built, archived) is left out too.
+  containers, no prices or worth. A card's `finish` and `proxy` are the deck's plan for it (`deck_cards.finish`,
+  `deck_cards.proxy`), never those of a copy the owner holds. The deck's state (planned, built, archived) is left out too.
 - **No image addresses.** Images on cantrip.me are copies of Scryfall's, served from a home server; a caller gets them
-  from Scryfall through `scryfall_id` (`https://api.scryfall.com/cards/{scryfall_id}`), following Scryfall's API
+  from Scryfall through `scryfall_card_id` (`https://api.scryfall.com/cards/{scryfall_card_id}`), following Scryfall's API
   guidelines.
 - **No legality.** The deck page's rule check is not part of the answer.
 - **No owner switch.** Public means readable by anyone, on the page, as CSV or through the API.
 
 ## Answer
 
-One object under `data`. Cards in each list are sorted by name, then by `scryfall_id`, so the same deck always gives
+One object under `data`. Cards in each list are sorted by name, then by `scryfall_card_id`, so the same deck always gives
 the same bytes (and the same ETag).
 
 ```json
@@ -64,11 +66,12 @@ the same bytes (and the same ETag).
             "commander": {
                 "name": "Atraxa, Praetors' Voice",
                 "quantity": 1,
-                "oracle_id": "d0d33d52-3d28-4635-b985-51e126289259",
-                "scryfall_id": "7f1b1a2f-c5a0-4bc2-99a4-1a46d1a8eadd",
+                "scryfall_oracle_id": "7e6b9b59-cd68-4e3c-827b-38833c92d6eb",
+                "scryfall_card_id": "b2e330dd-7cd3-445d-9c05-56e4a57526e9",
                 "set": "cm2",
                 "collector_number": "10",
                 "finish": "foil",
+                "proxy": false,
                 "category": null
             },
             "partner": null,
@@ -80,11 +83,12 @@ the same bytes (and the same ETag).
             {
                 "name": "Sol Ring",
                 "quantity": 1,
-                "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
-                "scryfall_id": "f1b8d5b7-8e3a-4b1a-9c7c-2c1d5a0c3e9b",
+                "scryfall_oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+                "scryfall_card_id": "46ca0b66-a000-4483-b916-f5b89e710244",
                 "set": "cmm",
                 "collector_number": "410",
                 "finish": "nonfoil",
+                "proxy": false,
                 "category": "Ramp"
             }
         ],
@@ -119,11 +123,12 @@ Every card, in the command zone as in the lists, has the same fields.
 |-------|------|---------|
 | `name` | string | The card's name; a double-faced card's faces joined with ` // `. |
 | `quantity` | integer | How many copies. |
-| `oracle_id` | string (UUID) | Scryfall's oracle id: the card, whatever its printing. |
-| `scryfall_id` | string (UUID) | Scryfall's id of the printing chosen for the deck. |
+| `scryfall_oracle_id` | string (UUID) | Scryfall's `oracle_id`: the card, whatever its printing (`oracle_cards.id`). |
+| `scryfall_card_id` | string (UUID) | Scryfall's `id` of the printing chosen for the deck (`default_cards.id`). |
 | `set` | string | The printing's set code, lower case. |
 | `collector_number` | string | The printing's collector number. |
 | `finish` | string | `nonfoil`, `foil` or `etched`: the deck's plan. |
+| `proxy` | boolean | `true` when the deck plans the card as a proxy. |
 | `category` | string \| null | The deck's own group the card is in. |
 
 ## Status codes
@@ -137,7 +142,16 @@ Every card, in the command zone as in the lists, has the same fields.
 | 429 | Past the rate limit; `Retry-After` says when to ask again. |
 
 Every answer is JSON, whatever the request's `Accept` header (`shouldRenderJsonWhen` in `bootstrap/app.php` for the
-errors no route's middleware sees). An error carries its reason under `message`.
+errors no route's middleware sees). An error carries its reason under `message` and nothing else, the same on every
+server — a server running with `APP_DEBUG` (staging) adds no trace to a 404, 405 or 429:
+
+```json
+{
+    "message": "No public deck with this id."
+}
+```
+
+A private deck, a deleted one and an id that never existed give the same reason.
 
 ## Headers, limits and caching
 

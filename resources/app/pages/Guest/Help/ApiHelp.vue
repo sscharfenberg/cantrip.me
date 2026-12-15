@@ -21,7 +21,7 @@ const props = defineProps<{
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([{ labelKey: "pages.help.api.link" }]);
 
-/** An id of the shape a deck has, for the examples. */
+/** A made-up id of the shape a deck has, for the examples: no deck has it. */
 const EXAMPLE_ID = "0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f";
 /** The site's own address, for the deck page in the example answer. */
 const siteUrl = computed(() => props.baseUrl.replace(/\/api\/v1$/, ""));
@@ -45,11 +45,12 @@ const answer = computed(() =>
                     commander: {
                         name: "Atraxa, Praetors' Voice",
                         quantity: 1,
-                        oracle_id: "d0d33d52-3d28-4635-b985-51e126289259",
-                        scryfall_id: "7f1b1a2f-c5a0-4bc2-99a4-1a46d1a8eadd",
+                        scryfall_oracle_id: "7e6b9b59-cd68-4e3c-827b-38833c92d6eb",
+                        scryfall_card_id: "b2e330dd-7cd3-445d-9c05-56e4a57526e9",
                         set: "cm2",
                         collector_number: "10",
                         finish: "foil",
+                        proxy: false,
                         category: null
                     },
                     partner: null,
@@ -61,11 +62,12 @@ const answer = computed(() =>
                     {
                         name: "Sol Ring",
                         quantity: 1,
-                        oracle_id: "6ad8011d-3471-4369-9d68-b264cc027487",
-                        scryfall_id: "f1b8d5b7-8e3a-4b1a-9c7c-2c1d5a0c3e9b",
+                        scryfall_oracle_id: "6ad8011d-3471-4369-9d68-b264cc027487",
+                        scryfall_card_id: "46ca0b66-a000-4483-b916-f5b89e710244",
                         set: "cmm",
                         collector_number: "410",
                         finish: "nonfoil",
+                        proxy: false,
                         category: "Ramp"
                     }
                 ],
@@ -97,11 +99,12 @@ const DECK_FIELDS = [
 const CARD_FIELDS = [
     ["name", "string"],
     ["quantity", "integer"],
-    ["oracle_id", "string (UUID)"],
-    ["scryfall_id", "string (UUID)"],
+    ["scryfall_oracle_id", "string (UUID)"],
+    ["scryfall_card_id", "string (UUID)"],
     ["set", "string"],
     ["collector_number", "string"],
     ["finish", "string"],
+    ["proxy", "boolean"],
     ["category", "string | null"]
 ] as const;
 /** The answers other than 200, and the key of what each means. */
@@ -128,6 +131,7 @@ const STATUSES = [
     <code-block :label="$t('pages.help.api.request.title')">GET {{ baseUrl }}/decks/{id}</code-block>
     <paragraph>{{ $t("pages.help.api.request.id", { id: "{id}" }) }}</paragraph>
     <code-block :label="$t('pages.help.api.request.example')">{{ request }}</code-block>
+    <paragraph>{{ $t("pages.help.api.request.made_up") }}</paragraph>
 
     <headline :size="3">{{ $t("pages.help.api.answer.title") }}</headline>
     <paragraph>{{ $t("pages.help.api.answer.intro") }}</paragraph>

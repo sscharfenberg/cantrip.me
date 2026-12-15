@@ -1760,7 +1760,8 @@
                 "request": {
                     "title": "Request",
                     "id": "The id is the last part of the deck's address: the page https://cantrip.me/decks/{id} is read at /api/v1/decks/{id}.",
-                    "example": "Example request"
+                    "example": "Example request",
+                    "made_up": "The deck id in the examples is made up, so this request answers 404: put in the id of a public deck. The card ids in the example answer are real Scryfall ids."
                 },
                 "answer": {
                     "title": "Answer",
@@ -1793,16 +1794,17 @@
                 "card": {
                     "name": "The card's name; a double-faced card's faces are joined with \" // \".",
                     "quantity": "How many copies.",
-                    "oracle_id": "Scryfall's oracle id: the card, whatever its printing.",
-                    "scryfall_id": "Scryfall's id of the printing chosen for the deck.",
+                    "scryfall_oracle_id": "Scryfall's oracle_id: the card, whatever its printing.",
+                    "scryfall_card_id": "Scryfall's id of the printing chosen for the deck.",
                     "set": "The printing's set code, lower case.",
                     "collector_number": "The printing's collector number.",
                     "finish": "nonfoil, foil or etched.",
+                    "proxy": "true when the deck plans the card as a proxy.",
                     "category": "The deck's own group the card is in, or null."
                 },
                 "images": {
                     "title": "Card images",
-                    "text": "The answer holds no image addresses. Each card's scryfall_id gets its images from the {scryfall}, as Scryfall's guidelines describe."
+                    "text": "The answer holds no image addresses. Each card's scryfall_card_id gets its images from the {scryfall}, as Scryfall's guidelines describe."
                 },
                 "status": {
                     "title": "Status codes",
@@ -1811,7 +1813,7 @@
                     "not_found": "No public deck has this id: it is private, deleted or never existed.",
                     "not_allowed": "The API only reads: GET (and HEAD) only.",
                     "too_many": "Too many requests from your address. Retry-After says when to ask again.",
-                    "errors": "Every answer is JSON; an error carries its reason under \"message\"."
+                    "errors": "Every answer is JSON; an error carries its reason under \"message\" and nothing else, for instance \"No public deck with this id.\" A private deck, a deleted one and an id that never existed give the same reason."
                 },
                 "limits": {
                     "title": "Limits and caching",

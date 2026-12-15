@@ -16,10 +16,11 @@ use Illuminate\Support\Collection;
  *
  * Only what the deck page shows a guest, and less: nothing about the owner
  * (no name, no id) or their collection (no claims, coverage, availability,
- * deckbox or containers), and no worth. A card's finish is the deck's plan
- * for it, never the finish of a copy the owner holds. Cards are identified
- * by their Scryfall ids, so another site matches them without guessing
- * from a name; images are left to the caller (Scryfall serves them).
+ * deckbox or containers), and no worth. A card's finish and proxy flag are
+ * the deck's plan for it, never those of a copy the owner holds. Cards are
+ * identified by both their Scryfall ids — the card's oracle id and the
+ * printing's card id — so another site matches them without guessing from
+ * a name; images are left to the caller (Scryfall serves them).
  *
  * @property Deck $resource
  */
@@ -42,7 +43,7 @@ class PublicDeckResource extends JsonResource
         $zone = fn (DeckZone $zone): array => $rows
             ->filter(fn (DeckCard $row): bool => $row->zone === $zone)
             ->map($card)
-            ->sortBy([['name', 'asc'], ['scryfall_id', 'asc']])
+            ->sortBy([['name', 'asc'], ['scryfall_card_id', 'asc']])
             ->values()
             ->all();
         $lastChange = collect([$deck->updated_at, $rows->max('updated_at')])->filter()->max();
@@ -73,18 +74,19 @@ class PublicDeckResource extends JsonResource
      * One deck row as the API names a card.
      *
      * @param  array<string, string>  $categories  Category id → name.
-     * @return array{name: string|null, quantity: int, oracle_id: string, scryfall_id: string, set: string|null, collector_number: string|null, finish: string, category: string|null}
+     * @return array{name: string|null, quantity: int, scryfall_oracle_id: string, scryfall_card_id: string, set: string|null, collector_number: string|null, finish: string, proxy: bool, category: string|null}
      */
     private static function card(DeckCard $row, array $categories): array
     {
         return [
             'name' => $row->oracleCard?->name,
             'quantity' => $row->quantity,
-            'oracle_id' => $row->oracle_card_id,
-            'scryfall_id' => $row->default_card_id,
+            'scryfall_oracle_id' => $row->oracle_card_id,
+            'scryfall_card_id' => $row->default_card_id,
             'set' => $row->defaultCard?->set?->code,
             'collector_number' => $row->defaultCard?->collector_number,
             'finish' => $row->finish->label(),
+            'proxy' => (bool) $row->proxy,
             'category' => $row->category_id === null ? null : ($categories[$row->category_id] ?? null),
         ];
     }

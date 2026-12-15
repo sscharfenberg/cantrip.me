@@ -1760,7 +1760,8 @@
                 "request": {
                     "title": "Anfrage",
                     "id": "Die ID ist der letzte Teil der Adresse des Decks: Die Seite https://cantrip.me/decks/{id} liest man unter /api/v1/decks/{id}.",
-                    "example": "Beispielanfrage"
+                    "example": "Beispielanfrage",
+                    "made_up": "Die Deck-ID in den Beispielen ist erfunden, diese Anfrage antwortet also mit 404: Setz die ID eines öffentlichen Decks ein. Die Karten-IDs in der Beispielantwort sind echte Scryfall-IDs."
                 },
                 "answer": {
                     "title": "Antwort",
@@ -1793,16 +1794,17 @@
                 "card": {
                     "name": "Der Name der Karte; die Seiten einer doppelseitigen Karte sind mit \" // \" verbunden.",
                     "quantity": "Wie viele Exemplare.",
-                    "oracle_id": "Scryfalls Oracle-ID: die Karte, gleich in welcher Druckversion.",
-                    "scryfall_id": "Scryfalls ID der Druckversion, die für das Deck gewählt ist.",
+                    "scryfall_oracle_id": "Scryfalls oracle_id: die Karte, gleich in welcher Druckversion.",
+                    "scryfall_card_id": "Scryfalls ID der Druckversion, die für das Deck gewählt ist.",
                     "set": "Der Set-Code der Druckversion, kleingeschrieben.",
                     "collector_number": "Die Sammlernummer der Druckversion.",
                     "finish": "nonfoil, foil oder etched.",
+                    "proxy": "true, wenn das Deck die Karte als Proxy plant.",
                     "category": "Die eigene Gruppe des Decks, in der die Karte liegt, oder null."
                 },
                 "images": {
                     "title": "Kartenbilder",
-                    "text": "Die Antwort enthält keine Bildadressen. Über die scryfall_id jeder Karte liefert die {scryfall} ihre Bilder, wie Scryfalls Richtlinien es beschreiben."
+                    "text": "Die Antwort enthält keine Bildadressen. Über die scryfall_card_id jeder Karte liefert die {scryfall} ihre Bilder, wie Scryfalls Richtlinien es beschreiben."
                 },
                 "status": {
                     "title": "Statuscodes",
@@ -1811,7 +1813,7 @@
                     "not_found": "Kein öffentliches Deck hat diese ID: Es ist privat, gelöscht oder hat nie existiert.",
                     "not_allowed": "Die API liest nur: nur GET (und HEAD).",
                     "too_many": "Zu viele Anfragen von deiner Adresse. Retry-After sagt, wann du wieder fragen kannst.",
-                    "errors": "Jede Antwort ist JSON; ein Fehler nennt seinen Grund unter \"message\"."
+                    "errors": "Jede Antwort ist JSON; ein Fehler nennt seinen Grund unter \"message\" und sonst nichts, etwa \"No public deck with this id.\" Ein privates Deck, ein gelöschtes und eine ID, die es nie gab, nennen denselben Grund."
                 },
                 "limits": {
                     "title": "Grenzen und Caching",

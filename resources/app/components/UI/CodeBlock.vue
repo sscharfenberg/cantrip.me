@@ -25,7 +25,9 @@ defineProps<{
 
     padding: map.get(s.$components, "code-block", "padding");
     border: map.get(s.$components, "code-block", "border") solid map.get(c.$components, "code-block", "border");
-    margin: 0;
+
+    /* A paragraph's and a list's margin: between them the larger one wins, and a headline after the block keeps its distance. */
+    margin: 1em 0;
 
     background-color: map.get(c.$components, "code-block", "background");
     color: map.get(c.$components, "code-block", "surface");

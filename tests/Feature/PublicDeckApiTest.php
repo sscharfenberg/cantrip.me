@@ -63,7 +63,7 @@ class PublicDeckApiTest extends TestCase
         $this->commander = $this->row("Atraxa, Praetors' Voice", 'cmr', '347', zone: DeckZone::Command, role: DeckCardRole::Commander);
         $this->solRing = $this->row('Sol Ring', 'cmd', '263', category: $ramp, finish: Finish::Foil);
         $this->row('Forest', 'one', '276', quantity: 30);
-        $this->row('Pyroblast', 'ice', '213', zone: DeckZone::Side);
+        $this->row('Pyroblast', 'ice', '213', zone: DeckZone::Side, proxy: true);
         $this->row('Doubling Season', 'rav', '155', zone: DeckZone::Maybe);
     }
 
@@ -93,7 +93,7 @@ class PublicDeckApiTest extends TestCase
                     $this->card(DeckCard::query()->where('quantity', 30)->sole(), 'Forest', 'one', '276', quantity: 30),
                     $this->card($this->solRing, 'Sol Ring', 'cmd', '263', finish: 'foil', category: 'Ramp'),
                 ],
-                'sideboard' => [$this->card(DeckCard::query()->where('zone', 'side')->sole(), 'Pyroblast', 'ice', '213')],
+                'sideboard' => [$this->card(DeckCard::query()->where('zone', 'side')->sole(), 'Pyroblast', 'ice', '213', proxy: true)],
                 'maybeboard' => [$this->card(DeckCard::query()->where('zone', 'maybe')->sole(), 'Doubling Season', 'rav', '155')],
             ]]);
     }
@@ -115,11 +115,11 @@ class PublicDeckApiTest extends TestCase
         $this->getJson('/api/v1/decks/'.$this->deck->id)
             ->assertOk()
             ->assertJsonPath('data.format', 'oathbreaker')
-            ->assertJsonPath('data.command_zone.commander.scryfall_id', $this->commander->default_card_id)
-            ->assertJsonPath('data.command_zone.partner.scryfall_id', $partner->default_card_id)
-            ->assertJsonPath('data.command_zone.signature_spell.scryfall_id', $spell->default_card_id)
-            ->assertJsonPath('data.command_zone.partner_signature_spell.scryfall_id', $partnerSpell->default_card_id)
-            ->assertJsonPath('data.command_zone.companion.scryfall_id', $companion->default_card_id)
+            ->assertJsonPath('data.command_zone.commander.scryfall_card_id', $this->commander->default_card_id)
+            ->assertJsonPath('data.command_zone.partner.scryfall_card_id', $partner->default_card_id)
+            ->assertJsonPath('data.command_zone.signature_spell.scryfall_card_id', $spell->default_card_id)
+            ->assertJsonPath('data.command_zone.partner_signature_spell.scryfall_card_id', $partnerSpell->default_card_id)
+            ->assertJsonPath('data.command_zone.companion.scryfall_card_id', $companion->default_card_id)
             // No command-zone card is listed in a zone as well.
             ->assertJsonPath('data.main.*.name', ['Forest', 'Sol Ring']);
     }
@@ -157,7 +157,7 @@ class PublicDeckApiTest extends TestCase
     {
         $deckbox = Container::create(['user_id' => $this->owner->id, 'name' => 'Atraxa box', 'type' => 'deckbox', 'visibility' => ContainerVisibility::Private->value, 'sort_order' => 1]);
         $this->deck->update(['container_id' => $deckbox->id, 'collection_mode' => 'C']);
-        $stack = CardStack::create(['user_id' => $this->owner->id, 'default_card_id' => $this->solRing->default_card_id, 'container_id' => $deckbox->id, 'amount' => 1, 'finish' => Finish::Nonfoil->value, 'language' => 'de']);
+        $stack = CardStack::create(['user_id' => $this->owner->id, 'default_card_id' => $this->solRing->default_card_id, 'container_id' => $deckbox->id, 'amount' => 1, 'finish' => Finish::Nonfoil->value, 'language' => 'de', 'proxy' => true]);
         DB::table('deck_card_card_stack')->insert(['deck_card_id' => $this->solRing->id, 'card_stack_id' => $stack->id]);
 
         foreach ([null, $this->owner] as $caller) {
@@ -168,8 +168,8 @@ class PublicDeckApiTest extends TestCase
             foreach ([$this->owner->id, 'deckowner', 'owner@example.com', $deckbox->id, 'Atraxa box', $stack->id, '"de"', 'collection', 'claim', 'worth', 'price', 'user', 'owner', 'container', 'state'] as $secret) {
                 $this->assertStringNotContainsString($secret, $body, "The answer gives away {$secret}.");
             }
-            // The plan's finish, not the claimed copy's.
-            $response->assertJsonPath('data.main.1.finish', 'foil');
+            // The plan's finish and proxy flag, not the claimed copy's.
+            $response->assertJsonPath('data.main.1.finish', 'foil')->assertJsonPath('data.main.1.proxy', false);
             $this->assertSame(
                 ['id', 'name', 'format', 'description', 'colors', 'bracket', 'url', 'updated_at', 'command_zone', 'main', 'sideboard', 'maybeboard'],
                 array_keys($response->json('data')),
@@ -231,6 +231,31 @@ class PublicDeckApiTest extends TestCase
         $this->call('HEAD', '/api/v1/decks/'.$this->deck->id)->assertOk();
     }
 
+    /**
+     * An error answers its reason and nothing else, the same on a server
+     * that debugs (staging) as on production: a 404 is an answer, not a
+     * fault to trace, and its reason never tells a private deck from a
+     * missing one.
+     */
+    #[Test]
+    public function an_error_answers_its_reason_without_debug_details(): void
+    {
+        config(['app.debug' => true]);
+        $private = Deck::create(['user_id' => $this->owner->id, 'name' => 'Secret', 'format' => CardFormat::Legacy->value, 'visibility' => ContainerVisibility::Private->value]);
+
+        foreach ([$private->id, (string) Str::uuid(), 'not-a-uuid'] as $id) {
+            $this->getJson('/api/v1/decks/'.$id)->assertNotFound()->assertExactJson(['message' => 'No public deck with this id.']);
+        }
+        $this->getJson('/api/v1/nothing-here')->assertNotFound()->assertExactJson(['message' => 'The route api/v1/nothing-here could not be found.']);
+        $refused = $this->postJson('/api/v1/decks/'.$this->deck->id)->assertStatus(405)->assertHeader('Allow');
+        $this->assertSame(['message'], array_keys($refused->json()));
+        $this->assertStringContainsString('GET, HEAD', $refused->json('message'));
+        // Written like a deck's answer: slashes as they are.
+        $this->assertStringContainsString('route api/v1/decks/', (string) $refused->getContent());
+        // Outside the public API, a debugging server still traces.
+        $this->getJson('/api/decks/'.$this->deck->id.'/nothing-here')->assertNotFound()->assertJsonStructure(['message', 'exception', 'trace']);
+    }
+
     #[Test]
     public function the_rate_limit_answers_429_past_the_limit(): void
     {
@@ -272,18 +297,19 @@ class PublicDeckApiTest extends TestCase
     }
 
     /**
-     * @return array{name: string, quantity: int, oracle_id: string, scryfall_id: string, set: string, collector_number: string, finish: string, category: string|null}
+     * @return array{name: string, quantity: int, scryfall_oracle_id: string, scryfall_card_id: string, set: string, collector_number: string, finish: string, proxy: bool, category: string|null}
      */
-    private function card(DeckCard $row, string $name, string $set, string $number, int $quantity = 1, string $finish = 'nonfoil', ?string $category = null): array
+    private function card(DeckCard $row, string $name, string $set, string $number, int $quantity = 1, string $finish = 'nonfoil', bool $proxy = false, ?string $category = null): array
     {
         return [
             'name' => $name,
             'quantity' => $quantity,
-            'oracle_id' => $row->oracle_card_id,
-            'scryfall_id' => $row->default_card_id,
+            'scryfall_oracle_id' => $row->oracle_card_id,
+            'scryfall_card_id' => $row->default_card_id,
             'set' => $set,
             'collector_number' => $number,
             'finish' => $finish,
+            'proxy' => $proxy,
             'category' => $category,
         ];
     }
@@ -297,6 +323,7 @@ class PublicDeckApiTest extends TestCase
         int $quantity = 1,
         ?DeckCategory $category = null,
         Finish $finish = Finish::Nonfoil,
+        bool $proxy = false,
     ): DeckCard {
         $oracle = OracleCard::create([
             'id' => (string) Str::uuid(),
@@ -341,6 +368,7 @@ class PublicDeckApiTest extends TestCase
             'quantity' => $quantity,
             'category_id' => $category?->id,
             'finish' => $finish->value,
+            'proxy' => $proxy,
         ]);
     }
 }
