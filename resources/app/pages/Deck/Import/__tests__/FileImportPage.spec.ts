@@ -407,3 +407,37 @@ describe("Deck FileImportPage — a deck's address instead of a file", () => {
         expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
     });
 });
+
+describe("Deck FileImportPage — the import help", () => {
+    const helpLink = (wrapper: Wrapper) => wrapper.find('a[href^="/help/import"]').attributes("href");
+
+    it("links the help page's section about where the deck comes from", async () => {
+        const wrapper = render();
+        expect(helpLink(wrapper)).toBe("/help/import#deck-files");
+        expect(wrapper.find('a[href^="/help/import"]').attributes("target")).toBe("_blank");
+
+        await uploaded(wrapper, { filename: "a.csv", kind: "csv", source: "archidekt", format: null });
+        expect(helpLink(wrapper)).toBe("/help/import#deck-archidekt");
+
+        await uploaded(wrapper, { filename: "b.csv", kind: "list", source: null, format: null, app: "deckbox" });
+        expect(helpLink(wrapper)).toBe("/help/import#deck-tables");
+
+        await uploaded(wrapper, { filename: "c.txt", kind: "list", source: null, format: null });
+        expect(helpLink(wrapper)).toBe("/help/import#deck-lists");
+
+        http.json("/decks/import/address", {
+            filename: "d",
+            kind: "list",
+            source: null,
+            format: null,
+            site: "scryfall"
+        });
+        await wrapper.find("#deck_address").setValue("https://scryfall.com/@a/decks/1");
+        await wrapper
+            .findAll("button")
+            .find(b => b.text().includes("address.load"))!
+            .trigger("click");
+        await flushPromises();
+        expect(helpLink(wrapper)).toBe("/help/import#deck-address");
+    });
+});

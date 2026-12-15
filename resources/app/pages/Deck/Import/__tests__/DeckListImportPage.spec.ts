@@ -160,3 +160,9 @@ describe("DeckListImportPage — parsing", () => {
         expect((wrapper.find("#deck_list").element as HTMLTextAreaElement).value).toBe("4 Lightning Bolt");
     });
 });
+
+describe("DeckListImportPage — the import help", () => {
+    it("links the deck list format on the help page", () => {
+        expect(render().find('a[href="/help/import#grammar"]').attributes("target")).toBe("_blank");
+    });
+});

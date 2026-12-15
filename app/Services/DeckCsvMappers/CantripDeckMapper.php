@@ -22,9 +22,31 @@ use App\Services\DeckCsvExportService;
  */
 class CantripDeckMapper implements DeckCsvRowMapper
 {
+    /** The zones a row names; any other value is the main deck. */
+    public const ZONES = ['main', 'side', 'maybe'];
+
     public function requiredHeaders(): array
     {
         return ['role', 'scryfall id', 'name', 'count'];
+    }
+
+    public function readColumns(): array
+    {
+        return [
+            'role' => 'role',
+            'scryfall id' => 'scryfall_id',
+            'name' => 'name',
+            'count' => 'quantity',
+            'edition' => 'set_code',
+            'collector number' => 'number',
+            'zone' => 'zone',
+            'category' => 'category',
+            'is partner' => 'partner',
+            'finish' => 'finish',
+            'language' => 'language',
+            'proxy' => 'proxy',
+            'card stack id' => 'claims',
+        ];
     }
 
     public function mapRow(array $row): ?array
@@ -45,7 +67,7 @@ class CantripDeckMapper implements DeckCsvRowMapper
         }
 
         $zone = strtolower(trim($row['zone'] ?? ''));
-        if (! in_array($zone, ['main', 'side', 'maybe'], true)) {
+        if (! in_array($zone, self::ZONES, true)) {
             $zone = 'main';
         }
 

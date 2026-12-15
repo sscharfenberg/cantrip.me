@@ -25,6 +25,11 @@ abstract class AppExportMapper implements CsvRowMapper
      */
     abstract protected function columns(): array;
 
+    public function readColumns(): array
+    {
+        return array_flip($this->columns());
+    }
+
     public function mapRow(array $row): ?array
     {
         $columns = $this->columns();

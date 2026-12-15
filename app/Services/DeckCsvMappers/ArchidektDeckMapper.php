@@ -58,6 +58,20 @@ class ArchidektDeckMapper implements DeckCsvRowMapper
         return ['quantity', 'name', 'edition code', 'collector number', 'scryfall id'];
     }
 
+    public function readColumns(): array
+    {
+        return [
+            'quantity' => 'quantity',
+            'name' => 'name',
+            'edition code' => 'set_code',
+            'collector number' => 'number',
+            'scryfall id' => 'scryfall_id',
+            'category' => 'category_zone',
+            'finish' => 'finish',
+            'language' => 'language',
+        ];
+    }
+
     public function mapRow(array $row): ?array
     {
         $quantity = (int) ($row['quantity'] ?? 0);

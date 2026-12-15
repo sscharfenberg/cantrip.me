@@ -52,6 +52,8 @@ Route::get('/b+r', [BannedRestrictedController::class, 'show'])
     ->name('banned_restricted');
 Route::get('/help/api', [HelpController::class, 'api'])
     ->name('help.api');
+Route::get('/help/import', [HelpController::class, 'import'])
+    ->name('help.import');
 
 /******************************************************************************
  * Authed pages

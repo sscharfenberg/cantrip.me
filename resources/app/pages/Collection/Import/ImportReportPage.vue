@@ -84,8 +84,9 @@ setBreadcrumbs([
     </table>
     <template v-if="adjustedRows.length > 0">
         <paragraph>
-            <strong>{{ $t("pages.import.results.adjusted", { count: formatDecimals(adjustedRows.length) }) }}</strong
-            ><br />
+            <strong>{{
+                $t("pages.import.results.adjusted", { count: formatDecimals(adjustedRows.length) })
+            }}</strong><br />
             {{ $t("pages.import.results.adjusted_hint") }}
         </paragraph>
         <table class="dt__table">
@@ -114,6 +115,9 @@ setBreadcrumbs([
             </tbody>
         </table>
     </template>
+    <paragraph v-if="report.skipped > 0 || adjustedRows.length > 0">
+        <Link class="text-link" href="/help/import#problems">{{ $t("pages.help.import.link_report") }}</Link>
+    </paragraph>
     <div class="actions">
         <Link v-if="report.container" class="btn-primary" :href="`/containers/${report.container.id}`">
             <icon name="storage" />

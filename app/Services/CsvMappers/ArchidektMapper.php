@@ -59,6 +59,20 @@ class ArchidektMapper implements CsvRowMapper
         return ['quantity', 'name', 'edition code', 'condition', 'language', 'finish', 'collector number'];
     }
 
+    public function readColumns(): array
+    {
+        return [
+            'quantity' => 'quantity',
+            'name' => 'name',
+            'edition code' => 'set_code',
+            'collector number' => 'number',
+            'scryfall id' => 'scryfall_id',
+            'condition' => 'condition',
+            'language' => 'language',
+            'finish' => 'finish',
+        ];
+    }
+
     public function mapRow(array $row): ?array
     {
         $amount = (int) ($row['quantity'] ?? 0);

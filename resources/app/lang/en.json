@@ -1825,6 +1825,134 @@
                     "title": "Stability",
                     "text": "Version 1 keeps its fields: new fields may be added, none is renamed or removed. A change that would break callers comes as /api/v2, beside v1."
                 }
+            },
+            "import": {
+                "link": "Import help",
+                "title": "Importing collections and decks",
+                "intro": "cantrip.me reads the exports of the sites and apps below. This page says what each import reads, how to export the file from your app, and what becomes of a card that does not come through.",
+                "contents": "Contents",
+                "example": "Example",
+                "toc": {
+                    "collections": "Collections",
+                    "deck-files": "Deck files (CSV)",
+                    "deck-lists": "Deck lists",
+                    "deck-tables": "Deck tables of the scanner apps",
+                    "deck-address": "A deck's address",
+                    "grammar": "The deck list format",
+                    "problems": "When a card does not come through",
+                    "report": "The import report"
+                },
+                "columns": "Columns are found by their name, not their place: their order does not matter, nor does upper or lower case, and other columns are left alone. A file may be separated by commas, semicolons or tabs.",
+                "table": {
+                    "column": "Column",
+                    "required": "Required",
+                    "becomes": "Becomes",
+                    "yes": "yes",
+                    "no": "no"
+                },
+                "fields": {
+                    "quantity": "How many copies.",
+                    "name": "The card's name: confirms the printing the number finds, and finds the card in its set where the number does not.",
+                    "set_code": "The set code: finds the printing together with the collector number.",
+                    "set_name": "The set's name, for an app that writes no set code.",
+                    "number": "The collector number.",
+                    "scryfall_id": "Scryfall's id of the printing: decides the printing where it is known.",
+                    "language": "The language.",
+                    "condition": "The condition.",
+                    "finish": "Nonfoil, foil or etched.",
+                    "finish_note": "Marks an etched card (\"Foil Etched\").",
+                    "proxy": "Marks the cards as proxies.",
+                    "container": "The container the cards return to when none is picked on the form.",
+                    "role": "Whether the row is a card of the deck, a command-zone card or the companion.",
+                    "zone": "Main deck, sideboard or maybeboard.",
+                    "category": "The card's group in the deck.",
+                    "category_zone": "The card's group. Commander puts it in the command zone, Sideboard and Maybeboard there; card types fall into the deck's own groups.",
+                    "partner": "Marks a commander row as the partner.",
+                    "claims": "Links the deck card to stacks of your collection, by their ids: only your own unclaimed stacks of the same printing."
+                },
+                "values": {
+                    "condition": "Condition: {values}, or empty.",
+                    "language": "Language: {values}.",
+                    "finish": "Foil: {values}.",
+                    "proxy": "Proxy: true, or empty.",
+                    "role": "Role: {values}.",
+                    "zone": "Zone: {values}; empty is the main deck.",
+                    "deck_plan": "Finish, Language and Proxy are the plan for the deck's copies, with the values of the collection's file.",
+                    "deck_identifiers": "Each row needs a Scryfall ID, or an Edition and a Collector Number; a row with neither is skipped."
+                },
+                "collections": {
+                    "title": "Collections",
+                    "intro": "A collection comes as a CSV file and is imported on {link}. The import recognises the app by the file's columns and picks it for you; you can pick another before starting.",
+                    "containers": "Every card goes into the container you pick on the form, without one into Unsorted; the apps' binders and folders are not imported. A cantrip.me file differs: without a pick, each card returns to the container its Container ID column names, where that container is yours.",
+                    "by_hand": "A file in cantrip.me's format can be written by hand or in a spreadsheet. It needs the eight required columns; Scryfall ID may stay empty, the card is then found by Edition (the set code) and Collector Number. The values:",
+                    "export": {
+                        "cantrip": "On your collection's page or a container's page, choose \"Export CSV\". Imported again, the file puts each card back into its container.",
+                        "moxfield": "In Moxfield, export your collection as CSV.",
+                        "archidekt": "Export your Archidekt collection as CSV with the columns Quantity, Name, Finish, Condition, Language, Edition Code, Collector Number and Scryfall ID.",
+                        "manabox": "In ManaBox, export the collection as CSV. With the Scryfall ID column every card keeps its exact printing.",
+                        "delverlens": "In Delver Lens, export the collection as CSV and include the Scryfall ID: without it, a card is found by its edition's name and collector number.",
+                        "dragonshield": "In Dragon Shield's MTG Card Manager, export the collection as CSV. Cards are found by set code and card number.",
+                        "deckbox": "In Deckbox, export your collection as CSV. Deckbox leaves variant letters out of card numbers and numbers some sets its own way: such cards are found by set and name. An etched card is recognised by its printing note (\"Foil Etched\")."
+                    }
+                },
+                "decks": {
+                    "title": "Decks",
+                    "intro": "A deck comes as a CSV file, as a deck list or from its address on a deck-building site, and each makes a new deck. A cantrip.me or Archidekt CSV file is imported at once; everything else is read as a deck list and shown for review first, where you fix lines that were not recognised and check the command zone.",
+                    "files": "Deck files are imported on {link}, which recognises a cantrip.me or Archidekt file by its columns. A text file and the scanner apps' tables (below) go through the deck list review.",
+                    "export": {
+                        "cantrip": "On the deck's page, choose \"Download CSV\" in its actions. The file keeps the command zone, the zones, the groups and each card's planned finish, language and proxy.",
+                        "archidekt": "Export the deck as CSV with the columns Quantity, Name, Edition Code, Collector Number, Category and Scryfall ID, and tick \"Include Header line as first line\"."
+                    },
+                    "lists": "A deck list is text: paste it on {link}, or upload it as a .txt file on the deck file import. These exports are deck lists:",
+                    "list_exports": {
+                        "moxfield": "Moxfield: Download/Export → Copy Plain Text.",
+                        "manabox": "ManaBox: export the deck as text.",
+                        "deckbox": "Deckbox: the deck's text export.",
+                        "arena": "MTG Arena and MTGO: their deck export.",
+                        "archidekt": "Archidekt: the deck's text export.",
+                        "cantrip": "cantrip.me: a deck's print view."
+                    },
+                    "lists_review": "A list from anywhere else is read as long as it follows the format below. Nothing is saved before the review: it shows each line as read, lets you search for a card that was not found, and makes the deck when you confirm.",
+                    "tables": "The deck CSV files of Deckbox, Delver Lens and Dragon Shield mark no commander reliably, so the deck file import reads them as a deck list, and you pick the command zone in the review.",
+                    "table_exports": {
+                        "deckbox": "Deckbox: export the deck as CSV and tick \"Scryfall ID\". Without it the file names the cards only, and each gets the printing Quick Add would pick.",
+                        "delverlens": "Delver Lens: export the deck as CSV; its Scryfall ID decides each printing.",
+                        "dragonshield": "Dragon Shield: export the deck as CSV. It names the cards only, so each gets the printing Quick Add would pick."
+                    },
+                    "address": "Instead of a file, the deck file import loads a deck from its address on {sites}. The deck has to be public there; it is read as a deck list and goes through the review.",
+                    "address_refused": "{sites} let no other server read their decks: export the deck there as text and paste it."
+                },
+                "grammar": {
+                    "intro": "A deck list has one card per line, with headers between them. The review shows what each line was read as.",
+                    "quantity": "A line starts with the number of copies, \"4 Lightning Bolt\" or \"4x Lightning Bolt\"; without one it is a single copy.",
+                    "printing": "The printing follows the name as \"(SET) number\", the number optional. Without it, a card gets the printing Quick Add would pick: the one your collection has the most free copies of, else the newest.",
+                    "finish": "*F* marks a foil card, *E* an etched one.",
+                    "sections": "A header on a line of its own starts a section; it may also be written \"// Header\", \"Header:\" or \"Header (12)\". Commander, Command zone, Oathbreaker and Signature Spell fill the command zone, Companion the companion, Sideboard (or SB: before a card) the sideboard, Maybeboard and Considering the maybeboard, Deck and Main deck the main deck; the German names (Kommandeur, Begleiter, Vielleicht and the others) are read too. A blank line after the command zone returns to the main deck, and in a list without headers a second block is the sideboard, as MTGO writes it.",
+                    "categories": "Any other header is a category for the cards below it, as are [Category] after a card (Archidekt) and #Tag (Moxfield). Card types are no categories: the deck groups its cards by type on its own.",
+                    "skipped": "Tokens, under a header or a category of that name, are skipped and counted, as are the cards Archidekt keeps outside the deck; MTG Arena's About block is left out.",
+                    "commander": "Where no header names the command zone, the review fills it from the first lines of a list that opens with cards, as Moxfield and Deckbox put the commander first; you check it before anything is saved."
+                },
+                "problems": {
+                    "unread": "A language, condition or finish no import knows does not cost the card: it is imported as English, without a condition or as nonfoil, and the report lists the value as the file has it.",
+                    "not_found": "A card is found by its Scryfall id where the file has a known one, else by set and collector number where that printing carries the row's name, else as the card of that name in the same set. A row no card is found for is skipped, and the report names it with its line.",
+                    "flavor_names": "A name some printings carry besides the card's own (Secret Lair's \"Mermaid's Pendant\" is Wedding Ring) finds the printing that carries it: in a deck list anywhere, in a CSV file within the row's set. A card whose own name it is always wins.",
+                    "commander": "Many exports do not mark the commander. A deck list names it under a header, or the review takes it from the list's first lines; in the scanner apps' deck tables nothing is read as the commander, and you pick it in the review. A main deck of exactly 100 cards suggests Commander as the format.",
+                    "slots": "A CSV deck row whose place the deck's format does not have (a commander in Modern, a signature spell outside Oathbreaker) is imported to the main deck; a row whose place another card already holds (a third commander, a second companion) is skipped. The report lists both.",
+                    "encoding": "Files in UTF-8 and in Windows-1252, as Excel saves them, are read alike. A file that is not text, such as a spreadsheet saved as .xlsx, is refused: save it as CSV.",
+                    "folders": "The apps' binders, folders, tags, prices and dates are not imported.",
+                    "limits": "A file may be {size} MB at most; a deck list, pasted or as a file, {lines} lines with text and {chars} characters."
+                },
+                "report": {
+                    "intro": "After a CSV import, the report page shows what came of the file:",
+                    "counts": "how many cards were imported, and for a collection how many joined stacks you already had;",
+                    "skipped": "every row skipped, with its line in the file, its card and why;",
+                    "adjusted": "for a collection, every row imported with a default value, with the value as the file has it;",
+                    "moved": "for a deck, the cards imported to the main deck because the format has no place for them, and why.",
+                    "kept": "The report stays until your next import, so a reload shows it again. A deck list shows what it recognised in its review, before the deck is made."
+                },
+                "link_here": "What can I import?",
+                "link_source": "About this export",
+                "link_report": "Why a card did not come through"
             }
         }
     },
@@ -2194,6 +2322,9 @@
                 "done": "done",
                 "failed": "failed"
             }
+        },
+        "labelled_link": {
+            "new_tab": " (opens in a new tab)"
         }
     }
 }

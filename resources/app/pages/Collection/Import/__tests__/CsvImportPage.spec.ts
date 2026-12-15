@@ -210,3 +210,18 @@ describe("Collection CsvImportPage — the import", () => {
         expect(wrapper.text()).toContain("The container is invalid.");
     });
 });
+
+describe("Collection CsvImportPage — the import help", () => {
+    const helpLink = (wrapper: Wrapper) => wrapper.find('a[href^="/help/import"]');
+
+    it("links the help page's collections, then its section about the recognised export", async () => {
+        const wrapper = render();
+        expect(helpLink(wrapper).attributes("href")).toBe("/help/import#collections");
+        expect(helpLink(wrapper).attributes("target")).toBe("_blank");
+
+        await uploaded(wrapper, { filename: "f.csv", source: "moxfield" });
+
+        expect(helpLink(wrapper).attributes("href")).toBe("/help/import#collection-moxfield");
+        expect(helpLink(wrapper).text()).toContain("pages.help.import.link_source");
+    });
+});

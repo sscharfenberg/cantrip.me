@@ -33,6 +33,11 @@ class DeckboxMapper extends AppExportMapper
         ];
     }
 
+    public function readColumns(): array
+    {
+        return parent::readColumns() + ['printing note' => 'finish_note'];
+    }
+
     protected function finishValue(array $row, string $finishCell): string
     {
         return str_contains(strtolower($row['printing note'] ?? ''), 'etched') ? 'etched' : $finishCell;

@@ -33,6 +33,24 @@ describe("LabelledLink — internal links", () => {
     });
 });
 
+describe("LabelledLink — a page of this site in a new tab", () => {
+    it("opens it in a new tab, marked like an external link and named so for screen readers", () => {
+        const wrapper = mount(LabelledLink, {
+            props: { href: "/help/import#collections", newTab: true },
+            slots: { default: "Help" }
+        });
+
+        expect(wrapper.findComponent({ name: "Link" }).exists()).toBe(false);
+        expect(wrapper.find("a").attributes()).toMatchObject({
+            href: "/help/import#collections",
+            target: "_blank",
+            rel: "noopener"
+        });
+        expect(iconOf(wrapper)).toContain("external-link");
+        expect(wrapper.find(".sr-only").text()).toBe("components.labelled_link.new_tab");
+    });
+});
+
 describe("LabelledLink — external links", () => {
     it("renders a plain anchor, since Inertia cannot route off-site", () => {
         const wrapper = mount(LabelledLink, { props: { href: "https://scryfall.com" } });

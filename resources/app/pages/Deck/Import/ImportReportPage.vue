@@ -91,6 +91,9 @@ setBreadcrumbs([
             </tbody>
         </table>
     </template>
+    <paragraph v-if="report.skipped > 0 || report.moved_rows.length > 0">
+        <Link class="text-link" href="/help/import#problems">{{ $t("pages.help.import.link_report") }}</Link>
+    </paragraph>
     <div class="actions">
         <Link class="btn-primary" :href="`/decks/${report.deck.id}`">
             <icon name="deck" />

@@ -25,6 +25,7 @@ import FormLegend from "Components/Form/FormLegend.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
+import LabelledLink from "Components/UI/LabelledLink.vue";
 import ProgressSteps, { type ProgressStep, type ProgressStepState } from "Components/UI/ProgressSteps.vue";
 import type { BreadcrumbItem } from "Composables/useBreadcrumbs.ts";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
@@ -186,6 +187,14 @@ const loadAddress = async (): Promise<void> => {
 };
 
 const isList = computed(() => selectedSource.value === LIST);
+/** The help page's section about where this deck comes from (`ImportHelp`'s anchors). */
+const helpAnchor = computed(() => {
+    if (origin.value === "address") return "deck-address";
+    if (!upload.value) return "deck-files";
+    if (upload.value.app) return "deck-tables";
+    if (selectedSource.value === LIST) return "deck-lists";
+    return selectedSource.value ? `deck-${selectedSource.value}` : "deck-files";
+});
 const uploadState = computed<ProgressStepState>(() => {
     if (origin.value === "address") {
         return { idle: "pending", loading: "active", loaded: "done", failed: "failed" }[
@@ -343,6 +352,15 @@ const leaveReview = () => {
                 <p class="paste-hint">
                     {{ $t("pages.deck_import.paste_hint") }}
                     <Link class="text-link" href="/decks/import-list">{{ $t("pages.deck_import.paste_link") }}</Link>
+                </p>
+                <p class="paste-hint">
+                    <labelled-link :href="`/help/import#${helpAnchor}`" new-tab>{{
+                        $t(
+                            upload || origin === "address"
+                                ? "pages.help.import.link_source"
+                                : "pages.help.import.link_here"
+                        )
+                    }}</labelled-link>
                 </p>
             </template>
         </form-group>

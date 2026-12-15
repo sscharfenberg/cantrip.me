@@ -16,6 +16,7 @@ import FormLegend from "Components/Form/FormLegend.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
+import LabelledLink from "Components/UI/LabelledLink.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import type { BreadcrumbItem } from "Composables/useBreadcrumbs.ts";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
@@ -93,7 +94,8 @@ const parse = async (): Promise<void> => {
                 :items="[
                     { slot: 'line1', icon: 'info' },
                     { slot: 'line2', icon: 'info' },
-                    { slot: 'line3', icon: 'upload' }
+                    { slot: 'line3', icon: 'upload' },
+                    { slot: 'line4', icon: 'question' }
                 ]"
             >
                 <template #line1>{{ $t("pages.deck_list_import.paste.explanation") }}</template>
@@ -101,6 +103,11 @@ const parse = async (): Promise<void> => {
                 <template #line3>
                     {{ $t("pages.deck_list_import.upload_hint") }}
                     <Link class="text-link" href="/decks/import">{{ $t("pages.deck_list_import.upload_link") }}</Link>
+                </template>
+                <template #line4>
+                    <labelled-link href="/help/import#grammar" new-tab>{{
+                        $t("pages.help.import.toc.grammar")
+                    }}</labelled-link>
                 </template>
             </form-legend>
         </form-group>

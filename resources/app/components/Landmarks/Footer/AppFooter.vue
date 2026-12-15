@@ -32,6 +32,7 @@ const version = computed(() => page.props.version as string);
                     ><icon name="github"
                 /></labelled-link>
                 <labelled-link href="/about">{{ $t("pages.about.link") }}</labelled-link>
+                <labelled-link href="/help/import">{{ $t("pages.help.import.link") }}</labelled-link>
                 <labelled-link href="/help/api">{{ $t("pages.help.api.link") }}</labelled-link>
                 <labelled-link href="/privacy">{{ $t("pages.privacy.link") }}</labelled-link>
                 <labelled-link href="/imprint">{{ $t("pages.imprint.link") }}</labelled-link>

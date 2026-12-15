@@ -2,6 +2,7 @@
 
 namespace App\Contracts;
 
+use App\Http\Controllers\HelpController;
 use App\Services\CsvMappers\ImportValues;
 
 /**
@@ -19,6 +20,19 @@ interface CsvRowMapper
      * @return array<string>
      */
     public function requiredHeaders(): array;
+
+    /**
+     * Every column this mapper reads, the required ones included, and what
+     * each becomes: lower case header => field. The fields are `quantity`,
+     * `name`, `set_code`, `set_name`, `number`, `scryfall_id`, `language`,
+     * `condition`, `finish`, `finish_note`, `proxy`, `container`, `role`,
+     * `zone`, `category`, `category_zone`, `partner` and `claims`; the
+     * import help page names each ({@see HelpController::import()}), and
+     * `ImportColumnsTest` holds the list to what {@see mapRow()} reads.
+     *
+     * @return array<string, string>
+     */
+    public function readColumns(): array;
 
     /**
      * Map a raw CSV row to a normalized import array, or null to skip.

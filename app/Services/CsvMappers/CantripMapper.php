@@ -18,6 +18,22 @@ class CantripMapper implements CsvRowMapper
         return ['scryfall id', 'count', 'name', 'edition', 'condition', 'language', 'foil', 'collector number'];
     }
 
+    public function readColumns(): array
+    {
+        return [
+            'scryfall id' => 'scryfall_id',
+            'count' => 'quantity',
+            'name' => 'name',
+            'edition' => 'set_code',
+            'collector number' => 'number',
+            'condition' => 'condition',
+            'language' => 'language',
+            'foil' => 'finish',
+            'proxy' => 'proxy',
+            'container id' => 'container',
+        ];
+    }
+
     public function mapRow(array $row): ?array
     {
         $amount = (int) ($row['count'] ?? 0);

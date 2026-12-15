@@ -1825,6 +1825,134 @@
                     "title": "Stabilität",
                     "text": "Version 1 behält ihre Felder: Neue Felder können hinzukommen, keines wird umbenannt oder entfernt. Eine Änderung, die Aufrufer brechen würde, kommt als /api/v2 neben v1."
                 }
+            },
+            "import": {
+                "link": "Hilfe zum Import",
+                "title": "Sammlungen und Decks importieren",
+                "intro": "cantrip.me liest die Exporte der Seiten und Apps unten. Diese Seite sagt, was jeder Import liest, wie du die Datei aus deiner App exportierst und was aus einer Karte wird, die nicht übernommen werden kann.",
+                "contents": "Inhalt",
+                "example": "Beispiel",
+                "toc": {
+                    "collections": "Sammlungen",
+                    "deck-files": "Deckdateien (CSV)",
+                    "deck-lists": "Decklisten",
+                    "deck-tables": "Decktabellen der Scanner-Apps",
+                    "deck-address": "Die Adresse eines Decks",
+                    "grammar": "Das Format einer Deckliste",
+                    "problems": "Wenn eine Karte nicht übernommen wird",
+                    "report": "Das Import-Ergebnis"
+                },
+                "columns": "Spalten werden an ihrem Namen erkannt, nicht an ihrer Stelle: Ihre Reihenfolge spielt keine Rolle, Groß- und Kleinschreibung auch nicht, und andere Spalten bleiben unbeachtet. Eine Datei darf durch Kommas, Semikolons oder Tabulatoren getrennt sein.",
+                "table": {
+                    "column": "Spalte",
+                    "required": "Pflicht",
+                    "becomes": "Wird zu",
+                    "yes": "ja",
+                    "no": "nein"
+                },
+                "fields": {
+                    "quantity": "Wie viele Exemplare.",
+                    "name": "Der Name der Karte: bestätigt die Druckversion, die die Nummer findet, und findet die Karte in ihrem Set, wo die Nummer es nicht tut.",
+                    "set_code": "Der Set-Code: findet zusammen mit der Sammlernummer die Druckversion.",
+                    "set_name": "Der Name des Sets, für eine App, die keinen Set-Code schreibt.",
+                    "number": "Die Sammlernummer.",
+                    "scryfall_id": "Scryfalls ID der Druckversion: entscheidet über die Druckversion, wo sie bekannt ist.",
+                    "language": "Die Sprache.",
+                    "condition": "Der Zustand.",
+                    "finish": "Nonfoil, Foil oder Etched.",
+                    "finish_note": "Kennzeichnet eine Etched-Karte („Foil Etched“).",
+                    "proxy": "Kennzeichnet die Karten als Proxies.",
+                    "container": "Der Container, in den die Karten zurückkehren, wenn im Formular keiner gewählt ist.",
+                    "role": "Ob die Zeile eine Karte des Decks ist, eine Karte der Kommandozone oder der Gefährte.",
+                    "zone": "Hauptdeck, Sideboard oder Maybeboard.",
+                    "category": "Die Gruppe der Karte im Deck.",
+                    "category_zone": "Die Gruppe der Karte. Commander legt sie in die Kommandozone, Sideboard und Maybeboard dorthin; Kartentypen fallen in die eigenen Gruppen des Decks.",
+                    "partner": "Kennzeichnet eine Kommandeurszeile als Partner.",
+                    "claims": "Verknüpft die Deckkarte über ihre IDs mit Stapeln deiner Sammlung: nur mit deinen eigenen, nicht reservierten Stapeln derselben Druckversion."
+                },
+                "values": {
+                    "condition": "Condition: {values} oder leer.",
+                    "language": "Language: {values}.",
+                    "finish": "Foil: {values}.",
+                    "proxy": "Proxy: true oder leer.",
+                    "role": "Role: {values}.",
+                    "zone": "Zone: {values}; leer ist das Hauptdeck.",
+                    "deck_plan": "Finish, Language und Proxy sind der Plan für die Exemplare des Decks, mit den Werten der Sammlungsdatei.",
+                    "deck_identifiers": "Jede Zeile braucht eine Scryfall ID oder eine Edition und eine Collector Number; eine Zeile ohne beides wird übersprungen."
+                },
+                "collections": {
+                    "title": "Sammlungen",
+                    "intro": "Eine Sammlung kommt als CSV-Datei und wird unter {link} importiert. Der Import erkennt die App an den Spalten der Datei und wählt sie für dich aus; vor dem Start kannst du eine andere wählen.",
+                    "containers": "Jede Karte kommt in den Container, den du im Formular wählst, ohne Auswahl nach Unsortiert; Binder und Ordner der Apps werden nicht übernommen. Eine cantrip.me-Datei ist anders: Ohne Auswahl kehrt jede Karte in den Container zurück, den ihre Spalte Container ID nennt, sofern er dir gehört.",
+                    "by_hand": "Eine Datei im Format von cantrip.me lässt sich von Hand oder in einer Tabellenkalkulation schreiben. Sie braucht die acht Pflichtspalten; Scryfall ID darf leer bleiben, die Karte wird dann über Edition (den Set-Code) und Collector Number gefunden. Die Werte:",
+                    "export": {
+                        "cantrip": "Wähle auf der Seite deiner Sammlung oder eines Containers „CSV exportieren“. Wieder importiert, legt die Datei jede Karte zurück in ihren Container.",
+                        "moxfield": "Exportiere deine Sammlung in Moxfield als CSV.",
+                        "archidekt": "Exportiere deine Archidekt-Sammlung als CSV mit den Spalten Quantity, Name, Finish, Condition, Language, Edition Code, Collector Number und Scryfall ID.",
+                        "manabox": "Exportiere die Sammlung in ManaBox als CSV. Mit der Spalte Scryfall ID behält jede Karte genau ihre Druckversion.",
+                        "delverlens": "Exportiere die Sammlung in Delver Lens als CSV und nimm die Scryfall ID mit: Ohne sie wird eine Karte über den Namen ihrer Edition und ihre Sammlernummer gefunden.",
+                        "dragonshield": "Exportiere die Sammlung im MTG Card Manager von Dragon Shield als CSV. Karten werden über Set-Code und Kartennummer gefunden.",
+                        "deckbox": "Exportiere deine Sammlung in Deckbox als CSV. Deckbox lässt die Buchstaben von Varianten aus den Kartennummern weg und nummeriert einige Sets auf eigene Weise: Solche Karten werden über Set und Name gefunden. Eine Etched-Karte wird an ihrer Druckanmerkung erkannt („Foil Etched“)."
+                    }
+                },
+                "decks": {
+                    "title": "Decks",
+                    "intro": "Ein Deck kommt als CSV-Datei, als Deckliste oder über seine Adresse auf einer Deckbau-Seite, und jedes wird zu einem neuen Deck. Eine CSV-Datei von cantrip.me oder Archidekt wird sofort importiert; alles andere wird als Deckliste gelesen und erst zur Prüfung gezeigt, wo du nicht erkannte Zeilen korrigierst und die Kommandozone prüfst.",
+                    "files": "Deckdateien werden unter {link} importiert, das eine Datei von cantrip.me oder Archidekt an ihren Spalten erkennt. Eine Textdatei und die Tabellen der Scanner-Apps (unten) gehen durch die Prüfung der Deckliste.",
+                    "export": {
+                        "cantrip": "Wähle auf der Seite des Decks in seinen Aktionen „CSV herunterladen“. Die Datei behält die Kommandozone, die Bereiche, die Gruppen und für jede Karte das geplante Finish, die Sprache und ob sie ein Proxy ist.",
+                        "archidekt": "Exportiere das Deck als CSV mit den Spalten Quantity, Name, Edition Code, Collector Number, Category und Scryfall ID und setze „Include Header line as first line“."
+                    },
+                    "lists": "Eine Deckliste ist Text: Füge sie unter {link} ein oder lade sie als .txt-Datei beim Import einer Deckdatei hoch. Diese Exporte sind Decklisten:",
+                    "list_exports": {
+                        "moxfield": "Moxfield: Download/Export → Copy Plain Text.",
+                        "manabox": "ManaBox: das Deck als Text exportieren.",
+                        "deckbox": "Deckbox: der Textexport des Decks.",
+                        "arena": "MTG Arena und MTGO: ihr Deckexport.",
+                        "archidekt": "Archidekt: der Textexport des Decks.",
+                        "cantrip": "cantrip.me: die Druckansicht eines Decks."
+                    },
+                    "lists_review": "Eine Liste von anderswo wird gelesen, solange sie dem Format unten folgt. Vor der Prüfung wird nichts gespeichert: Sie zeigt jede Zeile so, wie sie gelesen wurde, lässt dich nach einer nicht gefundenen Karte suchen und legt das Deck an, wenn du bestätigst.",
+                    "tables": "Die Deck-CSV-Dateien von Deckbox, Delver Lens und Dragon Shield kennzeichnen keinen Kommandeur verlässlich, daher liest der Import einer Deckdatei sie als Deckliste, und du wählst die Kommandozone in der Prüfung.",
+                    "table_exports": {
+                        "deckbox": "Deckbox: das Deck als CSV exportieren und „Scryfall ID“ anhaken. Ohne sie nennt die Datei nur die Karten, und jede bekommt die Druckversion, die Quick Add wählen würde.",
+                        "delverlens": "Delver Lens: das Deck als CSV exportieren; seine Scryfall ID entscheidet über jede Druckversion.",
+                        "dragonshield": "Dragon Shield: das Deck als CSV exportieren. Es nennt nur die Karten, daher bekommt jede die Druckversion, die Quick Add wählen würde."
+                    },
+                    "address": "Statt einer Datei lädt der Import einer Deckdatei ein Deck über seine Adresse auf {sites}. Das Deck muss dort öffentlich sein; es wird als Deckliste gelesen und geht durch die Prüfung.",
+                    "address_refused": "{sites} lassen keinen anderen Server ihre Decks lesen: Exportiere das Deck dort als Text und füge es ein."
+                },
+                "grammar": {
+                    "intro": "Eine Deckliste hat eine Karte pro Zeile, mit Überschriften dazwischen. Die Prüfung zeigt, als was jede Zeile gelesen wurde.",
+                    "quantity": "Eine Zeile beginnt mit der Anzahl der Exemplare, „4 Lightning Bolt“ oder „4x Lightning Bolt“; ohne sie ist es ein einzelnes Exemplar.",
+                    "printing": "Die Druckversion folgt dem Namen als „(SET) Nummer“, die Nummer ist optional. Ohne sie bekommt eine Karte die Druckversion, die Quick Add wählen würde: die, von der deine Sammlung die meisten freien Exemplare hat, sonst die neueste.",
+                    "finish": "*F* kennzeichnet eine Foil-Karte, *E* eine Etched-Karte.",
+                    "sections": "Eine Überschrift in einer eigenen Zeile beginnt einen Abschnitt; sie darf auch „// Überschrift“, „Überschrift:“ oder „Überschrift (12)“ geschrieben sein. Commander, Command zone, Oathbreaker und Signature Spell füllen die Kommandozone, Companion den Gefährten, Sideboard (oder SB: vor einer Karte) das Sideboard, Maybeboard und Considering das Maybeboard, Deck und Main deck das Hauptdeck; die deutschen Namen (Kommandeur, Begleiter, Vielleicht und die anderen) werden auch gelesen. Eine Leerzeile nach der Kommandozone führt zurück ins Hauptdeck, und in einer Liste ohne Überschriften ist ein zweiter Block das Sideboard, wie MTGO es schreibt.",
+                    "categories": "Jede andere Überschrift ist eine Kategorie für die Karten darunter, ebenso [Kategorie] hinter einer Karte (Archidekt) und #Tag (Moxfield). Kartentypen sind keine Kategorien: Das Deck gruppiert seine Karten selbst nach Typ.",
+                    "skipped": "Spielsteine unter einer Überschrift oder Kategorie dieses Namens werden übersprungen und gezählt, ebenso die Karten, die Archidekt außerhalb des Decks führt; der About-Block von MTG Arena wird ausgelassen.",
+                    "commander": "Wo keine Überschrift die Kommandozone nennt, füllt die Prüfung sie aus den ersten Zeilen einer Liste, die mit Karten beginnt, da Moxfield und Deckbox den Kommandeur an den Anfang stellen; du prüfst sie, bevor etwas gespeichert wird."
+                },
+                "problems": {
+                    "unread": "Eine Sprache, ein Zustand oder ein Finish, das kein Import kennt, kostet die Karte nicht: Sie wird als Englisch, ohne Zustand oder als Nonfoil importiert, und das Ergebnis nennt den Wert so, wie er in der Datei steht.",
+                    "not_found": "Eine Karte wird über ihre Scryfall-ID gefunden, wo die Datei eine bekannte hat, sonst über Set und Sammlernummer, wo diese Druckversion den Namen der Zeile trägt, sonst als die Karte dieses Namens im selben Set. Eine Zeile, zu der keine Karte gefunden wird, wird übersprungen, und das Ergebnis nennt sie mit ihrer Zeile.",
+                    "flavor_names": "Ein Name, den manche Druckversionen neben dem eigenen der Karte tragen (Secret Lairs „Mermaid's Pendant“ ist Wedding Ring), findet die Druckversion, die ihn trägt: in einer Deckliste überall, in einer CSV-Datei im Set der Zeile. Eine Karte, deren eigener Name es ist, geht immer vor.",
+                    "commander": "Viele Exporte kennzeichnen den Kommandeur nicht. Eine Deckliste nennt ihn unter einer Überschrift, oder die Prüfung nimmt ihn aus den ersten Zeilen der Liste; in den Decktabellen der Scanner-Apps wird nichts als Kommandeur gelesen, und du wählst ihn in der Prüfung. Ein Hauptdeck von genau 100 Karten schlägt Commander als Format vor.",
+                    "slots": "Eine Zeile einer Deck-CSV, deren Platz das Format des Decks nicht hat (ein Kommandeur in Modern, ein Signaturzauber außerhalb von Oathbreaker), wird ins Hauptdeck importiert; eine Zeile, deren Platz schon eine andere Karte hält (ein dritter Kommandeur, ein zweiter Gefährte), wird übersprungen. Das Ergebnis nennt beide.",
+                    "encoding": "Dateien in UTF-8 und in Windows-1252, wie Excel sie speichert, werden gleich gelesen. Eine Datei, die kein Text ist, etwa eine als .xlsx gespeicherte Tabelle, wird abgelehnt: Speichere sie als CSV.",
+                    "folders": "Binder, Ordner, Tags, Preise und Daten der Apps werden nicht übernommen.",
+                    "limits": "Eine Datei darf höchstens {size} MB groß sein; eine Deckliste, eingefügt oder als Datei, {lines} Zeilen mit Text und {chars} Zeichen."
+                },
+                "report": {
+                    "intro": "Nach einem CSV-Import zeigt die Ergebnisseite, was aus der Datei wurde:",
+                    "counts": "wie viele Karten importiert wurden, und bei einer Sammlung, wie viele zu Stapeln kamen, die du schon hattest;",
+                    "skipped": "jede übersprungene Zeile, mit ihrer Zeile in der Datei, ihrer Karte und dem Grund;",
+                    "adjusted": "bei einer Sammlung jede Zeile, die mit einem Standardwert importiert wurde, mit dem Wert, wie er in der Datei steht;",
+                    "moved": "bei einem Deck die Karten, die ins Hauptdeck importiert wurden, weil das Format keinen Platz für sie hat, und warum.",
+                    "kept": "Das Ergebnis bleibt bis zu deinem nächsten Import, ein Neuladen zeigt es also wieder. Eine Deckliste zeigt, was sie erkannt hat, in ihrer Prüfung, bevor das Deck angelegt wird."
+                },
+                "link_here": "Was kann ich importieren?",
+                "link_source": "Zu diesem Export",
+                "link_report": "Warum eine Karte nicht übernommen wurde"
             }
         }
     },
@@ -2194,6 +2322,9 @@
                 "done": "erledigt",
                 "failed": "fehlgeschlagen"
             }
+        },
+        "labelled_link": {
+            "new_tab": " (öffnet in einem neuen Tab)"
         }
     }
 }

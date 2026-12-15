@@ -17,6 +17,7 @@ import FormLegend from "Components/Form/FormLegend.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
+import LabelledLink from "Components/UI/LabelledLink.vue";
 import ProgressSteps, { type ProgressStep, type ProgressStepState } from "Components/UI/ProgressSteps.vue";
 import type { BreadcrumbItem } from "Composables/useBreadcrumbs.ts";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
@@ -89,6 +90,8 @@ const onUploaded = (response: unknown) => {
     importState.value = "idle";
     importErrors.value = {};
 };
+/** The help page's section about the picked source (`ImportHelp`'s anchors). */
+const helpAnchor = computed(() => (selectedSource.value ? `collection-${selectedSource.value}` : "collections"));
 const onCleared = () => {
     upload.value = null;
     selectedSource.value = "";
@@ -182,6 +185,13 @@ const submit = async (): Promise<void> => {
                 @success="onUploaded"
                 @clear="onCleared"
             />
+            <template #text>
+                <p class="import-help">
+                    <labelled-link :href="`/help/import#${helpAnchor}`" new-tab>{{
+                        $t(selectedSource ? "pages.help.import.link_source" : "pages.help.import.link_here")
+                    }}</labelled-link>
+                </p>
+            </template>
         </form-group>
         <form-group v-if="phase !== 'idle'">
             <progress-steps :steps="steps" />
@@ -236,3 +246,9 @@ const submit = async (): Promise<void> => {
         </template>
     </form>
 </template>
+
+<style scoped lang="scss">
+.import-help {
+    margin: 0;
+}
+</style>
