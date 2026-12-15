@@ -9,7 +9,7 @@
  * (`importHelpAnchor`).
  */
 import { Head, Link } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import CodeBlock from "Components/UI/CodeBlock.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
@@ -47,6 +47,16 @@ const CONTENTS = [
 const LIST_EXPORTS = ["moxfield", "manabox", "deckbox", "arena", "archidekt", "cantrip"];
 const DECK_TABLES = ["deckbox", "delverlens", "dragonshield"];
 const PROBLEMS = ["unread", "not_found", "flavor_names", "commander", "slots", "encoding", "folders"];
+
+/**
+ * The browser looks for the address's #section before the page is rendered,
+ * so a link from an import page (opened in a new tab) would land at the top:
+ * scroll to it once it exists.
+ */
+onMounted(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+});
 
 const uploadMegabytes = computed(() => Math.round(props.maxUploadBytes / (1024 * 1024)));
 const join = (values: string[]) => values.join(", ");

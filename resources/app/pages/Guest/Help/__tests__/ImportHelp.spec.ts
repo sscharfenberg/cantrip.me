@@ -1,13 +1,14 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTestMessages } from "@/test/i18n.ts";
 import ImportHelp from "../ImportHelp.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
 
 const column = (header: string, field: string, required: boolean) => ({ header, field, required });
-const render = () =>
+const render = (attachTo?: HTMLElement) =>
     mount(ImportHelp, {
+        attachTo,
         props: {
             collectionSources: [
                 {
@@ -43,7 +44,24 @@ type Wrapper = ReturnType<typeof render>;
 const columnRows = (wrapper: Wrapper, id: string) =>
     wrapper.findAll(`#${id} tbody tr`).map(row => row.findAll("td").map(cell => cell.text()));
 
+afterEach(() => {
+    window.location.hash = "";
+});
+
 describe("ImportHelp", () => {
+    it("scrolls to the section the address names once the page is rendered", () => {
+        window.location.hash = "#deck-tables";
+        const scrolled: string[] = [];
+        const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+            scrolled.push(this.id);
+        });
+
+        render(document.body);
+
+        expect(scrolled).toEqual(["deck-tables"]);
+        spy.mockRestore();
+    });
+
     it("gives each origin a section the import pages can link to, and the contents link every part", () => {
         const wrapper = render();
 
