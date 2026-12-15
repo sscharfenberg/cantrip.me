@@ -96,6 +96,7 @@ export function makeParseResult(
             printings: {},
             finishes: {}
         },
+        commander_suggestions: [],
         rules: {
             format: "legacy",
             minDeckSize: 60,

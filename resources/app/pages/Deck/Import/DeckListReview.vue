@@ -27,9 +27,16 @@ import FormGroup from "Components/Form/FormGroup.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
+import InfoBox from "Components/UI/InfoBox.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
-import type { DeckListCandidate, DeckListLine, DeckListParseResult, DeckListZone } from "Types/deckListImport.ts";
+import type {
+    DeckListCandidate,
+    DeckListCommanderSuggestion,
+    DeckListLine,
+    DeckListParseResult,
+    DeckListZone
+} from "Types/deckListImport.ts";
 import DeckListReviewLine from "./DeckListReviewLine.vue";
 const props = defineProps<{
     result: DeckListParseResult;
@@ -135,6 +142,24 @@ const prefillDeckName = (card: CommanderResult) => {
     if (deckName.value.trim() === "") deckName.value = card.name;
 };
 
+/** The server's suggestions while no commander is picked: once one is, the box goes; clearing it brings the box back. */
+const suggestions = computed(() => (commander.value === null ? props.result.commander_suggestions : []));
+/** A suggestion's badge text: the commander, and its partner after a plus. */
+const suggestionLabel = (suggestion: DeckListCommanderSuggestion): string =>
+    suggestion.partner ? `${suggestion.commander.name} + ${suggestion.partner.name}` : suggestion.commander.name;
+/**
+ * Put a suggestion in the command zone, as the picker would: its cards take
+ * their copies, printing and finish from the lines that list them
+ * ({@link effectiveLines}, {@link commandZonePrintings}).
+ */
+const useSuggestion = (suggestion: DeckListCommanderSuggestion) => {
+    commander.value = suggestion.commander;
+    partner.value = suggestion.partner;
+    signatureSpell.value = null;
+    partnerSignatureSpell.value = null;
+    prefillDeckName(suggestion.commander);
+};
+
 /** Validation errors from the confirm request, flattened to field → message. */
 const errors = ref<Record<string, string>>({});
 /** Create the deck. On success the server answers with the deck's URL. */
@@ -236,6 +261,26 @@ const confirm = async (): Promise<void> => {
                 :errors="errors"
                 @confirmed="prefillDeckName"
             />
+            <info-box v-if="suggestions.length" class="deck-list-review__suggestions">
+                <p>
+                    {{
+                        result.rules.hasSignatureSpell
+                            ? $t("pages.deck_list_import.review.suggestions.oathbreaker")
+                            : $t("pages.deck_list_import.review.suggestions.commander")
+                    }}
+                </p>
+                <ul class="deck-list-review__suggestion-list">
+                    <li v-for="suggestion in suggestions" :key="suggestionLabel(suggestion)">
+                        <button
+                            type="button"
+                            class="badge info deck-list-review__suggestion"
+                            @click="useSuggestion(suggestion)"
+                        >
+                            {{ suggestionLabel(suggestion) }}
+                        </button>
+                    </li>
+                </ul>
+            </info-box>
         </form>
         <section v-for="group in sections" :key="group.section.index" class="deck-list-review__section">
             <div class="deck-list-review__section-head">
@@ -311,6 +356,20 @@ const confirm = async (): Promise<void> => {
     flex-wrap: wrap;
 
     gap: 0.5rem 1rem;
+}
+
+.deck-list-review__suggestion-list {
+    display: flex;
+    flex-wrap: wrap;
+
+    padding: 0;
+    gap: 0.5rem;
+
+    list-style: none;
+}
+
+.deck-list-review__suggestion {
+    cursor: pointer;
 }
 
 .deck-list-review__section-head {

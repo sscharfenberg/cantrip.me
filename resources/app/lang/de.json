@@ -899,8 +899,8 @@
             }
         },
         "deck_import": {
-            "title": "Deckdatei importieren",
-            "link": "Datei importieren",
+            "title": "Deck importieren",
+            "link": "Deck importieren",
             "format": "Format",
             "file": "Datei",
             "submit": "Import starten",
@@ -1022,6 +1022,10 @@
                 "no_lines": "In der Deckliste wurden keine Karten gefunden.",
                 "unresolved": "{count} Zeile braucht noch eine Karte oder muss ausgelassen werden. | {count} Zeilen brauchen noch eine Karte oder müssen ausgelassen werden.",
                 "command_zone_missing": "Dieses Format braucht eine Kommandozone - wähle sie oben aus.",
+                "suggestions": {
+                    "commander": "Die Liste nennt keinen Commander. Diese Karten des Decks können es in seinen Farben anführen, allein oder als Paar: Wähl eine davon oder oben in der Kommandozone eine beliebige Karte.",
+                    "oathbreaker": "Die Liste nennt keinen Oathbreaker. Diese Karten des Decks können es in seinen Farben anführen, allein oder als Paar: Wähl eine davon oder oben in der Kommandozone eine beliebige Karte, danach ihren Signaturzauber."
+                },
                 "confirm": "Deck anlegen",
                 "failed": "Das Deck konnte nicht angelegt werden. Bitte versuche es erneut."
             },

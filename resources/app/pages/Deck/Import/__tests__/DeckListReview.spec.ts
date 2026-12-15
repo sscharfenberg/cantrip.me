@@ -108,7 +108,9 @@ describe("DeckListReview — the lines", () => {
 
     it("says which card a flavor name named, and hands the printing's flavor name to its preview", async () => {
         setTestMessages({
-            de: { pages: { deck_list_import: { notices: { flavor_name: '"{name}" ist der Flavor-Name von {card}.' } } } }
+            de: {
+                pages: { deck_list_import: { notices: { flavor_name: '"{name}" ist der Flavor-Name von {card}.' } } }
+            }
         });
         const line = makeDeckListLine(makeDeckListCard("Wedding Ring", { flavor_name: "Mermaid's Pendant" }), {
             name: "Mermaid's Pendant",
@@ -422,5 +424,92 @@ describe("DeckListReview — confirm", () => {
         await wrapper.find(".deck-list-review__actions button").trigger("click");
 
         expect(wrapper.emitted("back")).toHaveLength(1);
+    });
+});
+
+describe("DeckListReview — suggested commanders", () => {
+    const akiri = makeCommanderResult("Akiri", { color_identity: "RW", companion_type: "partner" });
+    const ardenn = makeCommanderResult("Ardenn", { color_identity: "W", companion_type: "partner" });
+    const wyleth = makeCommanderResult("Wyleth", { color_identity: "RW" });
+    const listed = () =>
+        makeParseResult(
+            [
+                makeDeckListLine(makeDeckListCard("Akiri", { default_card_id: "printing-akiri-cmr" }), {
+                    finish: "foil"
+                }),
+                makeDeckListLine(makeDeckListCard("Ardenn")),
+                makeDeckListLine(makeDeckListCard("Wyleth")),
+                makeDeckListLine(makeDeckListCard("Sol Ring"))
+            ],
+            {
+                rules: commanderRules(),
+                commander_suggestions: [
+                    { commander: akiri, partner: null },
+                    { commander: wyleth, partner: null },
+                    { commander: akiri, partner: ardenn }
+                ]
+            }
+        );
+    const badges = (wrapper: ReturnType<typeof render>) => wrapper.findAll(".deck-list-review__suggestion");
+
+    it("offers the deck's own commanders as badges while none is picked", () => {
+        const wrapper = render(listed());
+
+        expect(wrapper.find(".deck-list-review__suggestions").text()).toContain(
+            "pages.deck_list_import.review.suggestions.commander"
+        );
+        expect(badges(wrapper).map(badge => badge.text())).toEqual(["Akiri", "Wyleth", "Akiri + Ardenn"]);
+    });
+
+    it("puts a pair in the command zone, each card taking its copy, printing and finish from its line", async () => {
+        http.json("/decks/import-list", { redirect: "/decks/x" });
+        const wrapper = render(listed(), "");
+
+        await badges(wrapper)[2].trigger("click");
+
+        const field = wrapper.findComponent({ name: "CommandZoneField" });
+        expect([field.props("commander"), field.props("companion")]).toEqual([akiri, ardenn]);
+        expect(wrapper.find(".deck-list-review__suggestions").exists()).toBe(false);
+        const named = wrapper.emitted("update:deckName") ?? [];
+        expect(named[named.length - 1]).toEqual(["Akiri"]);
+
+        await wrapper.setProps({ deckName: "Akiri" });
+        await confirm(wrapper);
+        expect(http.lastCall("/decks/import-list")?.body).toMatchObject({
+            commander_id: "oracle-Akiri",
+            companion_id: "oracle-Ardenn",
+            command_zone_printings: { "oracle-Akiri": "printing-akiri-cmr", "oracle-Ardenn": "printing-Ardenn" },
+            command_zone_finishes: { "oracle-Akiri": "foil" },
+            rows: [
+                expect.objectContaining({ oracle_card_id: "oracle-Wyleth" }),
+                expect.objectContaining({ oracle_card_id: "oracle-Sol Ring" })
+            ]
+        });
+    });
+
+    it("comes back when the commander is cleared, and speaks of an Oathbreaker in Oathbreaker", async () => {
+        const wrapper = render(listed());
+        await badges(wrapper)[1].trigger("click");
+        expect(wrapper.find(".deck-list-review__suggestions").exists()).toBe(false);
+
+        wrapper.findComponent({ name: "CommandZoneField" }).vm.$emit("update:commander", null);
+        await flushPromises();
+        expect(badges(wrapper)).toHaveLength(3);
+
+        const oathbreaker = render({ ...listed(), rules: commanderRules({ hasSignatureSpell: true }) });
+        expect(oathbreaker.find(".deck-list-review__suggestions").text()).toContain(
+            "pages.deck_list_import.review.suggestions.oathbreaker"
+        );
+    });
+
+    it("shows no box when the list named its commander or nothing could lead it", () => {
+        expect(
+            render({ ...listed(), commander_suggestions: [] })
+                .find(".deck-list-review__suggestions")
+                .exists()
+        ).toBe(false);
+        const named = listed();
+        named.command_zone.commander = wyleth;
+        expect(render(named).find(".deck-list-review__suggestions").exists()).toBe(false);
     });
 });

@@ -899,8 +899,8 @@
             }
         },
         "deck_import": {
-            "title": "Import deck file",
-            "link": "Import file",
+            "title": "Import deck",
+            "link": "Import deck",
             "format": "Format",
             "file": "File",
             "submit": "Start import",
@@ -1022,6 +1022,10 @@
                 "no_lines": "No cards were found in the deck list.",
                 "unresolved": "{count} line still needs a card or must be left out. | {count} lines still need a card or must be left out.",
                 "command_zone_missing": "This format needs a command zone - choose it above.",
+                "suggestions": {
+                    "commander": "The list names no commander. These cards of the deck can lead it in its colours, alone or as a pair: pick one, or any card in the command zone above.",
+                    "oathbreaker": "The list names no Oathbreaker. These cards of the deck can lead it in its colours, alone or as a pair: pick one, or any card in the command zone above, then its signature spell."
+                },
                 "confirm": "Create deck",
                 "failed": "The deck could not be created. Please try again."
             },

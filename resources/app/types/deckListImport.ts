@@ -92,6 +92,12 @@ export interface DeckListCommandZone {
     finishes: Record<string, "foil" | "etched">;
 }
 
+/** A command zone the review suggests for a list that names none: a card of the deck, or a pair, in exactly its colours. */
+export interface DeckListCommanderSuggestion {
+    commander: CommanderResult;
+    partner: CommanderResult | null;
+}
+
 /** The parse endpoint's response. */
 export interface DeckListParseResult {
     sections: DeckListSection[];
@@ -101,6 +107,8 @@ export interface DeckListParseResult {
     /** Token copies skipped by the parser. */
     tokens: number;
     command_zone: DeckListCommandZone;
+    /** While the command zone is empty: the deck's own cards that could lead it, singles first, then pairs. */
+    commander_suggestions: DeckListCommanderSuggestion[];
     rules: FormatCapabilities & { allowsCompanion: boolean };
     /** Whether the collection master switch is on (availability shown). */
     collection: boolean;

@@ -26,7 +26,7 @@ const MOXFIELD = [
 
 test("a deck list file is recognised, set to Commander and checked like a paste", async ({ page }) => {
     await page.goto("/decks");
-    await page.getByRole("link", { name: "Datei importieren" }).click();
+    await page.getByRole("link", { name: "Deck importieren", exact: true }).click();
     await expect(page).toHaveURL(/\/decks\/import$/u);
     await expect(page.locator(".form-select")).toHaveCount(0);
 

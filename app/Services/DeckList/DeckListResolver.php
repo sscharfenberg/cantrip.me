@@ -63,6 +63,12 @@ final class DeckListResolver
     /** Results of one replacement search on the review page. */
     public const SEARCH_LIMIT = 20;
 
+    /** The most command zones the review suggests for a list that names none. */
+    public const MAX_SUGGESTIONS = 8;
+
+    /** The colours of an identity, in this order. */
+    private const COLORS = ['W', 'U', 'B', 'R', 'G'];
+
     /**
      * @param  array{sections: list<array>, lines: list<array>, dropped: int, tokens: int}  $parsed  {@see DeckListParser::parse()}
      * @return array{
@@ -71,6 +77,7 @@ final class DeckListResolver
      *     dropped: int,
      *     tokens: int,
      *     command_zone: array{commander: array|null, partner: array|null, signature_spell: array|null, partner_signature_spell: array|null, printings: array<string, string>, finishes: array<string, string>},
+     *     commander_suggestions: list<array{commander: array, partner: array|null}>,
      *     rules: array<string, mixed>,
      *     collection: bool,
      * }
@@ -183,6 +190,9 @@ final class DeckListResolver
         $opensWithCards = isset($parsed['sections'][0]) && $parsed['sections'][0]['label'] === null;
         [$commandZone, $resolved] = self::commandZone($resolved, $oracles, $profile, $format, $opensWithCards);
         $resolved = self::placeCompanions($resolved, $profile);
+        $suggestions = $profile->requiresCommander() && $commandZone['commander'] === null
+            ? self::suggestedCommanders($resolved, $oracles, $profile, $format)
+            : [];
 
         return [
             'sections' => $parsed['sections'],
@@ -190,6 +200,7 @@ final class DeckListResolver
             'dropped' => $parsed['dropped'],
             'tokens' => $parsed['tokens'],
             'command_zone' => $commandZone,
+            'commander_suggestions' => $suggestions,
             'rules' => $profile->toArray(),
             'collection' => (bool) $user->collection_integration_enabled,
         ];
@@ -695,6 +706,72 @@ final class DeckListResolver
         }
 
         return [$zone, $rest];
+    }
+
+    /**
+     * Command zones for a list that names none — Deckbox's print view and the
+     * scanner apps' deck tables mark no commander, and a list sorted by name
+     * does not lead with it: the deck's own cards that could lead it, alone
+     * or as a pair, in exactly its colours. The deck's colours are the
+     * identity of every card it lists (its main deck and companion), so a
+     * commander that is one of them covers them all; a commander the list
+     * leaves out goes unsuggested. Only cards the picker would offer, judged
+     * by the rules a save uses: a commander (an Oathbreaker in Oathbreaker)
+     * in the command zone's pool, and a partner it pairs with. Single cards
+     * first, then pairs, each in list order; at most {@see MAX_SUGGESTIONS}.
+     *
+     * @param  list<array>  $lines  after the command zone took its cards
+     * @param  Collection<string, OracleCard>  $oracles
+     * @return list<array{commander: array, partner: array|null}>
+     */
+    private static function suggestedCommanders(array $lines, Collection $oracles, FormatProfile $profile, CardFormat $format): array
+    {
+        /** @param list<list<string>> $identities */
+        $colors = fn (array $identities): array => array_values(array_intersect(self::COLORS, array_merge([], ...$identities)));
+        /** @var array<string, OracleCard> $cards The main deck's cards, by oracle id, in list order. */
+        $cards = [];
+        /** @var array<string, list<string>> $identity Each card's colours, by oracle id. */
+        $identity = [];
+        foreach ($lines as $line) {
+            $card = $line['card'] === null ? null : $oracles->get($line['card']['oracle_card_id']);
+            if ($card === null || ! in_array($line['zone'], [DeckListParser::ZONE_MAIN, DeckListParser::ZONE_COMPANION], true)) {
+                continue;
+            }
+            $identity[$card->id] = $colors([str_split((string) $card->color_identity)]);
+            if ($line['zone'] === DeckListParser::ZONE_MAIN) {
+                $cards[$card->id] = $card;
+            }
+        }
+        $deck = $colors(array_values($identity));
+
+        /** @var array<string, bool> $leads Whether a card may head the command zone, as asked. */
+        $leads = [];
+        $mayLead = function (OracleCard $card) use (&$leads, $profile, $format): bool {
+            return $leads[$card->id] ??= ($profile->hasSignatureSpell()
+                ? CommandZoneService::isOathbreakerCandidate($card)
+                : CommandZoneService::isCommanderCandidate($card, $format))
+                && CommandZoneService::inCommandZonePool($card, $format);
+        };
+
+        $singles = [];
+        $pairs = [];
+        foreach ($cards as $id => $head) {
+            if ($identity[$id] === $deck && $mayLead($head)) {
+                $singles[] = ['commander' => CommandZoneService::mapCommanderCard($head), 'partner' => null];
+            }
+            foreach ($cards as $partnerId => $partner) {
+                if ($partnerId === $id
+                    || isset($pairs["{$partnerId}|{$id}"])
+                    || $colors([$identity[$id], $identity[$partnerId]]) !== $deck
+                    || ! CommandZoneService::isPartnerCandidate($head, $partner, $format)
+                    || ! $mayLead($head)) {
+                    continue;
+                }
+                $pairs["{$id}|{$partnerId}"] = ['commander' => CommandZoneService::mapCommanderCard($head), 'partner' => CommandZoneService::mapCommanderCard($partner)];
+            }
+        }
+
+        return array_slice([...$singles, ...array_values($pairs)], 0, self::MAX_SUGGESTIONS);
     }
 
     /**

@@ -860,6 +860,64 @@ class DeckListImportTest extends TestCase
         }
     }
 
+    /**
+     * Deckbox's print view names no commander and lists the lands first:
+     * the review suggests the deck's own cards that could lead it in
+     * exactly its colours — the identity of every card it lists — alone or
+     * as a pair that pairs, each pair once.
+     */
+    #[Test]
+    public function a_list_naming_no_commander_suggests_the_cards_that_could_lead_it(): void
+    {
+        $user = $this->user();
+        $set = $this->set('cmr', '2020-11-20');
+        $number = 0;
+        foreach ([
+            $this->oracle('Ancient Den', 'C', [['type_line' => 'Artifact Land']]),
+            $akiri = $this->legendaryCreature('Akiri, Fearless Voyager', 'RW', 'Partner'),
+            $ardenn = $this->legendaryCreature('Ardenn, Intrepid Archaeologist', 'W', 'Partner'),
+            $this->legendaryCreature('Godo, Bandit Warlord', 'R'),
+            $rograkh = $this->legendaryCreature('Rograkh, Son of Rohgahh', 'R', 'Partner'),
+            $wyleth = $this->legendaryCreature('Wyleth, Soul of Steel', 'RW'),
+            $this->oracle('Swords to Plowshares', 'W'),
+            // In the deck's colours, but no commander.
+            $this->oracle('Boros Charm', 'RW'),
+        ] as $card) {
+            $this->printing($card, $set, (string) ++$number);
+        }
+        $list = "1 Ancient Den\n1 Akiri, Fearless Voyager\n1 Ardenn, Intrepid Archaeologist\n1 Godo, Bandit Warlord\n1 Rograkh, Son of Rohgahh\n1 Wyleth, Soul of Steel\n1 Swords to Plowshares\n1 Boros Charm";
+
+        $response = $this->parse($user, $list, CardFormat::Commander)->assertOk();
+
+        $this->assertNull($response->json('command_zone.commander'));
+        $this->assertCount(8, $response->json('lines'));
+        $suggested = array_map(
+            fn (array $suggestion): array => [$suggestion['commander']['id'], $suggestion['partner']['id'] ?? null],
+            $response->json('commander_suggestions'),
+        );
+        $this->assertSame([
+            [$akiri->id, null],
+            [$wyleth->id, null],
+            [$akiri->id, $ardenn->id],
+            [$akiri->id, $rograkh->id],
+            [$ardenn->id, $rograkh->id],
+        ], $suggested);
+        // Each as the command-zone picker sends a card.
+        $this->assertSame(['Akiri, Fearless Voyager', 'RW', 'partner'], [
+            $response->json('commander_suggestions.0.commander.name'),
+            $response->json('commander_suggestions.0.commander.color_identity'),
+            $response->json('commander_suggestions.0.commander.companion_type'),
+        ]);
+
+        // A blue card puts the deck in three colours that no card of it,
+        // and no pair, covers.
+        $this->printing($this->oracle('Counterspell', 'U'), $set, (string) ++$number);
+        $this->assertSame([], $this->parse($user, $list."\n1 Counterspell", CardFormat::Commander)->json('commander_suggestions'));
+        // A list that names its commander, or a format without one, gets none.
+        $this->assertSame([], $this->parse($user, "Commander\n1 Wyleth, Soul of Steel\n\nDeck\n1 Akiri, Fearless Voyager", CardFormat::Commander)->json('commander_suggestions'));
+        $this->assertSame([], $this->parse($user, $list, CardFormat::Legacy)->json('commander_suggestions'));
+    }
+
     #[Test]
     public function only_one_companion_and_only_where_the_format_has_one(): void
     {
