@@ -36,11 +36,5 @@ defineProps<{ columns: ImportColumn[] }>();
 </template>
 
 <style scoped lang="scss">
-.help-table {
-    width: 100%;
-
-    code {
-        white-space: nowrap;
-    }
-}
+@use "./help-table";
 </style>

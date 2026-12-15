@@ -1,0 +1,40 @@
+/******************************************************************************
+ * The help pages' tables (`.dt__table help-table`): a data table's look, but
+ * spaced and rounded like the paragraphs and code blocks around them. Each
+ * page `@use`s this inside its scoped style, which beats the data table's
+ * own (layered) rules — the corner cells round themselves, so they follow.
+ *****************************************************************************/
+@use "sass:map";
+@use "Abstracts/sizes" as s;
+
+$radius: map.get(s.$components, "code-block", "radius");
+$inner-radius: calc(#{$radius} - #{map.get(s.$components, "datatable", "border")});
+
+.help-table {
+    width: 100%;
+
+    /* A code block's margin, collapsing with the paragraphs and headlines around it. */
+    margin: 1em 0;
+
+    border-radius: $radius;
+
+    th:first-child {
+        border-top-left-radius: $inner-radius;
+    }
+
+    th:last-child {
+        border-top-right-radius: $inner-radius;
+    }
+
+    tr:last-child td:first-child {
+        border-bottom-left-radius: $inner-radius;
+    }
+
+    tr:last-child td:last-child {
+        border-bottom-right-radius: $inner-radius;
+    }
+
+    code {
+        white-space: nowrap;
+    }
+}
