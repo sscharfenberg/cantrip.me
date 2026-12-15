@@ -4,6 +4,7 @@ import { ref, onMounted, onUnmounted } from "vue";
 /** Return type of the {@link useStickyNav} composable. */
 export type UseStickyNavReturn = {
     sentinel: Ref<HTMLElement | null>;
+    nav: Ref<HTMLElement | null>;
     isStuck: Ref<boolean>;
     activeSection: Ref<string | null>;
 };
@@ -17,14 +18,19 @@ export type UseStickyNavReturn = {
  *
  * Returns a `sentinel` ref that must be bound to a zero-height element placed
  * immediately before the `<nav>` in the DOM — this is the anchor used to
- * detect when the nav has become stuck.
+ * detect when the nav has become stuck — and a `nav` ref for the `<nav>`
+ * itself.
  *
  * `isStuck` and `activeSection` are reactive and update automatically as the
- * user scrolls or clicks a jump link. Both observers are disconnected when the
- * component that calls this composable is unmounted.
+ * user scrolls or clicks a jump link. While mounted, the page's
+ * `scroll-padding-top` is the nav's height, so a jump link or `scrollIntoView`
+ * puts its section below the stuck nav rather than under it. The observers are
+ * disconnected and the padding removed when the component that calls this
+ * composable is unmounted.
  */
 export const useStickyNav = (sections: string[]): UseStickyNavReturn => {
     const sentinel = ref<HTMLElement | null>(null);
+    const nav = ref<HTMLElement | null>(null);
     const isStuck = ref(false);
     const activeSection = ref<string | null>(null);
 
@@ -64,11 +70,27 @@ export const useStickyNav = (sections: string[]): UseStickyNavReturn => {
             if (el) sectionObserver.observe(el);
         });
 
+        // The nav wraps onto more rows on a narrow screen, so its height is
+        // measured, not assumed: set at once (a page scrolling to its #section
+        // on mount comes right after), then kept as the nav resizes.
+        const root = document.documentElement;
+        const setScrollPadding = (height: number) => root.style.setProperty("scroll-padding-top", `${height}px`);
+        const navObserver = new ResizeObserver(entries => {
+            const height = entries[0]?.borderBoxSize[0]?.blockSize;
+            if (height !== undefined) setScrollPadding(height);
+        });
+        if (nav.value) {
+            setScrollPadding(nav.value.getBoundingClientRect().height);
+            navObserver.observe(nav.value);
+        }
+
         onUnmounted(() => {
             stickyObserver.disconnect();
             sectionObserver.disconnect();
+            navObserver.disconnect();
+            root.style.removeProperty("scroll-padding-top");
         });
     });
 
-    return { sentinel, isStuck, activeSection };
+    return { sentinel, nav, isStuck, activeSection };
 };

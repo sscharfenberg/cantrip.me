@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTestMessages } from "@/test/i18n.ts";
+import StickyNav from "Components/UI/StickyNav.vue";
 import ImportHelp from "../ImportHelp.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
@@ -71,6 +72,14 @@ describe("ImportHelp", () => {
         const anchors = wrapper.findAll("nav a").map(link => link.attributes("href")!.slice(1));
         expect(anchors.length).toBeGreaterThan(0);
         for (const anchor of anchors) expect(wrapper.find(`#${anchor}`).exists(), anchor).toBe(true);
+    });
+
+    it("lists the contents in the sticky navigation, named by their headlines", () => {
+        const nav = render().findComponent(StickyNav);
+
+        expect(nav.props("label")).toBe("pages.help.import.contents");
+        expect(nav.props("items")).toContainEqual({ id: "deck-tables", label: "pages.help.import.toc.deck-tables" });
+        expect(nav.findAll("a").map(link => link.attributes("href"))).toContain("#grammar");
     });
 
     it("lists the columns each import reads, as the server names them", () => {

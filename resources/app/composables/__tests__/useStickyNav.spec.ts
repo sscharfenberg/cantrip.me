@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { intersectionObservers } from "@/test/observers.ts";
+import { intersectionObservers, resizeObservers } from "@/test/observers.ts";
 import { withSetup } from "@/test/withSetup.ts";
 import { useStickyNav } from "../useStickyNav.ts";
 
@@ -15,16 +15,21 @@ const renderSections = (ids: string[] = SECTIONS): HTMLElement[] =>
     });
 
 /**
- * Mount the composable with a sentinel bound, as the template does.
+ * Mount the composable with the sentinel and the nav bound, as the template
+ * does. `navHeight` is what the nav measures on mount (jsdom lays nothing out).
  *
- * Two observers are created on mount, in this order: the sentinel watcher that
- * drives `isStuck`, then the section watcher that drives `activeSection`.
+ * Two intersection observers are created on mount, in this order: the sentinel
+ * watcher that drives `isStuck`, then the section watcher that drives
+ * `activeSection`; one resize observer follows the nav's height.
  */
-const mountNav = (sections: string[] = SECTIONS) => {
+const mountNav = (sections: string[] = SECTIONS, navHeight = 0) => {
     const sentinelEl = document.createElement("div");
+    const navEl = document.createElement("nav");
+    navEl.getBoundingClientRect = () => ({ height: navHeight }) as DOMRect;
     const [nav, app] = withSetup(() => {
         const result = useStickyNav(sections);
         result.sentinel.value = sentinelEl;
+        result.nav.value = navEl;
         return result;
     });
 
@@ -32,13 +37,18 @@ const mountNav = (sections: string[] = SECTIONS) => {
         nav,
         app,
         sentinelEl,
+        navEl,
         sentinelObserver: intersectionObservers[0],
-        sectionObserver: intersectionObservers[1]
+        sectionObserver: intersectionObservers[1],
+        navObserver: resizeObservers[0]
     };
 };
 
+const scrollPadding = () => document.documentElement.style.getPropertyValue("scroll-padding-top");
+
 afterEach(() => {
     document.body.innerHTML = "";
+    document.documentElement.style.removeProperty("scroll-padding-top");
 });
 
 describe("useStickyNav — initial state", () => {
@@ -144,14 +154,43 @@ describe("useStickyNav — activeSection", () => {
     });
 });
 
+describe("useStickyNav — scroll padding", () => {
+    it("keeps the page's jump targets below the nav from the moment it mounts", () => {
+        // A page scrolling to its #section on mount comes right after the nav
+        // mounts, before any resize callback could arrive.
+        mountNav(SECTIONS, 60);
+
+        expect(scrollPadding()).toBe("60px");
+    });
+
+    it("follows the nav's height as it wraps onto more rows", () => {
+        const { navObserver, navEl } = mountNav(SECTIONS, 60);
+        expect(navObserver.targets).toEqual([navEl]);
+
+        navObserver.trigger({ inlineSize: 400, blockSize: 130 });
+
+        expect(scrollPadding()).toBe("130px");
+    });
+
+    it("pads nothing while no nav is bound", () => {
+        const [, app] = withSetup(() => useStickyNav([]));
+
+        expect(scrollPadding()).toBe("");
+        expect(resizeObservers[0].targets).toEqual([]);
+        app.unmount();
+    });
+});
+
 describe("useStickyNav — teardown", () => {
-    it("disconnects both observers when the component unmounts", () => {
+    it("disconnects every observer and gives the page its padding back when the component unmounts", () => {
         renderSections();
-        const { app, sentinelObserver, sectionObserver } = mountNav();
+        const { app, sentinelObserver, sectionObserver, navObserver } = mountNav(SECTIONS, 60);
 
         app.unmount();
 
         expect(sentinelObserver.disconnected).toBe(true);
         expect(sectionObserver.disconnected).toBe(true);
+        expect(navObserver.disconnected).toBe(true);
+        expect(scrollPadding()).toBe("");
     });
 });

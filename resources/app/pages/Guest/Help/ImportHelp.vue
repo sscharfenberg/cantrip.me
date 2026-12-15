@@ -10,10 +10,12 @@
  */
 import { Head, Link } from "@inertiajs/vue3";
 import { computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import CodeBlock from "Components/UI/CodeBlock.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
+import StickyNav from "Components/UI/StickyNav.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 import ImportHelpColumns, { type ImportColumn } from "./ImportHelpColumns.vue";
 
@@ -31,6 +33,7 @@ const props = defineProps<{
     maxLines: number;
     maxChars: number;
 }>();
+const { t } = useI18n();
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([{ labelKey: "pages.help.import.link" }]);
 
@@ -44,6 +47,7 @@ const CONTENTS = [
     "problems",
     "report"
 ];
+const navItems = computed(() => CONTENTS.map(id => ({ id, label: t(`pages.help.import.toc.${id}`) })));
 const LIST_EXPORTS = ["moxfield", "manabox", "deckbox", "arena", "archidekt", "cantrip"];
 const DECK_TABLES = ["deckbox", "delverlens", "dragonshield"];
 const PROBLEMS = ["unread", "not_found", "flavor_names", "commander", "slots", "encoding", "folders"];
@@ -99,13 +103,7 @@ const LIST_EXAMPLE = [
         {{ $t("pages.help.import.title") }}
     </headline>
     <paragraph>{{ $t("pages.help.import.intro") }}</paragraph>
-    <nav :aria-label="$t('pages.help.import.contents')">
-        <ul class="list">
-            <li v-for="anchor in CONTENTS" :key="anchor">
-                <a class="text-link" :href="`#${anchor}`">{{ $t(`pages.help.import.toc.${anchor}`) }}</a>
-            </li>
-        </ul>
-    </nav>
+    <sticky-nav :items="navItems" :label="$t('pages.help.import.contents')" />
 
     <section id="collections" class="help-section">
         <headline :size="3">{{ $t("pages.help.import.collections.title") }}</headline>

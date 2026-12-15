@@ -12,12 +12,12 @@ const props = defineProps<{
     label?: string;
 }>();
 const navLabel = computed(() => props.label ?? t("sticky_nav.region"));
-const { sentinel, isStuck, activeSection } = useStickyNav(props.items.map(i => i.id));
+const { sentinel, nav, isStuck, activeSection } = useStickyNav(props.items.map(i => i.id));
 </script>
 
 <template>
     <div ref="sentinel" aria-hidden="true" class="sticky-nav__sentinel" />
-    <nav class="sticky-nav" :class="{ 'sticky-nav--sticky': isStuck }" :aria-label="navLabel">
+    <nav ref="nav" class="sticky-nav" :class="{ 'sticky-nav--sticky': isStuck }" :aria-label="navLabel">
         <a v-for="item in items" :key="item.id" :href="`#${item.id}`" :class="{ active: activeSection === item.id }">{{
             item.label
         }}</a>
