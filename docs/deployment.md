@@ -54,6 +54,14 @@ together are well under 1 GB, so they fit in `shared_buffers` whole, including t
 tables. `shared_buffers` changes only on a restart (`systemctl restart postgresql@17-main`, a few seconds without a
 database for both apps), the others on a reload.
 
+JIT compilation is off for the whole cluster (`conf.d/jit.conf`, `jit = off`). Postgres compiles a query once the
+planner's estimated cost passes `jit_above_cost`, and the card name search (`OracleNameSearch`) passes it by far: the
+planner costs each OR-ed correlated `EXISTS` on the translation tables as if it ran once per card, although it runs
+once as a hashed subplan. The search's estimated cost is 14 million; it runs in 65 ms, and with JIT every search spends
+about 570 ms more compiling it, on every call. The Scryfall sync runs as fast or faster without JIT, so nothing in the
+app gains from it. To see a query's JIT cost, `SET jit = on` in a session and read the `JIT:` section of `EXPLAIN
+ANALYZE`.
+
 **php-fpm.** Each environment has its own pool (`/etc/php/8.4/fpm/pool.d/cantrip-{prod,staging}.conf`) and socket.
 The server's global ini (`conf.d/99-server.ini`) turns file uploads off for every pool, so both cantrip pools turn
 them back on (`php_admin_flag[file_uploads] = on`); without that, every CSV upload answers 422 "The file field is
