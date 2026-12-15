@@ -17,7 +17,8 @@ use App\Models\OracleCard;
  *
  * The printing is the card's first regular paper printing
  * ({@see FirstPrintingService}) — the Alpha Sol Ring, not the latest Secret
- * Lair. A `set:` / `number:` search shows the printing it names instead.
+ * Lair. A `set:` / `number:` search shows the printing it names instead,
+ * and a card found by a printing's flavor name the printing carrying it.
  */
 final class OracleCardLookupService
 {
@@ -71,7 +72,12 @@ final class OracleCardLookupService
 
         $truncated = $cards->count() > self::RESULT_LIMIT;
         $cards = $cards->take(self::RESULT_LIMIT);
-        $printings = FirstPrintingService::forOracles($cards->pluck('id')->all(), $filters);
+        $oracleIds = $cards->pluck('id')->all();
+        $printings = FirstPrintingService::forOracles(
+            $oracleIds,
+            $filters,
+            OracleNameSearch::flavorPrintings($oracleIds, $parsed['normalized_name_segments']),
+        );
 
         return [
             'cards' => $cards->map(fn (OracleCard $card): array => [

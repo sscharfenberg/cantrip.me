@@ -282,6 +282,22 @@ describe("commandZonePrintings", () => {
         });
     });
 
+    it("gives a card the picker found by a flavor name that printing, unless a line gave it its copy", () => {
+        const zone = {
+            ...noCommandZone,
+            commander: makeCommanderResult("Queen Marchesa", { printing_id: "printing-flavor" })
+        };
+        const unpicked = effectiveLines(makeParseResult([makeDeckListLine()]).lines, {}, {}, zone);
+        const listed = effectiveLines(makeParseResult([makeDeckListLine(marchesa), makeDeckListLine()]).lines, {}, {}, zone);
+
+        expect(commandZonePrintings(zone, { printings: {}, finishes: {} }, unpicked).printings).toEqual({
+            "oracle-Queen Marchesa": "printing-flavor"
+        });
+        expect(commandZonePrintings(zone, { printings: {}, finishes: {} }, listed).printings).toEqual({
+            "oracle-Queen Marchesa": "printing-cmr-531"
+        });
+    });
+
     it("gives a picked card nothing when no line of the list held it, or the line no copy", () => {
         const zone = zoneOf("Queen Marchesa");
         const unpicked = effectiveLines(makeParseResult([makeDeckListLine()]).lines, {}, {}, zone);

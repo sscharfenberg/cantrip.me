@@ -25,6 +25,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import CommanderCommandZonePickerModal from "@/pages/Deck/Create/CommanderCommandZonePickerModal.vue";
 import OathbreakerCommandZonePickerModal from "@/pages/Deck/Create/OathbreakerCommandZonePickerModal.vue";
+import { pickedPrintings } from "@/utils/commandZonePrintings.ts";
 import { requestFailureMessage } from "@/utils/requestFailure.ts";
 import type { CommanderResult } from "Components/Deck/ShowCommanderOverview.vue";
 import { useFreedCopiesQuestion } from "Composables/useFreedCopiesQuestion";
@@ -46,7 +47,7 @@ const { t } = useI18n();
 const { addToast } = useToast();
 /** Save a commander and its optional partner from the commander picker. */
 function saveCommander(commander: CommanderResult, partner: CommanderResult | null): Promise<void> {
-    return save({ commander_id: commander.id, ...(partner ? { companion_id: partner.id } : {}) });
+    return save({ commander_id: commander.id, ...(partner ? { companion_id: partner.id } : {}) }, [commander, partner]);
 }
 /** Save an Oathbreaker, its signature spell and the optional partner with its own from the Oathbreaker picker. */
 function saveOathbreaker(
@@ -55,19 +56,25 @@ function saveOathbreaker(
     partner: CommanderResult | null,
     partnerSpell: CommanderResult | null
 ): Promise<void> {
-    return save({
-        commander_id: oathbreaker.id,
-        signature_spell_id: spell.id,
-        ...(partner ? { companion_id: partner.id } : {}),
-        ...(partner && partnerSpell ? { partner_signature_spell_id: partnerSpell.id } : {})
-    });
+    return save(
+        {
+            commander_id: oathbreaker.id,
+            signature_spell_id: spell.id,
+            ...(partner ? { companion_id: partner.id } : {}),
+            ...(partner && partnerSpell ? { partner_signature_spell_id: partnerSpell.id } : {})
+        },
+        [oathbreaker, spell, partner, partner ? partnerSpell : null]
+    );
 }
 /**
- * Replace the deck's command zone with the picked cards. A refused or lost
- * request says why in a toast; the command zone stays as it was.
+ * Replace the deck's command zone with the picked cards, each on the printing
+ * its flavor name found it by, if it was ({@link pickedPrintings}). A refused
+ * or lost request says why in a toast; the command zone stays as it was.
  */
-async function save(body: Record<string, string>): Promise<void> {
+async function save(ids: Record<string, string>, cards: Array<CommanderResult | null>): Promise<void> {
     saving.value = true;
+    const printings = pickedPrintings(cards);
+    const body = Object.keys(printings).length > 0 ? { ...ids, command_zone_printings: printings } : ids;
     let response: Response | null;
     try {
         response = await freedCopies.send(moveTo =>

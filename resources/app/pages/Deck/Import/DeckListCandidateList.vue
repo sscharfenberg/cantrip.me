@@ -21,7 +21,11 @@ const emit = defineEmits<{
 <template>
     <ul class="candidate-list">
         <li v-for="candidate in candidates" :key="candidate.card.oracle_card_id">
-            <card-image-preview :src="candidate.card.image" :alt="candidate.card.name">
+            <card-image-preview
+                :src="candidate.card.image"
+                :alt="candidate.card.name"
+                :flavor-name="candidate.card.flavor_name"
+            >
                 <button type="button" class="candidate-list__row" @click="emit('pick', candidate)">
                     <deck-list-card-thumb :card="candidate.card" />
                     <span class="candidate-list__name">{{ candidate.card.name }}</span>

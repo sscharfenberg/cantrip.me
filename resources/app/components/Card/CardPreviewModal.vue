@@ -157,6 +157,10 @@ onMounted(async () => {
                             />
                         </dd>
                     </template>
+                    <template v-if="card.flavor_name">
+                        <dt>{{ t("components.card_preview.flavor_name") }}</dt>
+                        <dd class="cardstack-preview__flavor-name">{{ card.flavor_name }}</dd>
+                    </template>
                     <template v-if="card.set_code && card.set_name && card.set_path">
                         <dt>{{ t("form.fields.set_name") }}</dt>
                         <dd class="cardstack-preview__set">
@@ -253,6 +257,7 @@ onMounted(async () => {
                                 v-if="entry.card_image_0"
                                 :src="entry.card_image_0"
                                 :alt="`[${entry.set_code?.toUpperCase()}] #${entry.collector_number}`"
+                                :flavor-name="entry.flavor_name"
                                 teleport-to="#modal-body"
                             >
                                 <img

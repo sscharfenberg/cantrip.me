@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Collection;
  *
  * The returned shape mirrors the card-level fields of the
  * {@see CardStackPreviewController} response:
- * name, images, set, artist, collector_number, single-card price for
+ * name, the printing's flavor name, images, set, artist, collector_number, single-card price for
  * the requested currency (nonfoil), the market prices of each finish in
  * both currencies, scryfall_uri and the full legalities matrix. Stack-specific extras (`amount`, `condition`,
  * `finish`, `language`, `created_at`, `updated_at`, `total_price`,
@@ -47,6 +47,9 @@ class CardPreviewService
 
         return [
             'name' => $card->name,
+            // The name printed on this printing beside the card's own
+            // ("Mermaid's Pendant" on Secret Lair's Wedding Ring), or null.
+            'flavor_name' => $card->flavor_name,
             'card_image_0' => $card->card_image_0,
             'card_image_1' => $card->card_image_1,
             'set_code' => $card->set?->code,
@@ -117,6 +120,7 @@ class CardPreviewService
      *         set_name: string|null,
      *         set_path: string|null,
      *         collector_number: string,
+     *         flavor_name: string|null,
      *         card_image_0: string|null,
      *         container_name: string|null,
      *         finish: string,
@@ -150,7 +154,7 @@ class CardPreviewService
                 ->whereHas('defaultCard', fn ($q) => $q->where('oracle_id', $card->oracle_id))
                 ->with([
                     'container:id,name',
-                    'defaultCard:id,collector_number,set_id,card_image_0,oracle_id',
+                    'defaultCard:id,collector_number,flavor_name,set_id,card_image_0,oracle_id',
                     'defaultCard.set:id,code,name,path',
                 ])
                 ->orderBy('created_at')
@@ -165,6 +169,7 @@ class CardPreviewService
                         'set_name' => $stack->defaultCard?->set?->name,
                         'set_path' => $stack->defaultCard?->set?->path,
                         'collector_number' => $stack->defaultCard?->collector_number ?? '',
+                        'flavor_name' => $stack->defaultCard?->flavor_name,
                         'card_image_0' => $stack->defaultCard?->card_image_0,
                         'container_name' => $stack->container?->name,
                         ...self::copiesOf($stacks),

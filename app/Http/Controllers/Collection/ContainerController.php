@@ -240,6 +240,7 @@ class ContainerController extends Controller
             ->select([
                 'card_stacks.*',
                 'default_cards.name as card_name',
+                'default_cards.flavor_name',
                 'default_cards.collector_number',
                 'default_cards.art_crop',
                 'default_cards.card_image_0',
@@ -299,6 +300,7 @@ class ContainerController extends Controller
                 foreach ($parsed['name_segments'] as $segment) {
                     $q->where(function ($q) use ($segment) {
                         FoldedSearch::whereContains($q, 'default_cards.name', $segment);
+                        FoldedSearch::orWhereContains($q, 'default_cards.flavor_name', $segment);
                         FoldedSearch::orWhereContains($q, 'sets.name', $segment);
                     });
                 }
@@ -307,6 +309,7 @@ class ContainerController extends Controller
                 return [
                     'id' => $stack->id,
                     'name' => $stack->card_name,
+                    'flavor_name' => $stack->flavor_name,
                     'set_name' => $stack->set_name,
                     'set_code' => $stack->set_code,
                     'set_path' => $stack->set_path,

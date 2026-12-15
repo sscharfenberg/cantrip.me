@@ -32,6 +32,13 @@ export type CommanderResult = {
      * English name explains the match, which is almost always.
      */
     matched_translation?: { lang: string; name: string } | null;
+    /**
+     * The printing a pick of this card takes in place of its newest: the one
+     * whose flavor name the search found it by — "sonya gomez" finds Loran of
+     * the Third Path through The Brothers' War Commander's #424. Null when
+     * its own name (or a translation) explains the match.
+     */
+    printing_id?: string | null;
 };
 defineProps<{
     card: CommanderResult;

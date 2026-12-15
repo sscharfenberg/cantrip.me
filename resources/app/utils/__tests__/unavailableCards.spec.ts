@@ -87,6 +87,7 @@ describe("collectUnavailableCards — row contents", () => {
             default_card: {
                 id: "printing-1",
                 name: "Lightning Bolt",
+                flavor_name: null,
                 card_image_0: "/img/bolt.jpg",
                 card_image_1: null,
                 collector_number: "161",

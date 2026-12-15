@@ -221,7 +221,7 @@ class DecksController extends Controller
 
         $deck = DeckService::createDeck($request->user(), $request->only([
             'format', 'deck_name', 'deck_description', 'bracket',
-            'commander_id', 'companion_id', 'signature_spell_id', 'partner_signature_spell_id',
+            'commander_id', 'companion_id', 'signature_spell_id', 'partner_signature_spell_id', 'command_zone_printings',
         ]));
 
         $request->session()->flash('message', __('decks.deck_created', ['name' => $deck->name]));
@@ -265,7 +265,7 @@ class DecksController extends Controller
             'deckCards.oracleCard',
             'deckCards.oracleCard.faces:oracle_card_id,face_index,type_line,mana_cost,oracle_text,power,toughness,loyalty',
             'deckCards.oracleCard.legalities' => fn ($q) => $q->where('format', $deck->format->value),
-            'deckCards.defaultCard:id,name,card_image_0,card_image_1,collector_number,set_id,oracle_id',
+            'deckCards.defaultCard:id,name,flavor_name,card_image_0,card_image_1,collector_number,set_id,oracle_id',
             'deckCards.defaultCard.set:id,name,code,path',
             // DeckValidator documents that it performs no queries of its own,
             // which only holds if the command zone arrives hydrated. It reads
@@ -470,6 +470,7 @@ class DecksController extends Controller
                 'copies' => $copies[$companionRow->id] ?? [],
                 'default_card' => [
                     'id' => $companionDefault->id ?? null,
+                    'flavor_name' => $companionDefault->flavor_name ?? null,
                     'card_image_0' => $companionDefault->card_image_0 ?? null,
                     'card_image_1' => $companionDefault->card_image_1 ?? null,
                     'collector_number' => $companionDefault->collector_number ?? null,
@@ -540,6 +541,7 @@ class DecksController extends Controller
                 'copies' => $copies[$dc->id] ?? [],
                 'default_card' => [
                     'id' => $printing?->id,
+                    'flavor_name' => $printing?->flavor_name,
                     'card_image_0' => $printing?->card_image_0,
                     'card_image_1' => $printing?->card_image_1,
                     'collector_number' => $printing?->collector_number,
@@ -588,6 +590,7 @@ class DecksController extends Controller
                 'default_card' => [
                     'id' => $dc->defaultCard?->id,
                     'name' => $dc->defaultCard?->name,
+                    'flavor_name' => $dc->defaultCard?->flavor_name,
                     'card_image_0' => $dc->defaultCard?->card_image_0,
                     'card_image_1' => $dc->defaultCard?->card_image_1,
                     'collector_number' => $dc->defaultCard?->collector_number,
@@ -1042,7 +1045,7 @@ class DecksController extends Controller
         // preview in the text deck view.
         $deck->loadMissing([
             'deckCards.oracleCard:id,name',
-            'deckCards.defaultCard:id,collector_number,set_id,oracle_id,card_image_0',
+            'deckCards.defaultCard:id,collector_number,set_id,oracle_id,card_image_0,flavor_name',
             'deckCards.defaultCard.set:id,code',
             'deckCards.cardStacks:id,amount',
         ]);
@@ -1094,6 +1097,7 @@ class DecksController extends Controller
                     'collector_number' => $dc->defaultCard?->collector_number,
                     'default_card_id' => $dc->default_card_id,
                     'card_image_0' => $dc->defaultCard?->card_image_0,
+                    'flavor_name' => $dc->defaultCard?->flavor_name,
                     'unclaimed' => $unclaimed,
                     'zone' => $dc->zone->value,
                     'role' => $dc->role?->value,
@@ -1273,6 +1277,7 @@ class DecksController extends Controller
                     $requiresSignatureSpell,
                     $commandZoneChanged && $requiresSignatureSpell,
                 ),
+                ...DeckCreationRules::commandZonePrintings(),
                 // Hero image: must be a default_card_id attached to this
                 // deck in any role, so users can't point the banner at a
                 // printing the deck doesn't actually carry.
@@ -1348,7 +1353,15 @@ class DecksController extends Controller
         ]);
 
         if ($commandZoneChanged) {
-            DeckService::setCommandZone($deck, $newCommanderId, $newCompanionId, $newSignatureSpellId, $newPartnerSignatureSpellId, $moveTo);
+            DeckService::setCommandZone(
+                $deck,
+                $newCommanderId,
+                $newCompanionId,
+                $newSignatureSpellId,
+                $newPartnerSignatureSpellId,
+                $moveTo,
+                (array) ($request->input('command_zone_printings') ?? []),
+            );
         }
 
         $request->session()->flash('message', __('decks.deck_updated', ['name' => $deck->name]));

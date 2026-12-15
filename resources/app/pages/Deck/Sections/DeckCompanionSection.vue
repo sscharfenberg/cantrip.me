@@ -74,6 +74,7 @@ const { isHighlighted, isLaterSource } = useDeckHighlight();
             <card-image-preview
                 :src="companion.default_card.card_image_0"
                 :alt="companion.name"
+                :flavor-name="companion.default_card.flavor_name"
                 @preview="emit('preview', companion.default_card.id)"
             >
                 <span class="card__qty">1x </span>{{ companion.name }}

@@ -43,6 +43,8 @@ export type DefaultCardImage = {
  * whether it's the currently-selected printing for the target slot.
  */
 export type DeckPrinting = DefaultCardImage & {
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     in_collection: boolean;
     is_current: boolean;
 };

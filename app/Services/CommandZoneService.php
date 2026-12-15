@@ -103,15 +103,33 @@ class CommandZoneService
             ->take(self::RESULT_LIMIT)
             ->values();
 
-        // Resolved AFTER the take(), so the lookup covers only the rows that
-        // will actually be shown rather than the whole candidate pool.
+        return self::mapShown($shown, $parsed['normalized_name_segments']);
+    }
+
+    /**
+     * The picker's rows for the cards shown, each with the translation and
+     * the printing that explain a match its English name does not: the
+     * newest printing whose flavor name holds the query, which a pick of the
+     * card takes ({@see DeckService::setCommandZone}). Resolved only for the
+     * rows shown, not the whole candidate pool.
+     *
+     * @param  Collection<int, OracleCard>  $shown
+     * @param  string[]  $segments  Normalized name segments.
+     */
+    private static function mapShown(Collection $shown, array $segments): Collection
+    {
         $matched = OracleNameSearch::resolveMatchedTranslations(
             $shown->mapWithKeys(fn (OracleCard $card) => [$card->id => (string) $card->searchable_name])->all(),
-            $parsed['normalized_name_segments'],
+            $segments,
             Auth::user()?->locale->value,
         );
+        $flavored = OracleNameSearch::flavorPrintings($shown->pluck('id')->all(), $segments);
 
-        return $shown->map(fn (OracleCard $card) => self::mapCommanderCard($card, $matched[$card->id] ?? null));
+        return $shown->map(fn (OracleCard $card) => self::mapCommanderCard(
+            $card,
+            $matched[$card->id] ?? null,
+            isset($flavored[$card->id]) ? DeckService::newestDefaultCard($card->id, $flavored[$card->id])?->id : null,
+        ));
     }
 
     /**
@@ -425,9 +443,12 @@ class CommandZoneService
      * Expects the `faces` relation to be loaded with at least
      * `oracle_card_id`, `face_index`, `mana_cost`, `type_line`, and `oracle_text`.
      *
-     * @return array{id: string, name: string, color_identity: string|null, companion_type: string|null, partner_with_name: string|null, faces: array}
+     * `$printingId` is the printing a pick of the card takes in place of its
+     * newest: the one whose flavor name the search found it by, null otherwise.
+     *
+     * @return array{id: string, name: string, color_identity: string|null, companion_type: string|null, partner_with_name: string|null, faces: array, matched_translation: array|null, printing_id: string|null}
      */
-    public static function mapCommanderCard(OracleCard $card, ?array $matchedTranslation = null): array
+    public static function mapCommanderCard(OracleCard $card, ?array $matchedTranslation = null, ?string $printingId = null): array
     {
         $allOracleText = $card->faces->pluck('oracle_text')->implode("\n");
         $frontTypeLine = $card->faces->first()?->type_line ?? '';
@@ -447,6 +468,7 @@ class CommandZoneService
             // does not match. Null when the English name explains it, which is
             // the overwhelming majority — see resolveMatchedTranslations().
             'matched_translation' => $matchedTranslation,
+            'printing_id' => $printingId,
         ];
     }
 
@@ -562,15 +584,7 @@ class CommandZoneService
             ->take(self::RESULT_LIMIT)
             ->values();
 
-        // Resolved AFTER the take(), so the lookup covers only the rows that
-        // will actually be shown rather than the whole candidate pool.
-        $matched = OracleNameSearch::resolveMatchedTranslations(
-            $shown->mapWithKeys(fn (OracleCard $card) => [$card->id => (string) $card->searchable_name])->all(),
-            $parsed['normalized_name_segments'],
-            Auth::user()?->locale->value,
-        );
-
-        return $shown->map(fn (OracleCard $card) => self::mapCommanderCard($card, $matched[$card->id] ?? null));
+        return self::mapShown($shown, $parsed['normalized_name_segments']);
     }
 
     /** Front face is a Planeswalker with loyalty (i.e. an actual walker, not a "is also" card). */

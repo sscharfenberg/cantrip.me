@@ -156,6 +156,51 @@ const markets = (): [string, string][] =>
 
 const noPrices = { nonfoil: null, foil: null, etched: null };
 
+describe("CardPreviewModal — the printing's flavor name", () => {
+    /** The details list as label → value pairs. */
+    const details = (): Record<string, string> =>
+        Object.fromEntries(
+            [...document.querySelectorAll(".cardstack-preview__details dt")].map(dt => [
+                dt.textContent?.trim() ?? "",
+                dt.nextElementSibling?.textContent?.trim() ?? ""
+            ])
+        );
+
+    it("lists the name printed on this printing beside the card's", async () => {
+        await open({ ...payload(), flavor_name: "Mermaid's Pendant" });
+
+        expect(details()["components.card_preview.flavor_name"]).toBe("Mermaid's Pendant");
+    });
+
+    it("lists no flavor name for a printing without one", async () => {
+        await open({ ...payload(), flavor_name: null });
+
+        expect(Object.keys(details())).not.toContain("components.card_preview.flavor_name");
+    });
+
+    it("hands each other printing's flavor name to its thumbnail's hover preview", async () => {
+        setTestMessages({ de: { components: { card_preview: { flavor_name_caption: "Flavor-Name: {name}" } } } });
+        vi.useFakeTimers();
+        try {
+            const body = payload();
+            body.collection!.other_printings[0].flavor_name = "Mermaid's Pendant";
+            await open(body);
+
+            document
+                .querySelector(".cardstack-preview__copies .card-preview__trigger")!
+                .dispatchEvent(new MouseEvent("mouseenter"));
+            vi.advanceTimersByTime(400);
+            await flushPromises();
+
+            expect(document.querySelector(".card-preview__flavor-name")?.textContent?.trim()).toBe(
+                "Flavor-Name: Mermaid's Pendant"
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 describe("CardPreviewModal — prices", () => {
     beforeEach(() => {
         setTestMessages({

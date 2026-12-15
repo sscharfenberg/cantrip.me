@@ -40,17 +40,23 @@ class DeckService
     }
 
     /**
-     * Resolve the newest default card (printing) for an oracle card.
+     * Resolve the newest default card (printing) for an oracle card, among
+     * `$printingIds` when given.
      *
      * Joins through the set's released_at to pick the most recent printing;
-     * a printing of an undated set comes last ({@see Set::newestFirst()}).
+     * a printing of an undated set comes last ({@see Set::newestFirst()}), and
+     * a tie goes to the greater id, as in Quick Add and the list import.
+     *
+     * @param  list<string>|null  $printingIds
      */
-    public static function newestDefaultCard(string $oracleCardId): ?DefaultCard
+    public static function newestDefaultCard(string $oracleCardId, ?array $printingIds = null): ?DefaultCard
     {
         return DefaultCard::query()
             ->where('oracle_id', $oracleCardId)
+            ->when($printingIds !== null, fn ($query) => $query->whereIn('default_cards.id', $printingIds))
             ->join('sets', 'sets.id', '=', 'default_cards.set_id')
             ->orderByRaw(Set::newestFirst())
+            ->orderByDesc('default_cards.id')
             ->select('default_cards.*')
             ->first();
     }
@@ -190,7 +196,7 @@ class DeckService
      * deck saved with a non-legal commander surfaces the violation
      * post-save through {@see DeckValidator}.
      *
-     * @param  array{format: string, deck_name: string, deck_description?: string|null, bracket?: int|string|null, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null, partner_signature_spell_id?: string|null}  $data
+     * @param  array{format: string, deck_name: string, deck_description?: string|null, bracket?: int|string|null, commander_id?: string|null, companion_id?: string|null, signature_spell_id?: string|null, partner_signature_spell_id?: string|null, command_zone_printings?: array<string, string>|null}  $data
      */
     public static function createDeck(User $user, array $data): Deck
     {
@@ -217,6 +223,7 @@ class DeckService
                 $data['companion_id'] ?? null,
                 $data['signature_spell_id'] ?? null,
                 $data['partner_signature_spell_id'] ?? null,
+                printings: $data['command_zone_printings'] ?? [],
             );
 
             return $deck;
@@ -231,8 +238,10 @@ class DeckService
      * frees its claims ({@see CardStackClaimService::releaseClaimedCopies}),
      * the freed copies going to `$moveTo` (a container id, null for
      * unsorted, false to stay where they lie — the caller asks first, see
-     * {@see commandZoneLeaving}). A new card gets a row on its newest
-     * printing. Then the deck's `colors` are recomputed from the combined
+     * {@see commandZoneLeaving}). A new card gets a row on the printing
+     * `$printings` names for it (oracle id → printing id: the one a pasted
+     * line named, or whose flavor name the picker found the card by), else
+     * on its newest. Then the deck's `colors` are recomputed from the combined
      * color identity of the commander and partner (both Oathbreakers).
      * Wrapped in a transaction so a partial failure rolls back cleanly.
      *
@@ -249,6 +258,8 @@ class DeckService
      * Magic-keyword companion (`role=companion`, `zone=companion`) is
      * intentionally left alone — that's a separate slot from the
      * partner-type companion in the command zone.
+     *
+     * @param  array<string, string>  $printings
      */
     public static function setCommandZone(
         Deck $deck,
@@ -257,13 +268,14 @@ class DeckService
         ?string $signatureSpellOracleId,
         ?string $partnerSignatureSpellOracleId = null,
         string|false|null $moveTo = false,
+        array $printings = [],
     ): void {
         $slots = self::commandZoneSlots($deck, $commanderOracleId, $companionOracleId, $signatureSpellOracleId, $partnerSignatureSpellOracleId);
         if ($slots === []) {
             return;
         }
 
-        DB::transaction(function () use ($deck, $slots, $moveTo): void {
+        DB::transaction(function () use ($deck, $slots, $moveTo, $printings): void {
             $rows = DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->where('zone', DeckZone::Command->value)
@@ -287,7 +299,10 @@ class DeckService
 
                     continue;
                 }
-                $default = self::newestDefaultCard($oracleId);
+                $default = isset($printings[$oracleId])
+                    ? DefaultCard::query()->whereKey($printings[$oracleId])->where('oracle_id', $oracleId)->first()
+                    : null;
+                $default ??= self::newestDefaultCard($oracleId);
                 if ($default === null) {
                     // Defensive: every oracle in the DB should have at least
                     // one printing. If not, the Scryfall data sync is broken

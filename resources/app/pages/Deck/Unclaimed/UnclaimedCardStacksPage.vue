@@ -35,6 +35,8 @@ interface UnclaimedCard {
     default_card_id: string;
     /** Thumbnail URL for the hover preview; null when the printing has no front image. */
     card_image_0: string | null;
+    /** The printing's flavor name, shown under the hover preview; null when it has none. */
+    flavor_name: string | null;
     unclaimed: number;
     zone: string;
     role: string | null;
@@ -140,7 +142,7 @@ function onSubmit(): void {
                             :checked-initially="isRowChecked(card.id)"
                             @change="toggleRow(card.id, $event)"
                         />
-                        <card-image-preview :src="card.card_image_0" :alt="card.name">
+                        <card-image-preview :src="card.card_image_0" :alt="card.name" :flavor-name="card.flavor_name">
                             {{ card.unclaimed }}× {{ card.name }}
                         </card-image-preview>
                         <span v-if="card.set_code" class="unclaimed__set">
@@ -170,7 +172,7 @@ function onSubmit(): void {
 
         <ul v-else class="unclaimed__list unclaimed__list--readonly">
             <li v-for="card in cards" :key="card.id" class="unclaimed__row">
-                <card-image-preview :src="card.card_image_0" :alt="card.name">
+                <card-image-preview :src="card.card_image_0" :alt="card.name" :flavor-name="card.flavor_name">
                     {{ card.unclaimed }}× {{ card.name }}
                 </card-image-preview>
                 <span v-if="card.set_code" class="unclaimed__set">

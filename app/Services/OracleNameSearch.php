@@ -33,6 +33,19 @@ use Illuminate\Support\Facades\DB;
  * or any translation; the outer AND across segments preserves the
  * existing semantics for plain English search.
  *
+ * **Flavor names.** A card is also found by a printing's flavor name, the
+ * name printed on it beside the card's own ("Mermaid's Pendant" on Secret
+ * Lair's Wedding Ring), when that name holds every segment:
+ *
+ *     AND ( (…the segments above…) OR oracle_cards.id IN (…ids…) )
+ *
+ * The ids come from one small query beforehand ({@see flavorNamesMatching}):
+ * a few hundred printings carry a flavor name, read through the index on
+ * `searchable_flavor_name`. A subquery in the big query instead would raise
+ * its estimated cost far enough for Postgres to JIT-compile it, which takes
+ * longer than the search itself; a search no flavor name matches adds
+ * nothing at all.
+ *
  * **Why a lang allowlist:** Scryfall ships translations in 17 non-
  * English languages, but the seven promo/joke languages (Phyrexian,
  * Ancient Greek, Quenya, Hebrew, Arabic, Sanskrit, Latin) collectively
@@ -320,13 +333,20 @@ final class OracleNameSearch
      *
      * The tiers:
      *
-     *   0  exact match on the English name, or on any translation
-     *   1  prefix match on either
+     *   0  exact match on the English name, on any translation, or on a
+     *      printing's flavor name
+     *   1  prefix match on any of them
      *   2  prefix match on the first segment alone
      *   3  everything else — matched by the WHERE, unranked
      *
      * then shorter names first. A search without a name segment is ordered
      * by name alone.
+     *
+     * A query rooted at printings (`default_cards`) ranks each printing by
+     * its own flavor name (`$flavorColumn`) beside the card's, and within a
+     * tier puts a printing whose flavor name holds every segment first:
+     * "Mermaid's Pendant" lists Secret Lair's Wedding Ring before the card's
+     * other printings.
      *
      * Tier 2 exists because segments are AND-ed as order-independent
      * `%segment%`: "urza tower" matches Urza's Tower, whose searchable_name is
@@ -343,6 +363,7 @@ final class OracleNameSearch
      * @param  string  $searchableColumn  Fully-qualified normalized-name column to rank on.
      * @param  string|null  $nameColumn  Display-name column for the tiebreaker; null to skip it (prefilter slices that never select a name).
      * @param  bool  $withTranslations  False for queries not rooted at `oracle_cards` — the EXISTS correlates on `oracle_cards.id`.
+     * @param  string|null  $flavorColumn  The printing's normalized flavor-name column, for queries rooted at `default_cards`.
      */
     public static function applyNameRanking(
         Builder|QueryBuilder $query,
@@ -350,6 +371,7 @@ final class OracleNameSearch
         string $searchableColumn = 'oracle_cards.searchable_name',
         ?string $nameColumn = 'oracle_cards.name',
         bool $withTranslations = true,
+        ?string $flavorColumn = null,
     ): void {
         // Without a name — a search by tokens alone — nothing ranks: the
         // cards come alphabetically, a prefilter slice included, so that it
@@ -369,31 +391,58 @@ final class OracleNameSearch
 
         $exactTier = "{$searchableColumn} = ?";
         $prefixTier = "{$searchableColumn} LIKE ?";
-        $bindings = [$full];
+        $wordTier = "{$searchableColumn} LIKE ?";
+        $exact = [$full];
+        $prefix = [$full.'%'];
+        $word = [$first.'%'];
 
         if ($withTranslations) {
+            $count = self::translationMatchesBindingCount();
             $exactTier .= ' OR '.self::translationMatchesSql('=');
-            $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full));
-        }
-
-        $bindings[] = $full.'%';
-
-        if ($withTranslations) {
+            $exact = array_merge($exact, array_fill(0, $count, $full));
             $prefixTier .= ' OR '.self::translationMatchesSql('LIKE');
-            $bindings = array_merge($bindings, array_fill(0, self::translationMatchesBindingCount(), $full.'%'));
+            $prefix = array_merge($prefix, array_fill(0, $count, $full.'%'));
+
+            // A printing's flavor name, as the ids of the cards it names —
+            // see the class docblock for why ids and not a subquery.
+            $flavorNames = self::flavorNamesMatching($segments);
+            $exactIds = array_keys(array_filter($flavorNames, fn (array $names): bool => in_array($full, $names, true)));
+            $prefixIds = array_keys(array_filter($flavorNames, fn (array $names): bool => array_any($names, fn (string $name): bool => str_starts_with($name, $full))));
+            if ($exactIds !== []) {
+                $exactTier .= ' OR oracle_cards.id IN ('.implode(', ', array_fill(0, count($exactIds), '?')).')';
+                $exact = array_merge($exact, $exactIds);
+            }
+            if ($prefixIds !== []) {
+                $prefixTier .= ' OR oracle_cards.id IN ('.implode(', ', array_fill(0, count($prefixIds), '?')).')';
+                $prefix = array_merge($prefix, $prefixIds);
+            }
         }
 
-        $bindings[] = $first.'%';
+        if ($flavorColumn !== null) {
+            $exactTier .= " OR {$flavorColumn} = ?";
+            $exact[] = $full;
+            $prefixTier .= " OR {$flavorColumn} LIKE ?";
+            $prefix[] = $full.'%';
+            $wordTier .= " OR {$flavorColumn} LIKE ?";
+            $word[] = $first.'%';
+        }
 
         $query->orderByRaw(
             "CASE
                 WHEN {$exactTier} THEN 0
                 WHEN {$prefixTier} THEN 1
-                WHEN {$searchableColumn} LIKE ? THEN 2
+                WHEN {$wordTier} THEN 2
                 ELSE 3
             END",
-            $bindings
+            [...$exact, ...$prefix, ...$word]
         );
+
+        if ($flavorColumn !== null) {
+            $query->orderByRaw(
+                'CASE WHEN '.implode(' AND ', array_fill(0, count($segments), "{$flavorColumn} LIKE ?")).' THEN 0 ELSE 1 END',
+                array_map(fn (string $segment): string => "%$segment%", $segments),
+            );
+        }
 
         if ($nameColumn !== null) {
             $query->orderByRaw("CHAR_LENGTH({$nameColumn})")->orderBy($nameColumn);
@@ -418,24 +467,99 @@ final class OracleNameSearch
      */
     public static function applyMultiTableNameSegments(Builder|QueryBuilder $query, array $segments): void
     {
-        foreach ($segments as $segment) {
-            $query->where(function (Builder|QueryBuilder $q) use ($segment): void {
-                $q->where('oracle_cards.searchable_name', 'like', "%$segment%")
-                    ->orWhereExists(function (QueryBuilder $sub) use ($segment): void {
-                        $sub->select(DB::raw(1))
-                            ->from(self::ORACLE_TRANSLATION_TABLE.' as oct')
-                            ->whereColumn('oct.oracle_card_id', 'oracle_cards.id')
-                            ->whereIn('oct.lang', self::SEARCHABLE_LANGS)
-                            ->where('oct.searchable_name', 'like', "%$segment%");
-                    })
-                    ->orWhereExists(function (QueryBuilder $sub) use ($segment): void {
-                        $sub->select(DB::raw(1))
-                            ->from(self::FACE_TRANSLATION_TABLE.' as ofct')
-                            ->whereColumn('ofct.oracle_card_id', 'oracle_cards.id')
-                            ->whereIn('ofct.lang', self::SEARCHABLE_LANGS)
-                            ->where('ofct.searchable_name', 'like', "%$segment%");
-                    });
-            });
+        if ($segments === []) {
+            return;
         }
+
+        $flavorIds = array_keys(self::flavorNamesMatching($segments));
+        $query->where(function (Builder|QueryBuilder $match) use ($segments, $flavorIds): void {
+            $match->where(function (Builder|QueryBuilder $names) use ($segments): void {
+                foreach ($segments as $segment) {
+                    $names->where(function (Builder|QueryBuilder $q) use ($segment): void {
+                        $q->where('oracle_cards.searchable_name', 'like', "%$segment%")
+                            ->orWhereExists(function (QueryBuilder $sub) use ($segment): void {
+                                $sub->select(DB::raw(1))
+                                    ->from(self::ORACLE_TRANSLATION_TABLE.' as oct')
+                                    ->whereColumn('oct.oracle_card_id', 'oracle_cards.id')
+                                    ->whereIn('oct.lang', self::SEARCHABLE_LANGS)
+                                    ->where('oct.searchable_name', 'like', "%$segment%");
+                            })
+                            ->orWhereExists(function (QueryBuilder $sub) use ($segment): void {
+                                $sub->select(DB::raw(1))
+                                    ->from(self::FACE_TRANSLATION_TABLE.' as ofct')
+                                    ->whereColumn('ofct.oracle_card_id', 'oracle_cards.id')
+                                    ->whereIn('ofct.lang', self::SEARCHABLE_LANGS)
+                                    ->where('ofct.searchable_name', 'like', "%$segment%");
+                            });
+                    });
+                }
+            });
+            if ($flavorIds !== []) {
+                $match->orWhereIn('oracle_cards.id', $flavorIds);
+            }
+        });
+    }
+
+    /**
+     * The cards a printing's flavor name holds every segment of, with those
+     * flavor names: oracle id → normalized flavor names. One small query
+     * through the index on `searchable_flavor_name` — see the class docblock.
+     *
+     * @param  string[]  $segments  Normalized segments (from {@see CardNameNormalizer::normalize}).
+     * @return array<string, list<string>>
+     */
+    private static function flavorNamesMatching(array $segments): array
+    {
+        $query = DB::table('default_cards')
+            ->whereNotNull('oracle_id')
+            ->whereNotNull('searchable_flavor_name');
+        foreach ($segments as $segment) {
+            $query->where('searchable_flavor_name', 'like', "%$segment%");
+        }
+
+        $names = [];
+        foreach ($query->get(['oracle_id', 'searchable_flavor_name']) as $row) {
+            $names[(string) $row->oracle_id][] = (string) $row->searchable_flavor_name;
+        }
+
+        return $names;
+    }
+
+    /**
+     * The printings whose flavor name explains why a card was found: for
+     * each of the given cards whose own name does not hold every segment,
+     * its printings whose flavor name does ("Mermaid's Pendant" finds
+     * Wedding Ring through Secret Lair's printing). A box that shows the
+     * card as one printing shows one of those. Cards their own name explains
+     * are left out — the English name wins silently, as with translations.
+     *
+     * @param  list<string>  $oracleIds
+     * @param  string[]  $segments  Normalized segments (from {@see CardNameNormalizer::normalize}).
+     * @return array<string, list<string>> oracle id → printing ids
+     */
+    public static function flavorPrintings(array $oracleIds, array $segments): array
+    {
+        if ($oracleIds === [] || $segments === []) {
+            return [];
+        }
+
+        $query = DB::table('default_cards')
+            ->join('oracle_cards', 'oracle_cards.id', '=', 'default_cards.oracle_id')
+            ->whereIn('default_cards.oracle_id', $oracleIds)
+            ->whereNotNull('default_cards.searchable_flavor_name');
+        foreach ($segments as $segment) {
+            $query->where('default_cards.searchable_flavor_name', 'like', "%$segment%");
+        }
+
+        $printings = [];
+        foreach ($query->orderBy('default_cards.id')->get(['default_cards.id', 'default_cards.oracle_id', 'oracle_cards.searchable_name']) as $row) {
+            $ownName = (string) $row->searchable_name;
+            if (array_filter($segments, fn (string $segment): bool => ! str_contains($ownName, $segment)) === []) {
+                continue;
+            }
+            $printings[(string) $row->oracle_id][] = (string) $row->id;
+        }
+
+        return $printings;
     }
 }

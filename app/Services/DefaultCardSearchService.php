@@ -157,13 +157,15 @@ final class DefaultCardSearchService
 
         // Rooted at `default_cards`, which the translation tables do not key
         // on, so no translation branches here — the oracle-level phase above
-        // has already done that work.
+        // has already done that work. Each printing ranks by its own flavor
+        // name besides, so the one found by it comes first.
         OracleNameSearch::applyNameRanking(
             $base,
             $normalizedSegments,
             'default_cards.searchable_name',
             nameColumn: null,
             withTranslations: false,
+            flavorColumn: 'default_cards.searchable_flavor_name',
         );
         $base->orderBy('default_cards.name');
 

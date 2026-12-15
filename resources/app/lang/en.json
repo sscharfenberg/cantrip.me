@@ -1027,6 +1027,7 @@
             },
             "notices": {
                 "printing_not_found": "The printing named in the list was not found - another printing is used.",
+                "flavor_name": "\"{name}\" is the flavor name of this printing of {card}.",
                 "not_commander": "Cannot be in the command zone - imported into the main deck."
             },
             "warnings": {
@@ -1977,6 +1978,8 @@
         },
         "card_preview": {
             "title": "Card Details",
+            "flavor_name": "Flavor name",
+            "flavor_name_caption": "Flavor name: {name}",
             "total_price": "Total ({amount}×)",
             "prices": {
                 "title": "Prices",

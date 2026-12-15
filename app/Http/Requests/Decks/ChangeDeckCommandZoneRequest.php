@@ -13,7 +13,8 @@ use Illuminate\Validation\Rule;
 /**
  * Authorises replacing a deck's command zone. Only the deck's owner may
  * change it. The picks are held to what the format's picker offers
- * ({@see CommandZonePick}), as on the create and edit forms.
+ * ({@see CommandZonePick}), as on the create and edit forms, and may bring
+ * a printing each ({@see DeckCreationRules::commandZonePrintings()}).
  */
 class ChangeDeckCommandZoneRequest extends FormRequest
 {
@@ -59,6 +60,7 @@ class ChangeDeckCommandZoneRequest extends FormRequest
                 ...DeckCreationRules::pick($deck->format, $profile->hasSignatureSpell(), CommandZonePick::SIGNATURE_SPELL),
             ],
             'partner_signature_spell_id' => DeckCreationRules::partnerSignatureSpell($deck->format, $profile->hasSignatureSpell(), $profile->hasSignatureSpell()),
+            ...DeckCreationRules::commandZonePrintings(),
             ...$this->moveToRules(),
         ];
     }

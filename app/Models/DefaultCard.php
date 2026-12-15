@@ -62,6 +62,8 @@ class DefaultCard extends Model
         'id',
         'name',
         'searchable_name',
+        'flavor_name',
+        'searchable_flavor_name',
         'collector_number',
         'layout',
         'lang',

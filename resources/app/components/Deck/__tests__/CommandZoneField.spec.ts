@@ -40,6 +40,26 @@ describe("CommandZoneField — commander-family formats", () => {
         expect(hiddenInputs(wrapper)).toEqual({ commander_id: commander.id, companion_id: partner.id });
     });
 
+    it("sends the printing a flavor name found, for the cards it sends only", () => {
+        const commander = makeCommanderResult("Loran of the Third Path", {
+            companion_type: "partner",
+            printing_id: "printing-trc-424"
+        });
+        const partner = makeCommanderResult("Thrasios, Triton Hero", { printing_id: "printing-thrasios" });
+
+        expect(hiddenInputs(render({ commander, companion: partner }))).toEqual({
+            commander_id: commander.id,
+            companion_id: partner.id,
+            [`command_zone_printings[${commander.id}]`]: "printing-trc-424",
+            [`command_zone_printings[${partner.id}]`]: "printing-thrasios"
+        });
+        // A commander that pairs with nothing sends no partner, nor its printing.
+        expect(hiddenInputs(render({ commander: { ...commander, companion_type: null }, companion: partner }))).toEqual({
+            commander_id: commander.id,
+            [`command_zone_printings[${commander.id}]`]: "printing-trc-424"
+        });
+    });
+
     it("names the second slot after a background pairing", () => {
         const wrapper = render({
             commander: makeCommanderResult("Wilson", { companion_type: "background" }),
@@ -121,6 +141,20 @@ describe("CommandZoneField — Oathbreaker", () => {
             companion_id: rowan.id,
             partner_signature_spell_id: bolt.id
         });
+    });
+
+    it("sends a partner's spell's printing only beside the partner", () => {
+        const walker = makeCommanderResult("Kaya, Ghost Assassin");
+        const spell = makeCommanderResult("Brainstorm");
+        const partner = makeCommanderResult("Rowan Kenrith");
+        const partnerSpell = makeCommanderResult("Lightning Bolt", { printing_id: "printing-bolt" });
+        const props = { withSignatureSpell: true, commander: walker, signatureSpell: spell, partnerSignatureSpell: partnerSpell };
+
+        expect(hiddenInputs(render(props))).not.toHaveProperty(`command_zone_printings[${partnerSpell.id}]`);
+        expect(hiddenInputs(render({ ...props, companion: partner }))).toHaveProperty(
+            `command_zone_printings[${partnerSpell.id}]`,
+            "printing-bolt"
+        );
     });
 
     it("takes a partner Oathbreaker and its spell from the picker, and drops them again", async () => {

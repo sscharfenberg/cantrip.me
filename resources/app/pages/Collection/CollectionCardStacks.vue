@@ -157,7 +157,12 @@ const getTimeStamps = (created: string, updated?: string | null) => {
             />
         </template>
         <template #cell-name="{ row }">
-            <card-image-preview :src="row.card_image_0" :alt="row.name" @preview="previewId = row.id">
+            <card-image-preview
+                :src="row.card_image_0"
+                :alt="row.name"
+                :flavor-name="row.flavor_name"
+                @preview="previewId = row.id"
+            >
                 {{ row.name }}
             </card-image-preview>
         </template>

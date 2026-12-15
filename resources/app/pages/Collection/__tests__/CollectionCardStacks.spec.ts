@@ -12,6 +12,7 @@ const SEARCH = "/collection?search=sol+ring&set=lea&sort=name&dir=asc&page=2";
 const row: CollectionCardStackRow = {
     id: "s1",
     name: "Sol Ring",
+    flavor_name: null,
     set_name: "Limited Edition Alpha",
     set_code: "lea",
     set_path: null,
@@ -62,6 +63,15 @@ beforeEach(() => {
 });
 
 afterEach(() => history.replaceState(null, "", "/"));
+
+describe("CollectionCardStacks — the card's hover preview", () => {
+    it("hands the printing's flavor name to it", () => {
+        const wrapper = render({ flavor_name: "Mermaid's Pendant" });
+
+        expect(wrapper.findComponent({ name: "CardImagePreview" }).props("flavorName")).toBe("Mermaid's Pendant");
+        wrapper.unmount();
+    });
+});
 
 describe("CollectionCardStacks — coming back to the search", () => {
     it("opens the edit form with this page — search, filters, sort and page — to come back to", async () => {

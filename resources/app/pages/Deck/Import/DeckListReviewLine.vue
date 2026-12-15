@@ -60,7 +60,11 @@ const hasMessages = computed(
             'review-line--unresolved': needsFix
         }"
     >
-        <card-image-preview :src="candidate?.card.image ?? null" :alt="candidate?.card.name ?? line.raw">
+        <card-image-preview
+            :src="candidate?.card.image ?? null"
+            :alt="candidate?.card.name ?? line.raw"
+            :flavor-name="candidate?.card.flavor_name"
+        >
             <div class="review-line__main">
                 <checkbox
                     :checked-initially="!choice.excluded"
@@ -119,7 +123,7 @@ const hasMessages = computed(
                     class="review-line__message review-line__message--info"
                 >
                     <icon name="info" :size="1" />
-                    {{ $t(`pages.deck_list_import.notices.${notice}`) }}
+                    {{ $t(`pages.deck_list_import.notices.${notice}`, { name: line.name, card: line.card?.name }) }}
                 </li>
             </template>
             <li v-if="effective?.deduped" class="review-line__message review-line__message--info">

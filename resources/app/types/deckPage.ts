@@ -11,6 +11,8 @@ export interface DeckCardSet {
 /** Default card image attached to a commander or the companion. */
 export interface DeckCommanderDefaultCard {
     id: string;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     card_image_0: string | null;
     card_image_1: string | null;
     /** Printing identity, for the unavailable-cards shopping list. */
@@ -308,6 +310,8 @@ export interface CollectionAvailability {
 export interface DeckCardDefaultCard {
     id: string | null;
     name: string | null;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     card_image_0: string | null;
     card_image_1: string | null;
     collector_number: string | null;

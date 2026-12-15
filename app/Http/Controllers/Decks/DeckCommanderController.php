@@ -102,7 +102,7 @@ class DeckCommanderController extends Controller
             return response()->json(['reason' => 'freed_copies_need_a_place', ...$freed], 409);
         }
 
-        DeckService::setCommandZone($deck, ...$commandZone, moveTo: $moveTo);
+        DeckService::setCommandZone($deck, ...$commandZone, moveTo: $moveTo, printings: (array) ($request->validated('command_zone_printings') ?? []));
 
         return response()->json(status: 204);
     }

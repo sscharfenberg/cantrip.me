@@ -79,6 +79,7 @@ export function makeDeckCard(overrides: Partial<DeckCardRow> = {}): DeckCardRow 
         default_card: {
             id: null,
             name: null,
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,
@@ -120,6 +121,7 @@ export function makeCommander(overrides: Partial<DeckCommander> = {}): DeckComma
         copies: [],
         default_card: {
             id: `default-card-${sequence}`,
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,
@@ -155,6 +157,7 @@ export function makeCompanion(overrides: Partial<DeckCompanion> = {}): DeckCompa
         copies: [],
         default_card: {
             id: `default-card-${sequence}`,
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,

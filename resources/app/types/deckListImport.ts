@@ -32,6 +32,8 @@ export interface DeckListCard {
     /** Set icon path. */
     set_path: string | null;
     collector_number: string;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     /** Front-face image of the printing, for the thumbnail. */
     image: string | null;
 }
@@ -59,8 +61,11 @@ export interface DeckListLine {
     category: string | null;
     status: "resolved" | "unresolved";
     reason: "unparseable" | "not_found" | "ambiguous" | null;
-    /** Server-side remarks: the pinned printing was not found, or a command-zone card was ineligible. */
-    notices: Array<"printing_not_found" | "not_commander">;
+    /**
+     * Server-side remarks: the pinned printing was not found, a command-zone
+     * card was ineligible, or the line named its printing by its flavor name.
+     */
+    notices: Array<"printing_not_found" | "not_commander" | "flavor_name">;
     card: DeckListCard | null;
     availability: CollectionAvailability | null;
 }

@@ -45,6 +45,7 @@ class CollectionController extends Controller
             ->select([
                 'card_stacks.*',
                 'default_cards.name as card_name',
+                'default_cards.flavor_name',
                 'default_cards.collector_number',
                 'default_cards.art_crop',
                 'default_cards.card_image_0',
@@ -99,13 +100,14 @@ class CollectionController extends Controller
                 CardSearchFilters::apply($q, $parsed['filters'], 'default_cards.oracle_id', 'default_cards');
 
                 // DataTable search keeps raw-segment / raw-column matching so
-                // the compound "card OR set OR container name" semantics stay
-                // intact. FoldedSearch ignores accents and case, and the table
+                // the compound "card (or its printing's flavor name) OR set OR
+                // container name" semantics stay intact. FoldedSearch ignores accents and case, and the table
                 // has user-driven column sort, so relevance ranking isn't
                 // needed.
                 foreach ($parsed['name_segments'] as $segment) {
                     $q->where(function ($q) use ($segment) {
                         FoldedSearch::whereContains($q, 'default_cards.name', $segment);
+                        FoldedSearch::orWhereContains($q, 'default_cards.flavor_name', $segment);
                         FoldedSearch::orWhereContains($q, 'sets.name', $segment);
                         FoldedSearch::orWhereContains($q, 'containers.name', $segment);
                     });
@@ -115,6 +117,7 @@ class CollectionController extends Controller
                 return [
                     'id' => $stack->id,
                     'name' => $stack->card_name,
+                    'flavor_name' => $stack->flavor_name,
                     'set_name' => $stack->set_name,
                     'set_code' => $stack->set_code,
                     'set_path' => $stack->set_path,

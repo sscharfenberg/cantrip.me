@@ -1027,6 +1027,7 @@
             },
             "notices": {
                 "printing_not_found": "Die in der Liste genannte Druckversion wurde nicht gefunden - eine andere wird verwendet.",
+                "flavor_name": "\"{name}\" ist der Flavor-Name dieser Druckversion von {card}.",
                 "not_commander": "Kann nicht in die Kommandozone - wird ins Hauptdeck importiert."
             },
             "warnings": {
@@ -1977,6 +1978,8 @@
         },
         "card_preview": {
             "title": "Kartendetails",
+            "flavor_name": "Flavor-Name",
+            "flavor_name_caption": "Flavor-Name: {name}",
             "total_price": "Gesamt ({amount}×)",
             "prices": {
                 "title": "Preise",

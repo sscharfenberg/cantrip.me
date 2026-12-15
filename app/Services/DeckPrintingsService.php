@@ -39,6 +39,7 @@ final class DeckPrintingsService
      * @return array<int, array{
      *     id: string,
      *     name: string,
+     *     flavor_name: string|null,
      *     card_image_0: string|null,
      *     card_image_1: string|null,
      *     artist: string|null,
@@ -97,6 +98,7 @@ final class DeckPrintingsService
             ->map(fn (DefaultCard $card): array => [
                 'id' => $card->id,
                 'name' => $card->name,
+                'flavor_name' => $card->flavor_name,
                 'card_image_0' => $card->card_image_0,
                 'card_image_1' => $card->card_image_1,
                 'artist' => $card->artist?->name,

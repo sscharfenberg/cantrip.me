@@ -11,6 +11,7 @@ const CONTAINER = "/containers/c1?search=bolt&sort=name&dir=asc&page=3";
 const row: CardStackRow = {
     id: "s1",
     name: "Lightning Bolt",
+    flavor_name: null,
     set_name: "Limited Edition Alpha",
     set_code: "lea",
     set_path: null,
@@ -64,6 +65,15 @@ beforeEach(() => {
 });
 
 afterEach(() => history.replaceState(null, "", "/"));
+
+describe("ContainerCardStacks — the card's hover preview", () => {
+    it("hands the printing's flavor name to it", () => {
+        const wrapper = render({ flavor_name: "Mermaid's Pendant" });
+
+        expect(wrapper.findComponent({ name: "CardImagePreview" }).props("flavorName")).toBe("Mermaid's Pendant");
+        wrapper.unmount();
+    });
+});
 
 describe("ContainerCardStacks — coming back to the container", () => {
     it("opens the edit form with this page — search, sort and page — to come back to", async () => {

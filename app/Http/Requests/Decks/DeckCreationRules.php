@@ -7,6 +7,7 @@ use App\Http\Controllers\Decks\DecksController;
 use App\Models\Deck;
 use App\Models\OracleCard;
 use App\Rules\CommandZonePick;
+use App\Rules\CommandZonePrinting;
 use App\Rules\DifferentCard;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,8 @@ use Illuminate\Validation\Rule;
  * command-zone picks are held to what the format's picker offers
  * ({@see CommandZonePick}). In a format with a signature spell, a partner
  * Oathbreaker (`companion_id`) brings its own signature spell
- * (`partner_signature_spell_id`), required beside it.
+ * (`partner_signature_spell_id`), required beside it. A command-zone card may
+ * bring a printing of its own ({@see self::commandZonePrintings()}).
  */
 final class DeckCreationRules
 {
@@ -67,6 +69,23 @@ final class DeckCreationRules
                 ...self::pick($format, $requiresSignatureSpell, CommandZonePick::SIGNATURE_SPELL),
             ],
             'partner_signature_spell_id' => self::partnerSignatureSpell($format, $requiresSignatureSpell, $requiresSignatureSpell),
+            ...self::commandZonePrintings(),
+        ];
+    }
+
+    /**
+     * `command_zone_printings` (oracle id → printing id): the printing a
+     * command-zone card takes in place of its newest — the one a pasted line
+     * named, or the one whose flavor name the picker found it by
+     * ({@see CommandZonePrinting}).
+     *
+     * @return array<string, array<mixed>>
+     */
+    public static function commandZonePrintings(): array
+    {
+        return [
+            'command_zone_printings' => ['nullable', 'array', 'max:4'],
+            'command_zone_printings.*' => [new CommandZonePrinting],
         ];
     }
 

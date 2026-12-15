@@ -20,6 +20,8 @@ export interface StackClaim {
 export interface CardStackRow {
     id: string;
     name: string;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     set_name: string;
     set_code: string;
     set_path: string | null;

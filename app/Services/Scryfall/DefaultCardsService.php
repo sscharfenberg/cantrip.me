@@ -98,11 +98,14 @@ class DefaultCardsService extends ScryfallService
     {
         $context = "printing {$card['id']}";
         $cardImages = $this->imageService->getCardImages($card);
+        $flavorName = self::flavorNameOf($card);
         // non nullable values
         $arr = [
             'id' => $card['id'],
             'name' => $card['name'],
             'searchable_name' => CardNameNormalizer::normalize($card['name']),
+            'flavor_name' => $flavorName,
+            'searchable_flavor_name' => $flavorName === null ? null : CardNameNormalizer::normalize($flavorName),
             'collector_number' => $card['collector_number'],
             'lang' => self::knownEnumValue(ScryfallLang::class, $card['lang'], $context),
             'card_image_0' => $cardImages['card_image_0'],
@@ -144,6 +147,38 @@ class DefaultCardsService extends ScryfallService
             Log::channel('scryfall')->error('error inserting DefaultCard ['.strtoupper($card['set']).'] '.$card['name'].': '.$e->getMessage());
             Log::channel('scryfall')->error($e->getTraceAsString());
         }
+    }
+
+    /**
+     * The name printed on the printing beside the card's own — Scryfall's
+     * `flavor_name`, "Mermaid's Pendant" on Secret Lair's Wedding Ring — or
+     * null where it has none. A double-faced or reversible printing carries
+     * one per face; they are joined like the card's face names, a face
+     * without one by its own name ("Chucky // Kardur, Doomscourge").
+     *
+     * @param  array<string, mixed>  $card  A single card object from the bulk JSON.
+     */
+    private static function flavorNameOf(array $card): ?string
+    {
+        $text = fn (mixed $value): ?string => is_string($value) && trim($value) !== '' ? trim($value) : null;
+
+        $flavorName = $text($card['flavor_name'] ?? null);
+        if ($flavorName === null) {
+            $faces = array_values(array_filter(is_array($card['card_faces'] ?? null) ? $card['card_faces'] : [], 'is_array'));
+            $flavorNames = array_map(fn (array $face): ?string => $text($face['flavor_name'] ?? null), $faces);
+            if (array_filter($flavorNames) === []) {
+                return null;
+            }
+            $flavorName = implode(' // ', array_map(
+                fn (array $face, ?string $flavor): string => $flavor ?? (string) $text($face['name'] ?? null),
+                $faces,
+                $flavorNames,
+            ));
+        }
+
+        // The column's width, like the card's own name: a longer one would
+        // fail the printing's insert, and with it the whole step.
+        return mb_substr($flavorName, 0, 160);
     }
 
     /**

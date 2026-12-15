@@ -119,7 +119,12 @@ final class DeckCardSearchService
             return [];
         }
 
-        $newestPrintings = self::fetchNewestPrintings($oracleCards->pluck('id')->all(), $parsed['filters']);
+        $oracleIds = $oracleCards->pluck('id')->all();
+        $newestPrintings = self::fetchNewestPrintings(
+            $oracleIds,
+            $parsed['filters'],
+            OracleNameSearch::flavorPrintings($oracleIds, $parsed['normalized_name_segments']),
+        );
 
         return $oracleCards
             ->map(fn (OracleCard $card): array => [
@@ -134,7 +139,9 @@ final class DeckCardSearchService
 
     /**
      * Batch-fetch the newest printing for each given oracle card id, among
-     * those the search's printing tokens let through.
+     * those the search's printing tokens let through. A card found by a
+     * printing's flavor name gets the newest of the printings carrying it,
+     * when the tokens let one through ({@see OracleNameSearch::flavorPrintings}).
      *
      * "Newest" is decided by `sets.released_at` (desc), with `default_cards.id`
      * as a deterministic tie-breaker. Returns a map keyed by oracle_id so the
@@ -142,9 +149,10 @@ final class DeckCardSearchService
      *
      * @param  string[]  $oracleIds
      * @param  list<CardFilter>  $filters
+     * @param  array<string, list<string>>  $flavored  Oracle id → the printings whose flavor name found it.
      * @return array<string, array{id: string, card_image_0: string|null, card_image_1: string|null, set_code: string, collector_number: string}>
      */
-    private static function fetchNewestPrintings(array $oracleIds, array $filters = []): array
+    private static function fetchNewestPrintings(array $oracleIds, array $filters = [], array $flavored = []): array
     {
         if ($oracleIds === []) {
             return [];
@@ -167,17 +175,23 @@ final class DeckCardSearchService
         CardSearchFilters::applyPrinting($rows, $filters, 'dc');
         $rows = $rows->get();
 
+        $flavoredIds = array_map(array_flip(...), $flavored);
         $printings = [];
+        $carriesFlavor = [];
         foreach ($rows as $row) {
-            if (! isset($printings[$row->oracle_id])) {
-                $printings[$row->oracle_id] = [
-                    'id' => $row->id,
-                    'card_image_0' => $row->card_image_0,
-                    'card_image_1' => $row->card_image_1,
-                    'set_code' => $row->set_code,
-                    'collector_number' => $row->collector_number,
-                ];
+            $carries = isset($flavoredIds[$row->oracle_id][$row->id]);
+            // Newest first: keep the first row, until the first that carries the flavor name.
+            if (isset($printings[$row->oracle_id]) && ($carriesFlavor[$row->oracle_id] || ! $carries)) {
+                continue;
             }
+            $printings[$row->oracle_id] = [
+                'id' => $row->id,
+                'card_image_0' => $row->card_image_0,
+                'card_image_1' => $row->card_image_1,
+                'set_code' => $row->set_code,
+                'collector_number' => $row->collector_number,
+            ];
+            $carriesFlavor[$row->oracle_id] = $carries;
         }
 
         return $printings;
@@ -337,14 +351,24 @@ final class DeckCardSearchService
         //      collection-integration master switch is off.
         //
         // Both only among the printings the search's printing tokens let
-        // through: `bolt -set:sld` never adds the Secret Lair one.
+        // through: `bolt -set:sld` never adds the Secret Lair one. A card
+        // found by a printing's flavor name, not its own, is added as a
+        // printing carrying it, as the list import adds it: both rules then
+        // choose among those.
         $survivorOracleIds = $survivors->pluck('id')->all();
-        $newestPrintings = self::fetchNewestPrintings($survivorOracleIds, $filters);
+        $flavored = OracleNameSearch::flavorPrintings($survivorOracleIds, $parsed['normalized_name_segments']);
+        $newestPrintings = self::fetchNewestPrintings($survivorOracleIds, $filters, $flavored);
         $freeCopies = self::onlyMatchingPrintings(
             DeckCollectionStatusService::freeCopiesForOracles($deck, $survivorOracleIds),
             $survivorOracleIds,
             $filters,
         );
+        foreach ($flavored as $oracleId => $printingIds) {
+            // Only where the printing tokens let one of them through.
+            if (in_array($newestPrintings[$oracleId]['id'] ?? null, $printingIds, true)) {
+                $freeCopies[$oracleId] = array_intersect_key($freeCopies[$oracleId] ?? [], array_flip($printingIds));
+            }
+        }
 
         return $survivors
             ->map(fn (OracleCard $card): array => [
@@ -509,13 +533,15 @@ final class DeckCardSearchService
         // Printings, so no translation branches — this query is rooted at
         // `default_cards`, which the translation tables do not key on. Same
         // tiers otherwise, so the two phases cannot disagree about which
-        // oracle ranks higher for a multi-word query.
+        // oracle ranks higher for a multi-word query; each printing ranks by
+        // its own flavor name besides, so the one found by it comes first.
         OracleNameSearch::applyNameRanking(
             $query,
             $parsed['normalized_name_segments'],
             'default_cards.searchable_name',
             'default_cards.name',
             withTranslations: false,
+            flavorColumn: 'default_cards.searchable_flavor_name',
         );
 
         $rows = $query

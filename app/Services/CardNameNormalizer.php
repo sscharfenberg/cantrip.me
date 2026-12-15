@@ -53,6 +53,24 @@ final class CardNameNormalizer
         return trim($collapsed);
     }
 
+    /**
+     * A name as the imports compare it: folded, and its front face folded
+     * too where it has faces — "Delver of Secrets" stands for "Delver of
+     * Secrets // Insectile Aberration". Empty for an empty name.
+     *
+     * @return list<string>
+     */
+    public static function variants(string $name): array
+    {
+        $variants = [self::normalize($name)];
+        $faces = preg_split('#\s*//\s*#', $name) ?: [];
+        if (count($faces) > 1) {
+            $variants[] = self::normalize($faces[0]);
+        }
+
+        return array_values(array_unique(array_filter($variants, fn (string $variant): bool => $variant !== '')));
+    }
+
     private static function transliterator(): Transliterator
     {
         if (self::$transliterator === null) {

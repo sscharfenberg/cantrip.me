@@ -15,17 +15,20 @@
  * The selection is four `v-model`s; the pickers' own "confirm" overwrites
  * them. Hidden `commander_id` / `companion_id` / `signature_spell_id` /
  * `partner_signature_spell_id` inputs carry the selection into an enclosing
- * `<Form>` — the create form submits through them; the import page sends
- * the same ids in its JSON body.
+ * `<Form>`, and `command_zone_printings[<id>]` the printing of a card the
+ * picker found by a flavor name ({@link pickedPrintings}) — the create and
+ * edit forms submit through them; the import page sends the same in its JSON
+ * body.
  *****************************************************************************/
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import CommanderCommandZonePickerModal from "@/pages/Deck/Create/CommanderCommandZonePickerModal.vue";
 import OathbreakerCommandZonePickerModal from "@/pages/Deck/Create/OathbreakerCommandZonePickerModal.vue";
+import { pickedPrintings } from "@/utils/commandZonePrintings.ts";
 import type { CommanderResult } from "Components/Deck/ShowCommanderOverview.vue";
 import ShowCommanderOverview from "Components/Deck/ShowCommanderOverview.vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import Icon from "Components/UI/Icon.vue";
-defineProps<{
+const props = defineProps<{
     /** The deck's format — the pickers search the cards legal in it. */
     format: string;
     /** Oathbreaker variant (planeswalker + signature spell) instead of commander + partner. */
@@ -52,6 +55,14 @@ const signatureSpell = defineModel<CommanderResult | null>("signatureSpell", { d
 const partnerSignatureSpell = defineModel<CommanderResult | null>("partnerSignatureSpell", { default: null });
 /** Whether the picker modal is open. */
 const pickerOpen = ref(false);
+/** The printings of the cards the hidden inputs send: a partner only where a commander pairs, a partner's spell only beside it. */
+const printings = computed(() =>
+    pickedPrintings(
+        props.withSignatureSpell
+            ? [commander.value, signatureSpell.value, companion.value, companion.value ? partnerSignatureSpell.value : null]
+            : [commander.value, commander.value?.companion_type ? companion.value : null]
+    )
+);
 /** Store the commander and optional partner from the commander picker. */
 const onCommanderConfirmed = (cmd: CommanderResult, comp: CommanderResult | null) => {
     commander.value = cmd;
@@ -161,6 +172,13 @@ const companionLabelKey = (type: string) =>
                 </button>
             </form-group>
         </template>
+        <input
+            v-for="(printingId, oracleId) in printings"
+            :key="oracleId"
+            type="hidden"
+            :name="`command_zone_printings[${oracleId}]`"
+            :value="printingId"
+        />
         <oathbreaker-command-zone-picker-modal
             v-if="pickerOpen && withSignatureSpell"
             :format="format"

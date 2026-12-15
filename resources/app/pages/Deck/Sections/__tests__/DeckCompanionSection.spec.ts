@@ -8,7 +8,7 @@ import DeckCompanionSection from "../DeckCompanionSection.vue";
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
 
 /** Render the section under a highlight provider, as the deck page does. */
-const render = (variant: "image" | "text") => {
+const render = (variant: "image" | "text", companion = makeCompanion({ cmc: 3 })) => {
     let api!: DeckHighlightApi;
     const Host = defineComponent({
         setup() {
@@ -16,7 +16,7 @@ const render = (variant: "image" | "text") => {
             return () =>
                 h(DeckCompanionSection, {
                     deckId: "d1",
-                    companion: makeCompanion({ cmc: 3 }),
+                    companion,
                     variant,
                     isOwner: false,
                     heroCardId: null,
@@ -47,5 +47,16 @@ describe.each(["image", "text"] as const)("DeckCompanionSection — %s view", va
         await nextTick();
 
         expect(tile(wrapper).classes()).not.toContain("highlighted");
+    });
+});
+
+describe("DeckCompanionSection — the text view's hover preview", () => {
+    it("hands the printing's flavor name to it", () => {
+        const companion = makeCompanion();
+        companion.default_card.flavor_name = "Mermaid's Pendant";
+
+        const { wrapper } = render("text", companion);
+
+        expect(wrapper.findComponent({ name: "CardImagePreview" }).props("flavorName")).toBe("Mermaid's Pendant");
     });
 });

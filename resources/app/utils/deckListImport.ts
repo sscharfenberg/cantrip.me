@@ -218,8 +218,8 @@ export interface CommandZonePrintings {
  * still the pre-filled one keeps those the server read from its line. A card
  * picked in the picker takes those of the main-deck line it took its copy
  * from ({@link effectiveLines}) — the list named the commander only by
- * listing it — and without one gets none: the newest printing, as on the
- * create form.
+ * listing it — and without one the printing whose flavor name the picker
+ * found it by, else none: the newest printing, as on the create form.
  */
 export function commandZonePrintings(
     commandZone: ChosenCommandZone,
@@ -227,14 +227,19 @@ export function commandZonePrintings(
     effective: EffectiveLine[]
 ): CommandZonePrintings {
     const result: CommandZonePrintings = { printings: {}, finishes: {} };
-    for (const id of commandZoneIds(commandZone)) {
+    for (const card of commandZoneCards(commandZone)) {
+        if (card === null) continue;
+        const id = card.id;
         if (prefilled.printings[id] !== undefined) {
             result.printings[id] = prefilled.printings[id];
             if (prefilled.finishes[id] !== undefined) result.finishes[id] = prefilled.finishes[id];
             continue;
         }
         const line = effective.find(entry => entry.deduped > 0 && entry.card.oracle_card_id === id);
-        if (line === undefined) continue;
+        if (line === undefined) {
+            if (card.printing_id) result.printings[id] = card.printing_id;
+            continue;
+        }
         result.printings[id] = line.card.default_card_id;
         if (line.finish !== null) result.finishes[id] = line.finish;
     }

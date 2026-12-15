@@ -722,6 +722,7 @@ describe("useDeckCardActions — moveZone", () => {
         const printing = {
             id: "printing-1",
             name: "Sol Ring",
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,
@@ -760,6 +761,7 @@ describe("useDeckCardActions — moveZone", () => {
         const printing = {
             id: "printing-1",
             name: "Sol Ring",
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,
@@ -876,6 +878,7 @@ describe("useDeckCardActions — moveZone", () => {
         const printing = {
             id: "printing-1",
             name: "Sol Ring",
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,
@@ -943,6 +946,7 @@ describe("useDeckCardActions — switchPrinting", () => {
     const printing = {
         id: "printing-2",
         name: "Sol Ring",
+        flavor_name: "Ring of Power",
         card_image_0: "/img/front.jpg",
         card_image_1: null,
         cn: "263",
@@ -971,10 +975,12 @@ describe("useDeckCardActions — switchPrinting", () => {
          * Collector number and set icon included: the unavailable-cards list
          * reads both off the row, so an optimistic swap that dropped them
          * would leave that list naming the printing the user just replaced.
+         * The flavor name too, which the card's hover preview shows.
          */
         expect(cards[0].default_card).toEqual({
             id: "printing-2",
             name: "Sol Ring",
+            flavor_name: "Ring of Power",
             card_image_0: "/img/front.jpg",
             card_image_1: null,
             collector_number: "263",
@@ -998,6 +1004,7 @@ describe("useDeckCardActions — switchPrinting", () => {
         const original = {
             id: "printing-1",
             name: "Sol Ring",
+            flavor_name: null,
             card_image_0: null,
             card_image_1: null,
             collector_number: null,

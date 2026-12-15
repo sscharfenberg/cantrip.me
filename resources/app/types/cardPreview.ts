@@ -39,6 +39,8 @@ export interface CollectionOtherPrintingEntry extends CollectionCopyKind {
     set_name: string | null;
     set_path: string | null;
     collector_number: string;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     /** Front-face image URL; the row's thumbnail, with a hover preview of the full card. */
     card_image_0: string | null;
     /** Container name or null when the stack is unsorted. */
@@ -64,6 +66,8 @@ export interface CollectionInfo {
  */
 export interface CardPreview {
     name: string;
+    /** The name printed on this printing beside the card's own ("Mermaid's Pendant" on Secret Lair's Wedding Ring); null when it has none. */
+    flavor_name: string | null;
     /**
      * Copies of this printing in the viewer's collection, per finish —
      * forwarded onto the face image's ownership badge. Null for a guest,

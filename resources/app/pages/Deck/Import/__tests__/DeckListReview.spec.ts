@@ -106,6 +106,21 @@ describe("DeckListReview — the lines", () => {
         expect(text).toContain("pages.deck_list_import.warnings.not_legal");
     });
 
+    it("says which card a flavor name named, and hands the printing's flavor name to its preview", async () => {
+        setTestMessages({
+            de: { pages: { deck_list_import: { notices: { flavor_name: '"{name}" ist der Flavor-Name von {card}.' } } } }
+        });
+        const line = makeDeckListLine(makeDeckListCard("Wedding Ring", { flavor_name: "Mermaid's Pendant" }), {
+            name: "Mermaid's Pendant",
+            notices: ["flavor_name"]
+        });
+
+        const wrapper = render(makeParseResult([line]));
+
+        expect(wrapper.text()).toContain('"Mermaid\'s Pendant" ist der Flavor-Name von Wedding Ring.');
+        expect(wrapper.findComponent({ name: "CardImagePreview" }).props("flavorName")).toBe("Mermaid's Pendant");
+    });
+
     it("reports skipped maybeboard cards", () => {
         const text = render(makeParseResult([makeDeckListLine()], { dropped: 3 })).text();
 

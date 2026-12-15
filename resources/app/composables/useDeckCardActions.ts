@@ -490,6 +490,7 @@ export function useDeckCardActions(params: DeckCardActionParams, closePopover: (
         card.default_card = {
             id: printing.id,
             name: printing.name,
+            flavor_name: printing.flavor_name,
             card_image_0: printing.card_image_0,
             card_image_1: printing.card_image_1,
             collector_number: printing.cn,

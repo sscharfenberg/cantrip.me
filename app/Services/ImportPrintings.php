@@ -25,7 +25,9 @@ use Illuminate\Support\Facades\DB;
  * Names compare as {@see CardNameNormalizer} folds them, a double-faced
  * card's front face standing for the card ("Delver of Secrets" for "Delver
  * of Secrets // Insectile Aberration", "Mountain" for the reversible
- * "Mountain // Mountain").
+ * "Mountain // Mountain"). A printing also answers to its flavor name, the
+ * name printed on it beside the card's ("Mermaid's Pendant" on Secret Lair's
+ * Wedding Ring), as apps write it.
  */
 final class ImportPrintings
 {
@@ -179,11 +181,11 @@ final class ImportPrintings
                 $printings = DB::table('default_cards')
                     ->where('set_id', $setId)
                     ->whereIn('collector_number', $chunk)
-                    ->get(['id', 'collector_number', 'name']);
+                    ->get(['id', 'collector_number', 'name', 'flavor_name']);
                 foreach ($printings as $printing) {
                     $map[$setId.'|'.$printing->collector_number] = [
                         'id' => (string) $printing->id,
-                        'names' => self::nameVariants((string) $printing->name),
+                        'names' => self::printingNames($printing),
                     ];
                 }
             }
@@ -193,7 +195,9 @@ final class ImportPrintings
     }
 
     /**
-     * Every printing of the given sets, by folded name.
+     * Every printing of the given sets, by folded name: under the card's
+     * name, and under its flavor name apart (`flavor:…`), so that a card
+     * that has the name itself comes first.
      *
      * @param  list<string>  $setIds
      * @return array<string, array<string, list<array{id: string, number: string}>>> set id → name → printings
@@ -204,10 +208,14 @@ final class ImportPrintings
         foreach (array_chunk($setIds, 50) as $chunk) {
             $printings = DB::table('default_cards')
                 ->whereIn('set_id', $chunk)
-                ->get(['id', 'set_id', 'collector_number', 'name']);
+                ->get(['id', 'set_id', 'collector_number', 'name', 'flavor_name']);
             foreach ($printings as $printing) {
+                $entry = ['id' => (string) $printing->id, 'number' => (string) $printing->collector_number];
                 foreach (self::nameVariants((string) $printing->name) as $name) {
-                    $map[(string) $printing->set_id][$name][] = ['id' => (string) $printing->id, 'number' => (string) $printing->collector_number];
+                    $map[(string) $printing->set_id][$name][] = $entry;
+                }
+                foreach (self::nameVariants((string) ($printing->flavor_name ?? '')) as $name) {
+                    $map[(string) $printing->set_id]['flavor:'.$name][] = $entry;
                 }
             }
         }
@@ -217,7 +225,8 @@ final class ImportPrintings
 
     /**
      * The printing of a set that carries the name: the one numbered like the
-     * row where several do, else the lowest number.
+     * row where several do, else the lowest number. A printing whose flavor
+     * name it is only where no card of the set has the name itself.
      *
      * @param  array<string, list<array{id: string, number: string}>>  $setPrintings  name → printings
      * @param  list<string>  $names
@@ -225,9 +234,14 @@ final class ImportPrintings
     private static function pickByName(array $setPrintings, array $names, string $number): ?string
     {
         $candidates = [];
-        foreach ($names as $name) {
-            foreach ($setPrintings[$name] ?? [] as $printing) {
-                $candidates[$printing['id']] = $printing;
+        foreach (['', 'flavor:'] as $prefix) {
+            foreach ($names as $name) {
+                foreach ($setPrintings[$prefix.$name] ?? [] as $printing) {
+                    $candidates[$printing['id']] = $printing;
+                }
+            }
+            if ($candidates !== []) {
+                break;
             }
         }
         if ($candidates === []) {
@@ -258,12 +272,20 @@ final class ImportPrintings
      */
     private static function nameVariants(string $name): array
     {
-        $variants = [CardNameNormalizer::normalize($name)];
-        $faces = preg_split('#\s*//\s*#', $name) ?: [];
-        if (count($faces) > 1) {
-            $variants[] = CardNameNormalizer::normalize($faces[0]);
-        }
+        return CardNameNormalizer::variants($name);
+    }
 
-        return array_values(array_unique(array_filter($variants, fn (string $variant): bool => $variant !== '')));
+    /**
+     * The names a printing answers to: the card's, and its flavor name where
+     * it has one, each with its front face.
+     *
+     * @return list<string>
+     */
+    private static function printingNames(object $printing): array
+    {
+        return array_values(array_unique([
+            ...self::nameVariants((string) $printing->name),
+            ...self::nameVariants((string) ($printing->flavor_name ?? '')),
+        ]));
     }
 }

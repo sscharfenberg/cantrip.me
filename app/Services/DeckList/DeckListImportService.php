@@ -36,24 +36,25 @@ final class DeckListImportService
                 'companion_id' => $data['companion_id'] ?? null,
                 'signature_spell_id' => $data['signature_spell_id'] ?? null,
                 'partner_signature_spell_id' => $data['partner_signature_spell_id'] ?? null,
+                // The printing the paste named, or the collection offered.
+                'command_zone_printings' => $data['command_zone_printings'] ?? null,
             ]);
 
-            // The create form's command zone takes the newest printing; the
-            // paste may have named another, or the collection offered one,
-            // and may have marked the card foil or etched. Saved row by row,
-            // not as one UPDATE, so the model fits the finish to the printing
-            // (DeckCard::booted).
-            $printings = $data['command_zone_printings'] ?? [];
+            // A command-zone line the paste marked foil or etched. Saved row
+            // by row, not as one UPDATE, so the model fits the finish to the
+            // printing (DeckCard::booted).
             $finishes = $data['command_zone_finishes'] ?? [];
             DeckCard::query()
                 ->where('deck_id', $deck->id)
                 ->where('zone', DeckZone::Command->value)
-                ->whereIn('oracle_card_id', array_keys([...$printings, ...$finishes]))
+                ->whereIn('oracle_card_id', array_keys($finishes))
                 ->get()
-                ->each(fn (DeckCard $row) => $row->update(array_filter([
-                    'default_card_id' => $printings[$row->oracle_card_id] ?? null,
-                    'finish' => Finish::fromLabel((string) ($finishes[$row->oracle_card_id] ?? '')),
-                ], fn ($value): bool => $value !== null)));
+                ->each(function (DeckCard $row) use ($finishes): void {
+                    $finish = Finish::fromLabel((string) $finishes[$row->oracle_card_id]);
+                    if ($finish !== null) {
+                        $row->update(['finish' => $finish]);
+                    }
+                });
 
             DeckCardWriter::write($deck, self::mergeRows($data['rows']));
 

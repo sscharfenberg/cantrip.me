@@ -136,6 +136,7 @@ const openPreview = (id: string | null, quantity?: number): void => {
                             <card-image-preview
                                 :src="commander.default_card.card_image_0"
                                 :alt="commander.name"
+                                :flavor-name="commander.default_card.flavor_name"
                                 @preview="openPreview(commander.default_card.id)"
                             >
                                 <span class="card__qty">1x </span>{{ commander.name }}
@@ -243,6 +244,7 @@ const openPreview = (id: string | null, quantity?: number): void => {
                             <card-image-preview
                                 :src="card.default_card.card_image_0"
                                 :alt="card.name"
+                                :flavor-name="card.default_card.flavor_name"
                                 @preview="openPreview(card.default_card.id, card.quantity)"
                             >
                                 <span class="card__qty">{{ card.quantity }}x </span>{{ card.name }}

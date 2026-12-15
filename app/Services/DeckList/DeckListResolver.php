@@ -27,17 +27,22 @@ use Illuminate\Support\Facades\DB;
  * Per line, the first rule that applies:
  *
  *  1. **set + number** → that printing, provided it is a printing of the
- *     named card. A number that is wrong, or names another card, is set
- *     aside with a `printing_not_found` notice and the line falls through.
+ *     named card or carries the name as its flavor name. A number that is
+ *     wrong, or names another card, is set aside with a `printing_not_found`
+ *     notice and the line falls through.
  *  2. **set only** → the card by name, printing chosen within that set.
  *  3. **name only** → the card by name, printing chosen across all of them.
  *
  * Names match **exactly** on the normalized name ({@see CardNameNormalizer}),
- * tried against the English name, the front face's name, then the
- * translation tables — never the LIKE search, which would happily turn
- * "Bolt" into Lightning Bolt. A name that matches nothing, or several cards
- * none of which is legal in the format, is unresolved; the review page then
- * runs {@see search} with the pasted name already filled in.
+ * tried against the English name, the front face's name, the translation
+ * tables, then the flavor names printings carry beside the card's own
+ * ("Mermaid's Pendant" on Secret Lair's Wedding Ring) — never the LIKE
+ * search, which would happily turn "Bolt" into Lightning Bolt. A flavor name
+ * names printings, not only the card: the line takes one of those printings,
+ * and says so with a `flavor_name` notice. A name that matches nothing, or
+ * several cards none of which is legal in the format, is unresolved; the
+ * review page then runs {@see search} with the pasted name already filled
+ * in.
  *
  * The printing, when the paste does not pin one, follows Quick Add: the one
  * the user has most free copies of, ties to the newest, the newest when
@@ -76,7 +81,9 @@ final class DeckListResolver
         $lines = $parsed['lines'];
 
         $pinned = self::pinnedPrintings($lines);
-        $candidates = self::oracleCandidates(array_values(array_unique(array_filter(array_column($lines, 'name')))));
+        $names = array_values(array_unique(array_filter(array_column($lines, 'name'))));
+        $candidates = self::oracleCandidates($names);
+        $flavors = self::flavorCandidates($names, $candidates);
         $legalIds = self::legalOracleIds(array_merge([], ...array_values($candidates)), $format);
 
         // First pass: decide each line's oracle card (and pinned printing).
@@ -88,6 +95,7 @@ final class DeckListResolver
                 'notices' => [],
                 'oracle_card_id' => null,
                 'printing_id' => null,
+                'printings' => null,
                 'card' => null,
                 'availability' => null,
             ];
@@ -106,6 +114,10 @@ final class DeckListResolver
                 if ($printing !== null && in_array($normalized, $printing['names'], true)) {
                     $entry['oracle_card_id'] = $printing['oracle_id'];
                     $entry['printing_id'] = $printing['id'];
+                } elseif ($printing !== null && in_array($normalized, $printing['flavor_names'], true)) {
+                    $entry['oracle_card_id'] = $printing['oracle_id'];
+                    $entry['printing_id'] = $printing['id'];
+                    $entry['notices'][] = 'flavor_name';
                 } else {
                     $entry['notices'][] = 'printing_not_found';
                 }
@@ -119,6 +131,17 @@ final class DeckListResolver
                 }
                 if (count($ids) === 1) {
                     $entry['oracle_card_id'] = $ids[0];
+                } elseif ($ids === [] && isset($flavors[$normalized])) {
+                    // A flavor name: the card of the printings carrying it,
+                    // and one of those printings. No two cards share one.
+                    $oracleIds = array_values(array_unique($flavors[$normalized]));
+                    if (count($oracleIds) === 1) {
+                        $entry['oracle_card_id'] = $oracleIds[0];
+                        $entry['printings'] = array_keys($flavors[$normalized]);
+                        $entry['notices'][] = 'flavor_name';
+                    } else {
+                        $entry['reason'] = 'ambiguous';
+                    }
                 } else {
                     $entry['reason'] = $ids === [] ? 'not_found' : 'ambiguous';
                 }
@@ -134,6 +157,7 @@ final class DeckListResolver
                 $requests["line:{$i}"] = [
                     'oracle_card_id' => $entry['oracle_card_id'],
                     'printing_id' => $entry['printing_id'],
+                    'printings' => $entry['printings'],
                     'set' => $entry['set'],
                     'quantity' => $entry['quantity'],
                 ];
@@ -182,7 +206,8 @@ final class DeckListResolver
      * word ("Lightnig Bolt") would otherwise sink the whole pre-filled query,
      * while "bolt" alone still finds the card. Not limited to the format's
      * pool: a user replacing a card knows what they want, and an illegal pick
-     * is flagged, not hidden.
+     * is flagged, not hidden. A card found by a printing's flavor name, not
+     * its own, comes as that printing ({@see OracleNameSearch::flavorPrintings}).
      *
      * @return list<array{card: array, availability: array|null}>
      */
@@ -196,19 +221,22 @@ final class DeckListResolver
         }
 
         $ids = self::nameSearch($segments, $filters);
+        $matched = $segments;
         if ($ids === [] && count($segments) > 1) {
             $words = array_filter(array_unique($segments), fn (string $word): bool => strlen($word) >= 3);
             usort($words, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
             foreach ($words as $word) {
                 $ids = self::nameSearch([$word], $filters);
                 if ($ids !== []) {
+                    $matched = [$word];
                     break;
                 }
             }
         }
+        $flavored = OracleNameSearch::flavorPrintings($ids, $matched);
         $requests = [];
         foreach ($ids as $k => $id) {
-            $requests[(string) $k] = ['oracle_card_id' => $id, 'printing_id' => null, 'set' => null, 'quantity' => $quantity];
+            $requests[(string) $k] = ['oracle_card_id' => $id, 'printing_id' => null, 'printings' => $flavored[$id] ?? null, 'set' => null, 'quantity' => $quantity];
         }
         $cards = self::cardsWithOracles($user, $format, $requests)['cards'];
 
@@ -224,10 +252,11 @@ final class DeckListResolver
 
     /**
      * The printings named by set + collector number, with the normalized
-     * names they answer to (English, front face) for the name check.
+     * names they answer to (English, front face) for the name check, and
+     * their flavor name apart (whole, front face).
      *
      * @param  list<array{set: string|null, number: string|null}>  $lines
-     * @return array<string, array{id: string, oracle_id: string, names: list<string>}> Keyed `set|number`.
+     * @return array<string, array{id: string, oracle_id: string, names: list<string>, flavor_names: list<string>}> Keyed `set|number`.
      */
     private static function pinnedPrintings(array $lines): array
     {
@@ -249,7 +278,7 @@ final class DeckListResolver
                     $query->orWhere(fn ($q) => $q->where('sets.code', $set)->whereIn('default_cards.collector_number', array_map('strval', array_keys($numbers))));
                 }
             })
-            ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'sets.code', 'oracle_cards.searchable_name']);
+            ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.flavor_name', 'sets.code', 'oracle_cards.searchable_name']);
 
         $faceNames = OracleCardFace::query()
             ->whereIn('oracle_card_id', $rows->pluck('oracle_id')->unique()->all())
@@ -267,6 +296,7 @@ final class DeckListResolver
                 'id' => $row->id,
                 'oracle_id' => $row->oracle_id,
                 'names' => $names,
+                'flavor_names' => CardNameNormalizer::variants((string) ($row->flavor_name ?? '')),
             ];
         }
 
@@ -339,6 +369,50 @@ final class DeckListResolver
     }
 
     /**
+     * The printings each name not otherwise known is the flavor name of, by
+     * exact normalized match on the whole flavor name or its front face
+     * ("Dracula the Voyager" of "Dracula the Voyager // Casket of Native
+     * Earth"). Asked only for names no card has, so a card that has the name
+     * itself always wins.
+     *
+     * @param  list<string>  $names  Raw names from the paste.
+     * @param  array<string, list<string>>  $known  {@see oracleCandidates()}
+     * @return array<string, array<string, string>> Normalized name → printing id → oracle id.
+     */
+    private static function flavorCandidates(array $names, array $known): array
+    {
+        $missing = [];
+        foreach ($names as $name) {
+            $normalized = CardNameNormalizer::normalize($name);
+            if ($normalized !== '' && ! isset($known[$normalized])) {
+                $missing[$normalized] = true;
+            }
+        }
+        if ($missing === []) {
+            return [];
+        }
+
+        $found = [];
+        // The whole flavor name by its index; a front face only where the
+        // flavor name has faces — a few printings.
+        DB::table('default_cards')
+            ->whereNotNull('default_cards.oracle_id')
+            ->where(fn ($query) => $query
+                ->whereIn('searchable_flavor_name', array_keys($missing))
+                ->orWhere('flavor_name', 'like', '%//%'))
+            ->get(['id', 'oracle_id', 'flavor_name'])
+            ->each(function (object $printing) use (&$found, $missing): void {
+                foreach (CardNameNormalizer::variants((string) $printing->flavor_name) as $variant) {
+                    if (isset($missing[$variant])) {
+                        $found[$variant][(string) $printing->id] = (string) $printing->oracle_id;
+                    }
+                }
+            });
+
+        return $found;
+    }
+
+    /**
      * Ids among `$oracleIds` that are legal (or restricted) in the format.
      *
      * @param  list<string>  $oracleIds
@@ -378,7 +452,7 @@ final class DeckListResolver
      * in one batch — plus the loaded oracle cards, for the command-zone
      * eligibility checks that follow.
      *
-     * @param  array<string, array{oracle_card_id: string, printing_id: string|null, set: string|null, quantity: int}>  $requests
+     * @param  array<string, array{oracle_card_id: string, printing_id: string|null, printings?: list<string>|null, set: string|null, quantity: int}>  $requests
      * @return array{cards: array<string, array{card: array, availability: array|null, notices: list<string>}>, oracles: Collection<string, OracleCard>}
      */
     private static function cardsWithOracles(User $user, CardFormat $format, array $requests): array
@@ -408,11 +482,12 @@ final class DeckListResolver
             ->whereIn('default_cards.oracle_id', $oracleIds)
             ->orderByRaw(Set::newestFirst())
             ->orderByDesc('default_cards.id')
-            ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.card_image_0', 'sets.code', 'sets.name', 'sets.path'])
+            ->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.flavor_name', 'default_cards.card_image_0', 'sets.code', 'sets.name', 'sets.path'])
             ->each(function (object $row) use (&$printings): void {
                 $printings[$row->oracle_id][$row->id] = [
                     'set' => strtolower((string) $row->code),
                     'number' => (string) $row->collector_number,
+                    'flavor_name' => $row->flavor_name,
                     'image' => $row->card_image_0,
                     'set_name' => $row->name,
                     'set_path' => $row->path,
@@ -434,8 +509,13 @@ final class DeckListResolver
             $printingId = $request['printing_id'];
             if ($printingId === null || ! isset($all[$printingId])) {
                 $pool = $all;
+                // Named by a flavor name: the printings carrying it.
+                $flavored = array_intersect_key($all, array_flip($request['printings'] ?? []));
+                if ($flavored !== []) {
+                    $pool = $flavored;
+                }
                 if ($request['set'] !== null) {
-                    $inSet = array_filter($all, fn (array $p): bool => $p['set'] === $request['set']);
+                    $inSet = array_filter($pool, fn (array $p): bool => $p['set'] === $request['set']);
                     if ($inSet === []) {
                         $notices[] = 'printing_not_found';
                     } else {
@@ -464,8 +544,8 @@ final class DeckListResolver
      * chosen commander — are derived client-side from `is_legal`,
      * `copy_limit` and `color_identity`.
      *
-     * @param  array{set: string, number: string, image: string|null, set_name: string|null, set_path: string|null}  $printing
-     * @return array{oracle_card_id: string, name: string, color_identity: string|null, type_line: string|null, is_legal: bool, copy_limit: int|null, default_card_id: string, set_code: string, set_name: string|null, set_path: string|null, collector_number: string, image: string|null}
+     * @param  array{set: string, number: string, flavor_name: string|null, image: string|null, set_name: string|null, set_path: string|null}  $printing
+     * @return array{oracle_card_id: string, name: string, color_identity: string|null, type_line: string|null, is_legal: bool, copy_limit: int|null, default_card_id: string, set_code: string, set_name: string|null, set_path: string|null, collector_number: string, flavor_name: string|null, image: string|null}
      */
     private static function cardPayload(OracleCard $oracle, FormatProfile $profile, string $printingId, array $printing): array
     {
@@ -493,6 +573,9 @@ final class DeckListResolver
             'set_name' => $printing['set_name'],
             'set_path' => $printing['set_path'],
             'collector_number' => $printing['number'],
+            // The name printed on the printing beside the card's, for the
+            // thumbnail's preview.
+            'flavor_name' => $printing['flavor_name'],
             // Front face, for the review row's thumbnail.
             'image' => $printing['image'],
         ];

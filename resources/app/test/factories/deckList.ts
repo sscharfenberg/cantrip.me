@@ -24,6 +24,7 @@ export function makeDeckListCard(name = "Lightning Bolt", overrides: Partial<Dec
         set_name: "Limited Edition Alpha",
         set_path: "/storage/set/lea.svg",
         collector_number: "161",
+        flavor_name: null,
         image: `/card-images/${name}.jpg`,
         ...overrides
     };

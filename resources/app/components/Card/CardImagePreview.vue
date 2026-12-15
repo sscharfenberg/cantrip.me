@@ -16,6 +16,12 @@ const props = defineProps<{
     /** Alt text for the card image. */
     alt: string;
     /**
+     * The printing's flavor name, the name printed on it beside the card's
+     * own ("Mermaid's Pendant" on Secret Lair's Wedding Ring), shown under
+     * the image. Null or absent for a printing without one.
+     */
+    flavorName?: string | null;
+    /**
      * Where to teleport the floating preview. Defaults to `body`. Inside a
      * native `<dialog>` opened with `showModal()` pass a node within the
      * dialog (`#modal-body`): everything outside an open modal dialog is
@@ -38,6 +44,15 @@ const previewRef = ref<HTMLElement | null>(null);
 const x = ref(0);
 const y = ref(0);
 let timeout: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Height the preview needs on screen: the image's, plus whatever renders
+ * under it (the flavor name), measured once the preview shows. Measured as
+ * the preview minus its image, so an image still loading does not count
+ * as missing.
+ */
+let previewHeight = IMAGE_HEIGHT;
+/** The cursor position the preview last followed, to re-clamp after measuring. */
+let lastEvent: MouseEvent | null = null;
 /** Respect the user's reduced-motion preference by disabling the tooltip entirely. */
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /**
@@ -55,15 +70,26 @@ const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)
 function onMouseEnter(e: MouseEvent) {
     if (prefersReducedMotion || visible.value) return;
     timeout = setTimeout(async () => {
+        previewHeight = IMAGE_HEIGHT;
         positionTooltip(e);
         visible.value = true;
         await nextTick();
         previewRef.value?.showPopover();
+        measurePreview();
+        positionTooltip(lastEvent ?? e);
     }, SHOW_DELAY);
 }
 /** Reposition the tooltip as the mouse moves within the trigger element. */
 function onMouseMove(e: MouseEvent) {
+    lastEvent = e;
     if (visible.value) positionTooltip(e);
+}
+/** Measure what the preview needs beside its image — see {@link previewHeight}. */
+function measurePreview() {
+    const preview = previewRef.value;
+    const image = preview?.querySelector("img");
+    if (!preview || !image) return;
+    previewHeight = IMAGE_HEIGHT + Math.max(0, preview.offsetHeight - image.offsetHeight);
 }
 /**
  * Cancel pending show timer and hide the tooltip immediately.
@@ -74,18 +100,20 @@ function onMouseMove(e: MouseEvent) {
  */
 function onMouseLeave() {
     if (timeout) clearTimeout(timeout);
+    lastEvent = null;
     visible.value = false;
 }
 /**
  * Calculate tooltip position from cursor coordinates.
  * Flips horizontally when the image would overflow the right viewport edge.
- * Clamps vertically so the image stays fully visible.
+ * Clamps vertically so the image and the flavor name under it stay fully
+ * visible.
  */
 function positionTooltip(e: MouseEvent) {
     let px = e.clientX + OFFSET_X;
     let py = e.clientY + OFFSET_Y;
     if (px + IMAGE_WIDTH > window.innerWidth) px = e.clientX - IMAGE_WIDTH - OFFSET_X;
-    if (py + IMAGE_HEIGHT > window.innerHeight) py = window.innerHeight - IMAGE_HEIGHT;
+    if (py + previewHeight > window.innerHeight) py = window.innerHeight - previewHeight;
     x.value = px;
     y.value = Math.max(0, py);
 }
@@ -126,12 +154,16 @@ function positionTooltip(e: MouseEvent) {
             :style="{ left: x + 'px', top: y + 'px' }"
         >
             <img :src="src!" :alt="alt" class="card-preview__image" />
+            <p v-if="flavorName" class="card-preview__flavor-name">
+                {{ $t("components.card_preview.flavor_name_caption", { name: flavorName }) }}
+            </p>
         </div>
     </Teleport>
 </template>
 
 <style lang="scss" scoped>
 @use "sass:map";
+@use "Abstracts/colors" as c;
 @use "Abstracts/shadows" as sh;
 @use "Abstracts/sizes" as s;
 
@@ -171,6 +203,23 @@ function positionTooltip(e: MouseEvent) {
         border-radius: 10px;
 
         box-shadow: map.get(sh.$main, "card-preview");
+    }
+
+    // The printing's flavor name, styled like the translated name a card
+    // image shows over itself.
+    &__flavor-name {
+        width: 240px;
+        padding: map.get(s.$components, "face-image", "panel-padding");
+        margin: 0.25rem 0 0;
+
+        background-color: map.get(c.$components, "face-image", "meta", "background");
+        color: map.get(c.$components, "face-image", "meta", "surface");
+
+        border-radius: 6px;
+
+        font-size: 0.85em;
+        font-style: italic;
+        text-align: center;
     }
 }
 </style>

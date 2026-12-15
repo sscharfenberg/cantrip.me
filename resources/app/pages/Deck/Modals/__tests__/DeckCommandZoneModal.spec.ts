@@ -91,6 +91,29 @@ describe("DeckCommandZoneModal", () => {
         expect(routerMock.reload).toHaveBeenCalledWith(RELOAD);
     });
 
+    it("sends the printing a flavor name found, for the cards it sends only", async () => {
+        http.status(ENDPOINT, 204, "PATCH");
+        const loran = { id: "loran", name: "Loran of the Third Path", printing_id: "printing-trc-424" } as never;
+        render("commander").findComponent(CommanderCommandZonePickerModal).vm.$emit("confirm", loran, card("partner"));
+        await flushPromises();
+
+        expect(http.calls[0].body).toEqual({
+            commander_id: "loran",
+            companion_id: "partner",
+            command_zone_printings: { loran: "printing-trc-424" }
+        });
+
+        // A partner's spell goes only beside the partner, and its printing with it.
+        http.status(ENDPOINT, 204, "PATCH");
+        const bolt = { id: "bolt", name: "Lightning Bolt", printing_id: "printing-bolt" } as never;
+        render("oathbreaker")
+            .findComponent(OathbreakerCommandZonePickerModal)
+            .vm.$emit("confirm", card("chandra"), card("brainstorm"), null, bolt);
+        await flushPromises();
+
+        expect(http.calls[1].body).toEqual({ commander_id: "chandra", signature_spell_id: "brainstorm" });
+    });
+
     it("sends a lone commander without a second card", async () => {
         http.status(ENDPOINT, 204, "PATCH");
         const wrapper = render("commander");

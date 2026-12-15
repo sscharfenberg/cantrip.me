@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setTestMessages } from "@/test/i18n.ts";
 import CardImagePreview from "../CardImagePreview.vue";
 
 const SRC = "/card-images/ecl/68618675--0.jpg";
@@ -64,6 +65,55 @@ describe("CardImagePreview — where the preview lands", () => {
         await hover(wrapper);
 
         expect(document.querySelector("#host .card-preview__image")?.getAttribute("src")).toBe(SRC);
+    });
+});
+
+describe("CardImagePreview — the printing's flavor name", () => {
+    it("names the printing's flavor name under the image", async () => {
+        setTestMessages({ de: { components: { card_preview: { flavor_name_caption: "Flavor-Name: {name}" } } } });
+        const wrapper = render({ flavorName: "Mermaid's Pendant" });
+
+        await hover(wrapper);
+
+        expect(document.querySelector(".card-preview__flavor-name")?.textContent?.trim()).toBe(
+            "Flavor-Name: Mermaid's Pendant"
+        );
+    });
+
+    it("keeps the flavor name on screen when the cursor is near the bottom edge", async () => {
+        /*
+         * jsdom lays nothing out, so give the preview the heights a browser
+         * would: a 340px image and a 60px caption under it.
+         */
+        const heights = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+            this: HTMLElement
+        ) {
+            if (this.classList.contains("card-preview")) return 400;
+            if (this.classList.contains("card-preview__image")) return 340;
+            return 0;
+        });
+        const viewport = vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
+        try {
+            const wrapper = render({ flavorName: "Mermaid's Pendant" });
+
+            await wrapper.find(".card-preview__trigger").trigger("mouseenter", { clientX: 100, clientY: 700 });
+            vi.advanceTimersByTime(400);
+            await flushPromises();
+
+            expect((document.querySelector(".card-preview") as HTMLElement).style.top).toBe("400px");
+        } finally {
+            heights.mockRestore();
+            viewport.mockRestore();
+        }
+    });
+
+    it("shows the image alone for a printing without one", async () => {
+        const wrapper = render({ flavorName: null });
+
+        await hover(wrapper);
+
+        expect(document.querySelector(".card-preview__image")).not.toBeNull();
+        expect(document.querySelector(".card-preview__flavor-name")).toBeNull();
     });
 });
 

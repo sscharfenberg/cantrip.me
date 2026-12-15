@@ -45,13 +45,17 @@ final class FirstPrintingService
      * Each oracle card's first printing by {@see self::compare()}, among
      * the printings a search's printing tokens let through when it has any
      * ({@see CardSearchFilters::of}: `set:`, `cn:`, `r:`, negated or not).
-     * Cards without a (matching) printing are absent.
+     * A card found by a printing's flavor name is pictured by the first of
+     * the printings carrying it, when the tokens let one through
+     * ({@see OracleNameSearch::flavorPrintings}). Cards without a (matching)
+     * printing are absent.
      *
      * @param  list<string>  $oracleIds
      * @param  list<CardFilter>  $filters
+     * @param  array<string, list<string>>  $flavored  Oracle id → the printings whose flavor name found it.
      * @return array<string, array{id: string, image: string|null}> Oracle id → printing.
      */
-    public static function forOracles(array $oracleIds, array $filters = []): array
+    public static function forOracles(array $oracleIds, array $filters = [], array $flavored = []): array
     {
         if ($oracleIds === []) {
             return [];
@@ -62,6 +66,7 @@ final class FirstPrintingService
             ->whereIn('default_cards.oracle_id', $oracleIds);
         CardSearchFilters::applyPrinting($query, $filters, 'default_cards');
 
+        $flavoredIds = array_map(array_flip(...), $flavored);
         $first = [];
         foreach ($query->toBase()->get(['default_cards.id', 'default_cards.oracle_id', 'default_cards.collector_number', 'default_cards.digital', 'default_cards.card_image_0', 'sets.set_type', 'sets.released_at']) as $row) {
             $printing = [
@@ -71,9 +76,12 @@ final class FirstPrintingService
                 'digital' => (bool) $row->digital,
                 'set_type' => (string) $row->set_type,
                 'released_at' => $row->released_at === null ? null : (string) $row->released_at,
+                'carries_flavor' => isset($flavoredIds[$row->oracle_id][$row->id]),
             ];
             $current = $first[$row->oracle_id] ?? null;
-            if ($current === null || self::compare($printing, $current) < 0) {
+            if ($current === null
+                || $printing['carries_flavor'] && ! $current['carries_flavor']
+                || $printing['carries_flavor'] === $current['carries_flavor'] && self::compare($printing, $current) < 0) {
                 $first[$row->oracle_id] = $printing;
             }
         }
