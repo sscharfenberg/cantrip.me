@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from "vue";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, readonly, ref } from "vue";
 
 /**
  * Configuration for the responsive column layout.
@@ -32,6 +32,8 @@ export type UseResponsiveColumnsReturn<T> = {
     containerRef: Ref<HTMLElement | null>;
     /** Sections distributed into columns, column-first. */
     columns: ComputedRef<T[][]>;
+    /** How many columns fit the container, however few sections there are to fill them. */
+    columnCount: Readonly<Ref<number>>;
 };
 
 /**
@@ -101,7 +103,7 @@ export function useResponsiveColumns<T>(
         return cols;
     });
 
-    return { containerRef, columns };
+    return { containerRef, columns, columnCount: readonly(colCount) };
 }
 
 /**
