@@ -957,7 +957,9 @@
                 "detected_with_format": "Recognised: {source}, format {format}.",
                 "not_detected": "The file's columns match no export we know - please pick its source below.",
                 "done": "Done - opening the report…",
-                "checked": "Checked - please review the cards below."
+                "checked": "Checked - please review the cards below.",
+                "load": "Load deck from the site",
+                "read": "Read deck"
             },
             "check": "Check deck list",
             "source_missing": "Please pick the source of the file.",
@@ -976,6 +978,21 @@
             },
             "hints": {
                 "deckbox_scryfall_id": "Deckbox exported names only, so each card is matched by its name and gets the printing \"Quick add\" would pick. For the exact printings, export the deck from Deckbox again as CSV with \"Scryfall ID\" ticked."
+            },
+            "address": {
+                "or": "or",
+                "label": "Deck's address",
+                "placeholder": "https://archidekt.com/decks/…",
+                "sites": "The address of a public deck on {sites}.",
+                "load": "Load deck"
+            },
+            "sites": {
+                "archidekt": "Archidekt deck (read as a deck list)",
+                "deckbox": "Deckbox deck (read as a deck list)",
+                "manabox": "ManaBox deck (read as a deck list)",
+                "mtggoldfish": "MTGGoldfish deck (read as a deck list)",
+                "mtgtop8": "MTGTop8 deck (read as a deck list)",
+                "scryfall": "Scryfall deck (read as a deck list)"
             }
         },
         "deck_list_import": {

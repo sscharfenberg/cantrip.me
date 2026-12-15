@@ -313,6 +313,7 @@ return [
         'group_name' => 'Gruppenname',
         'file' => 'Datei',
         'filename' => 'Datei',
+        'address' => 'Adresse',
         'source' => 'Quellformat',
         'q' => 'Suche',
         'type' => 'Typ',

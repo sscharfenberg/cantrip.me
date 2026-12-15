@@ -169,6 +169,9 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
     Route::post('/decks/import/upload', [DeckImportController::class, 'upload'])
         ->middleware('throttle:20,1')
         ->name('decks.import.upload');
+    Route::post('/decks/import/address', [DeckImportController::class, 'address'])
+        ->middleware('throttle:10,1')
+        ->name('decks.import.address');
     Route::post('/decks/import', [DeckImportController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('decks.import.store');

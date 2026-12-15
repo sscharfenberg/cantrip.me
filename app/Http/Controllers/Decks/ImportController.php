@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Decks;
 
 use App\Enums\CardFormat;
 use App\Enums\DeckImportSource;
+use App\Enums\DeckSite;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Decks\LoadDeckAddressRequest;
 use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Http\Requests\Decks\ShowDeckImportRequest;
 use App\Http\Requests\Decks\StoreDeckImportRequest;
@@ -14,6 +16,9 @@ use App\Models\User;
 use App\Services\DeckCsvImportService;
 use App\Services\DeckList\DeckListParser;
 use App\Services\DeckList\DeckTableList;
+use App\Services\DeckSites\DeckAddress;
+use App\Services\DeckSites\DeckAddressRefused;
+use App\Services\DeckSites\DeckSiteReader;
 use App\Services\ImportFile;
 use App\Services\ImportReports;
 use App\Services\TempUploads;
@@ -41,6 +46,7 @@ class ImportController extends Controller
             'sources' => array_column(DeckImportSource::cases(), 'value'),
             'formats' => array_column(CardFormat::cases(), 'value'),
             'nameMax' => Deck::NAME_MAX,
+            'deckSites' => DeckSite::readableLabels(),
         ]);
     }
 
@@ -172,10 +178,49 @@ class ImportController extends Controller
         ]);
     }
 
-    /** The upload's 422, shaped like a validation error on `file`. */
-    private static function refuseUpload(string $message): JsonResponse
+    /**
+     * Load a public deck from its address on a deck-building site, in place
+     * of an upload: the site's export is read as a deck list
+     * ({@see DeckSiteReader}) and stored like an uploaded one, and the
+     * answer is the upload's, naming the site and the deck's name. The list
+     * goes through the list import's review, held to its limits. An address
+     * of a site the import does not read, of a page that is no deck, of a
+     * deck that is not public, is refused on `address` with the reason.
+     */
+    public function address(LoadDeckAddressRequest $request): JsonResponse
     {
-        return response()->json(['errors' => ['file' => [$message]]], 422);
+        try {
+            $address = DeckAddress::recognise((string) $request->validated('address'));
+            $deck = DeckSiteReader::read($address);
+        } catch (DeckAddressRefused $refused) {
+            return self::refuseUpload($refused->message(), 'address');
+        }
+
+        $error = ParseDeckListRequest::limitError($deck['text']);
+        if ($error !== null) {
+            return self::refuseUpload($error, 'address');
+        }
+        $parsed = DeckListParser::parse($deck['text']);
+        if ($parsed['lines'] === []) {
+            return self::refuseUpload((new DeckAddressRefused(DeckAddressRefused::UNREADABLE, $address->site))->message(), 'address');
+        }
+
+        return response()->json([
+            'filename' => TempUploads::store($request, $deck['text']),
+            'kind' => 'list',
+            'source' => null,
+            'format' => ($deck['format'] ?? DeckListParser::suggestedFormat($parsed))?->value,
+            'app' => null,
+            'hint' => null,
+            'site' => $address->site->value,
+            'name' => $deck['name'],
+        ]);
+    }
+
+    /** The upload's 422, shaped like a validation error on `file` (or on `address`, for a deck's address). */
+    private static function refuseUpload(string $message, string $field = 'file'): JsonResponse
+    {
+        return response()->json(['errors' => [$field => [$message]]], 422);
     }
 
     /**

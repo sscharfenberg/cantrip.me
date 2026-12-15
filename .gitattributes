@@ -9,6 +9,8 @@
 # Exports as each app writes them (CRLF, tabs, BOM): stored byte for byte
 /tests/Fixtures/exports/**/*.csv -text
 /tests/Fixtures/exports/**/*.txt -text
+/tests/Fixtures/exports/**/*.json -text
+/tests/Fixtures/exports/**/*.html -text
 
 /.github export-ignore
 CHANGELOG.md export-ignore

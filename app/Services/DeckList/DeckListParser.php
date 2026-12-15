@@ -545,6 +545,20 @@ final class DeckListParser
     }
 
     /**
+     * Whether a card's `[Category]` leaves the card where its section put it:
+     * a custom group, a card type or the main deck. A category read as
+     * another zone, as tokens or as a block to skip moves or drops the card,
+     * so a writer that knows the card's section passes no such category on
+     * (Archidekt's custom "Tokens" group holds token makers of the deck).
+     */
+    public static function keepsSection(string $category): bool
+    {
+        $kind = self::categoryKind($category);
+
+        return $kind === null || $kind === self::KIND_TYPE || $kind === self::ZONE_MAIN;
+    }
+
+    /**
      * What a category name means: a zone, a skip, a type or `main` (both no
      * category), or null for a genuine custom category.
      */

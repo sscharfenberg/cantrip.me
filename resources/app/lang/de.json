@@ -957,7 +957,9 @@
                 "detected_with_format": "Erkannt: {source}, Format {format}.",
                 "not_detected": "Die Spalten der Datei passen zu keinem uns bekannten Export - bitte wähle unten ihre Quelle.",
                 "done": "Fertig - der Bericht wird geöffnet…",
-                "checked": "Geprüft - bitte sieh dir die Karten unten an."
+                "checked": "Geprüft - bitte sieh dir die Karten unten an.",
+                "load": "Deck von der Seite laden",
+                "read": "Deck lesen"
             },
             "check": "Deckliste prüfen",
             "source_missing": "Bitte wähle die Quelle der Datei.",
@@ -976,6 +978,21 @@
             },
             "hints": {
                 "deckbox_scryfall_id": "Deckbox hat nur Namen exportiert, daher wird jede Karte über ihren Namen gefunden und bekommt die Druckversion, die auch „Quick add“ wählen würde. Für die genauen Druckversionen exportiere das Deck in Deckbox erneut als CSV mit angehaktem „Scryfall ID“."
+            },
+            "address": {
+                "or": "oder",
+                "label": "Adresse des Decks",
+                "placeholder": "https://archidekt.com/decks/…",
+                "sites": "Die Adresse eines öffentlichen Decks auf {sites}.",
+                "load": "Deck laden"
+            },
+            "sites": {
+                "archidekt": "Archidekt-Deck (als Deckliste gelesen)",
+                "deckbox": "Deckbox-Deck (als Deckliste gelesen)",
+                "manabox": "ManaBox-Deck (als Deckliste gelesen)",
+                "mtggoldfish": "MTGGoldfish-Deck (als Deckliste gelesen)",
+                "mtgtop8": "MTGTop8-Deck (als Deckliste gelesen)",
+                "scryfall": "Scryfall-Deck (als Deckliste gelesen)"
             }
         },
         "deck_list_import": {

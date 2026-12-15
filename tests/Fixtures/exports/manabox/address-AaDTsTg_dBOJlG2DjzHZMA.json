@@ -1,0 +1,747 @@
+{
+  "id": "01a0d3b1-383f-7413-8994-6d838f31d930",
+  "name": "Everyone Swings",
+  "format": 4,
+  "cards": [
+    {
+      "name": "Abstergo Entertainment",
+      "quantity": 1,
+      "scryfallId": "4d197866-7633-493c-80dd-ec3a09165934",
+      "setId": "acr",
+      "collectorNumber": "79",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Aetheric Amplifier",
+      "quantity": 1,
+      "scryfallId": "21c33a91-b02c-43ec-a385-aa0349928f9c",
+      "setId": "drc",
+      "collectorNumber": "18",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Akki Battle Squad",
+      "quantity": 1,
+      "scryfallId": "ca624ce6-5b99-41af-8e26-b952f5a30916",
+      "setId": "nec",
+      "collectorNumber": "18",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Alexios, Deimos of Kosmos",
+      "quantity": 1,
+      "scryfallId": "ab907c09-56c0-40ed-aebd-63b64c7e1c2e",
+      "setId": "acr",
+      "collectorNumber": "134",
+      "boardCategory": 2,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Amonkhet Raceway",
+      "quantity": 1,
+      "scryfallId": "4f312807-ea2a-4385-8774-4e23b4a5d4a6",
+      "setId": "dft",
+      "collectorNumber": "248",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Arcane Signet",
+      "quantity": 1,
+      "scryfallId": "f4f7cc5b-a52a-470b-8970-260b61c91ad5",
+      "setId": "fic",
+      "collectorNumber": "333",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Arena of Glory",
+      "quantity": 1,
+      "scryfallId": "dd148edc-9e43-41aa-bb50-f912115d3e72",
+      "setId": "mh3",
+      "collectorNumber": "215",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Avalanche of Sector 7",
+      "quantity": 1,
+      "scryfallId": "20a87dbc-5deb-42ae-9097-806e9a27466f",
+      "setId": "fic",
+      "collectorNumber": "53",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Beamtown Beatstick",
+      "quantity": 1,
+      "scryfallId": "2443cb94-b27e-4a96-93cb-ac7880149bcc",
+      "setId": "mom",
+      "collectorNumber": "131",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Brass's Bounty",
+      "quantity": 1,
+      "scryfallId": "65fe7127-b0ec-400f-97f1-6e17ab8e319d",
+      "setId": "fdn",
+      "collectorNumber": "190",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Brazen Bluff",
+      "quantity": 1,
+      "scryfallId": "5b306901-1bba-488b-866e-83aa162dab5a",
+      "setId": "trk",
+      "collectorNumber": "140",
+      "boardCategory": 0,
+      "variant": 1,
+      "proxy": false
+    },
+    {
+      "name": "Call the Mountain Chocobo",
+      "quantity": 1,
+      "scryfallId": "b2e1986c-2852-4843-bdc4-eddb727ba3d4",
+      "setId": "fin",
+      "collectorNumber": "131",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Champion's Helm",
+      "quantity": 1,
+      "scryfallId": "a207957a-16e4-4830-a101-39bcd4a46e61",
+      "setId": "fic",
+      "collectorNumber": "337",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Conqueror's Flail",
+      "quantity": 1,
+      "scryfallId": "8e47061a-5505-4fe3-8caa-b0279b26e9b2",
+      "setId": "fic",
+      "collectorNumber": "340",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Darksteel Plate",
+      "quantity": 1,
+      "scryfallId": "49277723-84df-4842-a8e5-cdf1c1aa8161",
+      "setId": "fic",
+      "collectorNumber": "342",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Desert Were-Worm",
+      "quantity": 1,
+      "scryfallId": "fc12c22a-11ff-4fb0-bc42-dd8490b8efb7",
+      "setId": "hob",
+      "collectorNumber": "92",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Dragon Mantle",
+      "quantity": 1,
+      "scryfallId": "d97b1080-9001-4751-b2f5-7f56d9f58dff",
+      "setId": "ths",
+      "collectorNumber": "119",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Errantry",
+      "quantity": 1,
+      "scryfallId": "8346e741-61f8-4283-be51-f5f80e9595a5",
+      "setId": "ice",
+      "collectorNumber": "183",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Fiendlash",
+      "quantity": 1,
+      "scryfallId": "7ff6fab0-7872-445d-a514-774ecccd2355",
+      "setId": "cmm",
+      "collectorNumber": "221",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Final Fortune",
+      "quantity": 1,
+      "scryfallId": "0be24cbb-233b-4007-b980-5aa77daaa513",
+      "setId": "mb2",
+      "collectorNumber": "190",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Fire Diamond",
+      "quantity": 1,
+      "scryfallId": "81fa8865-c600-4d8d-976d-789cd565802e",
+      "setId": "clb",
+      "collectorNumber": "445",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Fire Nation Palace",
+      "quantity": 1,
+      "scryfallId": "c91ac3f2-9fcd-4b41-a168-ae7f70b67d3c",
+      "setId": "tla",
+      "collectorNumber": "268",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Freya Crescent",
+      "quantity": 1,
+      "scryfallId": "9921f646-e893-44db-ac89-0633c1009788",
+      "setId": "fin",
+      "collectorNumber": "138",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Genji Glove",
+      "quantity": 1,
+      "scryfallId": "f724dde1-84b0-4e3b-a9b8-44cd22bb9f79",
+      "setId": "fin",
+      "collectorNumber": "258",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Goldvein Pick",
+      "quantity": 1,
+      "scryfallId": "a241317d-2277-467e-a8f9-aa71c944e244",
+      "setId": "fdn",
+      "collectorNumber": "253",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Hawkeye's Bow",
+      "quantity": 1,
+      "scryfallId": "485be72b-d784-4886-bb3a-48cff8f781c6",
+      "setId": "msh",
+      "collectorNumber": "132",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Hellkite Tyrant",
+      "quantity": 1,
+      "scryfallId": "97ff9946-af2c-4568-847e-b828a71d0217",
+      "setId": "fic",
+      "collectorNumber": "295",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Hero's Blade",
+      "quantity": 1,
+      "scryfallId": "9f67b38f-275c-459d-ab9c-4851106ec732",
+      "setId": "fic",
+      "collectorNumber": "345",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Improvised Arsenal",
+      "quantity": 1,
+      "scryfallId": "003265d9-b2fc-4916-afc8-53ed2d6aa053",
+      "setId": "tmt",
+      "collectorNumber": "92",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Inquisitor's Flail",
+      "quantity": 1,
+      "scryfallId": "3014f59d-9012-473a-8bb1-8085c6e91632",
+      "setId": "isd",
+      "collectorNumber": "227",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Judgment Bolt",
+      "quantity": 1,
+      "scryfallId": "05b04b06-9271-4a28-a60e-287df0d1a4d1",
+      "setId": "fin",
+      "collectorNumber": "559",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Karn, Argent Defender",
+      "quantity": 1,
+      "scryfallId": "1ebbbddb-2dc3-4194-b72b-13bcebe2ab89",
+      "setId": "fra",
+      "collectorNumber": "279",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Karn, the Great Creator",
+      "quantity": 1,
+      "scryfallId": "deb3721d-fba1-444f-8b31-1cd10c94c4a0",
+      "setId": "rvr",
+      "collectorNumber": "1",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Kavaron, Memorial World",
+      "quantity": 1,
+      "scryfallId": "0f03d025-3ec8-4ae4-93e3-0fb96e105b7f",
+      "setId": "eoe",
+      "collectorNumber": "281",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Key to the Side-Door",
+      "quantity": 1,
+      "scryfallId": "898c14a2-d897-4341-83ed-eee666df9648",
+      "setId": "hob",
+      "collectorNumber": "175",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Lightning Greaves",
+      "quantity": 1,
+      "scryfallId": "779abd27-985f-4bb9-9330-38d49bf52903",
+      "setId": "fic",
+      "collectorNumber": "349",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Magnetic Snuffler",
+      "quantity": 1,
+      "scryfallId": "c5f9a827-b41d-4628-95e1-6546a8140c61",
+      "setId": "mkm",
+      "collectorNumber": "376",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Mask of Memory",
+      "quantity": 1,
+      "scryfallId": "a9118fbe-f19c-4a65-a6ac-1c8a6308628d",
+      "setId": "fic",
+      "collectorNumber": "350",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Mjölnir, Storm Hammer",
+      "quantity": 1,
+      "scryfallId": "df09fc8c-e008-427b-b007-ceec9a4aa4ab",
+      "setId": "acr",
+      "collectorNumber": "74",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Mountain",
+      "quantity": 27,
+      "scryfallId": "a642c7b1-d4d1-4125-a66d-560438e5ee51",
+      "setId": "sos",
+      "collectorNumber": "278",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Muraganda Raceway",
+      "quantity": 1,
+      "scryfallId": "5041ae16-29ff-4ad5-8a37-4736e9409294",
+      "setId": "dft",
+      "collectorNumber": "257",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Nesting Grounds",
+      "quantity": 1,
+      "scryfallId": "fe15dc63-761f-4f24-8aa3-716552d45c64",
+      "setId": "mh3",
+      "collectorNumber": "437",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Nibelheim Aflame",
+      "quantity": 1,
+      "scryfallId": "3d3e926a-74af-4996-849f-d31e0fdedeae",
+      "setId": "fin",
+      "collectorNumber": "146",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Overpowering Attack",
+      "quantity": 1,
+      "scryfallId": "e4ad338e-88ee-4919-aec4-320071a7cfb5",
+      "setId": "acr",
+      "collectorNumber": "37",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Price of Freedom",
+      "quantity": 1,
+      "scryfallId": "9fbe94e9-a71d-4a31-9210-c599abe08e3f",
+      "setId": "tla",
+      "collectorNumber": "149",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Professional Face-Breaker",
+      "quantity": 1,
+      "scryfallId": "d5a53791-d4e9-49e9-9daf-c8b378925afe",
+      "setId": "fic",
+      "collectorNumber": "296",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Red Mage's Rapier",
+      "quantity": 1,
+      "scryfallId": "e0579955-75f9-47a9-8b03-e287d120826a",
+      "setId": "fin",
+      "collectorNumber": "152",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Redirect Lightning",
+      "quantity": 1,
+      "scryfallId": "2b5b14a7-1fdd-4efc-b197-cadfa7f7c860",
+      "setId": "tla",
+      "collectorNumber": "151",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Romantic Rendezvous",
+      "quantity": 1,
+      "scryfallId": "38120361-153f-414e-8a45-f86bb2e35a17",
+      "setId": "spm",
+      "collectorNumber": "86",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Scavenger Grounds",
+      "quantity": 1,
+      "scryfallId": "a4e3f65d-8d73-4fd1-9de4-813ba6e40940",
+      "setId": "fic",
+      "collectorNumber": "419",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Seize the Day",
+      "quantity": 1,
+      "scryfallId": "9cb5d064-f474-4db9-b349-b9f71c587742",
+      "setId": "msc",
+      "collectorNumber": "166",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Shatter",
+      "quantity": 1,
+      "scryfallId": "929a41f7-f52d-4190-a80c-5ceb3e368a31",
+      "setId": "rix",
+      "collectorNumber": "114",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Silent Arbiter",
+      "quantity": 1,
+      "scryfallId": "14f42cc9-8b7f-4f8a-8d68-8480e668c239",
+      "setId": "cmm",
+      "collectorNumber": "972",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Sol Ring",
+      "quantity": 1,
+      "scryfallId": "1b023575-4cb5-434f-92ef-d3b81aaa3c3e",
+      "setId": "scd",
+      "collectorNumber": "276",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Sting, Bilbo's Sword",
+      "quantity": 1,
+      "scryfallId": "d6a8d698-c454-42c4-ad4e-9a7625d5569f",
+      "setId": "hob",
+      "collectorNumber": "178",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Sundering Eruption // Volcanic Fissure",
+      "quantity": 1,
+      "scryfallId": "50686ac7-346c-43d1-bdaa-28d46a12ad93",
+      "setId": "mh3",
+      "collectorNumber": "248",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Swiftfoot Boots",
+      "quantity": 1,
+      "scryfallId": "16c23cde-e1c0-4cdf-ae59-18d64db518d4",
+      "setId": "clb",
+      "collectorNumber": "339",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Sword of Light and Shadow",
+      "quantity": 1,
+      "scryfallId": "1b4b10aa-47ff-4897-b56a-00c8b19a2d34",
+      "setId": "acr",
+      "collectorNumber": "100",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Sword of the Animist",
+      "quantity": 1,
+      "scryfallId": "64401acc-d080-4763-b67a-95164c11c69e",
+      "setId": "cmm",
+      "collectorNumber": "413",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "The Aetherspark",
+      "quantity": 1,
+      "scryfallId": "05690d52-06c4-40b1-8360-380418a83250",
+      "setId": "dft",
+      "collectorNumber": "231",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "The Lonely Mountain",
+      "quantity": 1,
+      "scryfallId": "b39ebc4d-a01a-4401-ab3a-bf6142c93b47",
+      "setId": "hob",
+      "collectorNumber": "187",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "The Spear of Leonidas",
+      "quantity": 1,
+      "scryfallId": "160d6ce7-2452-41a2-aa70-41e1b8045c54",
+      "setId": "acr",
+      "collectorNumber": "38",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "The Ten Rings",
+      "quantity": 1,
+      "scryfallId": "2332bc91-b0f2-4911-844d-d1cc915cd6c8",
+      "setId": "msh",
+      "collectorNumber": "251",
+      "boardCategory": 0,
+      "variant": 1,
+      "proxy": false
+    },
+    {
+      "name": "Trailblazer's Boots",
+      "quantity": 1,
+      "scryfallId": "fd1f14be-8c7c-471d-93e3-5856f48ff94a",
+      "setId": "fic",
+      "collectorNumber": "370",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Ultima Weapon",
+      "quantity": 1,
+      "scryfallId": "b9162d08-a6ba-4e6e-b82c-9b092bd781dd",
+      "setId": "fin",
+      "collectorNumber": "563",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Ultimate Magic: Meteor",
+      "quantity": 1,
+      "scryfallId": "b5b0f0fd-574a-4ae7-ab55-b815112d6b3a",
+      "setId": "fic",
+      "collectorNumber": "62",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Unstable Molecule Suit",
+      "quantity": 1,
+      "scryfallId": "5e24bfd5-1bc1-4c4b-9268-8e3b9829784d",
+      "setId": "msc",
+      "collectorNumber": "116",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Untimely Malfunction",
+      "quantity": 1,
+      "scryfallId": "857bfb0e-17dc-4dda-bc37-3df927a9eae6",
+      "setId": "dsk",
+      "collectorNumber": "161",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Captain Lannery Storm",
+      "quantity": 1,
+      "scryfallId": "7c3aeedd-d41b-44c9-9b0a-e5952202f632",
+      "setId": "fca",
+      "collectorNumber": "38",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Vandalblast",
+      "quantity": 1,
+      "scryfallId": "9b5a8df2-2bc0-408c-a9d2-e70c0f56642d",
+      "setId": "fic",
+      "collectorNumber": "298",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Vincent, Vengeful Atoner",
+      "quantity": 1,
+      "scryfallId": "9e53d0b2-eeb0-4d54-86e5-723e05aaf6da",
+      "setId": "fic",
+      "collectorNumber": "64",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Wrecking Ball Arm",
+      "quantity": 1,
+      "scryfallId": "e1f16620-08d6-49bd-9f75-d89ae46bfd1f",
+      "setId": "fic",
+      "collectorNumber": "100",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    },
+    {
+      "name": "Zariel, Archduke of Avernus",
+      "quantity": 1,
+      "scryfallId": "6ad8828d-96b8-432f-bcee-3a60b6ef1270",
+      "setId": "afr",
+      "collectorNumber": "285",
+      "boardCategory": 0,
+      "variant": 1,
+      "proxy": false
+    },
+    {
+      "name": "Zuko's Exile",
+      "quantity": 1,
+      "scryfallId": "9090b055-3406-4fed-a8c6-3f6353a9600e",
+      "setId": "tla",
+      "collectorNumber": "3",
+      "boardCategory": 0,
+      "variant": 0,
+      "proxy": false
+    }
+  ]
+}

@@ -62,6 +62,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | deck sites
+    |--------------------------------------------------------------------------
+    |
+    | The deck import's requests to the deck-building sites
+    | (App\Services\DeckSites\DeckSiteReader): an honest User-Agent naming
+    | cantrip.me and where to reach us, as for Scryfall.
+    |
+    */
+    'deck_sites' => [
+        'user_agent' => 'cantrip.me/'.ltrim(config('app.version'), 'v')
+            .' deck import (+'.config('app.url').'; '.config('app.contact').')',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Database backup settings
     |--------------------------------------------------------------------------
     |

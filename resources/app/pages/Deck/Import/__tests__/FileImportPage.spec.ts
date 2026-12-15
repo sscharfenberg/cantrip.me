@@ -31,7 +31,8 @@ const render = () =>
             allowedTypes: [".csv", ".txt"],
             sources: ["cantrip", "archidekt"],
             formats: ["commander", "legacy", "oathbreaker"],
-            nameMax: 64
+            nameMax: 64,
+            deckSites: ["Archidekt", "Deckbox", "Scryfall"]
         },
         global: { stubs: { FileUpload: true, MonoSelect: true, DeckListReview: true } }
     });
@@ -43,6 +44,8 @@ type Answer = {
     format: string | null;
     app?: string | null;
     hint?: string | null;
+    site?: string | null;
+    name?: string | null;
 };
 
 const uploaded = async (wrapper: Wrapper, answer: Answer) => {
@@ -266,5 +269,141 @@ describe("Deck FileImportPage — a deck list file", () => {
         await submit(wrapper);
 
         expect(steps(wrapper)[2]).toMatchObject({ state: "failed", detail: "pages.deck_list_import.paste.failed" });
+    });
+});
+
+describe("Deck FileImportPage — a deck's address instead of a file", () => {
+    const loadButton = (wrapper: Wrapper) => wrapper.findAll("button").find(b => b.text().includes("address.load"))!;
+    const load = async (wrapper: Wrapper, address: string) => {
+        await wrapper.find("#deck_address").setValue(address);
+        await loadButton(wrapper).trigger("click");
+        await flushPromises();
+    };
+    const archidekt = {
+        filename: "a.csv",
+        kind: "list" as const,
+        source: null,
+        format: "commander",
+        app: null,
+        hint: null,
+        site: "archidekt",
+        name: "Shrines!!!"
+    };
+
+    it("names the sites it loads from, as alternatives", () => {
+        setTestMessages({
+            de: { pages: { deck_import: { address: { or: "oder", sites: "Ein Deck auf {sites}." } } } }
+        });
+
+        expect(render().find(".address-sites").text()).toBe("Ein Deck auf Archidekt, Deckbox oder Scryfall.");
+    });
+
+    it("loads the deck like an upload: the site, its format and its name follow", async () => {
+        setTestMessages({
+            de: {
+                pages: {
+                    deck_import: {
+                        sites: { archidekt: "Archidekt-Deck" },
+                        steps: { detected_with_format: "{source}, {format}" }
+                    }
+                },
+                enums: { card_formats: { commander: "Commander" } }
+            }
+        });
+        http.json("/decks/import/address", archidekt);
+        const wrapper = render();
+
+        expect(loadButton(wrapper).attributes("disabled")).toBeDefined();
+        await load(wrapper, "  https://archidekt.com/decks/10355212/shrines  ");
+
+        expect(http.lastCall("/decks/import/address")?.body).toEqual({
+            address: "https://archidekt.com/decks/10355212/shrines"
+        });
+        expect(sourceSelect(wrapper).props("selected")).toBe("list");
+        expect(formatSelect(wrapper).props("selected")).toBe("commander");
+        expect((wrapper.find("#deck_name").element as HTMLInputElement).value).toBe("Shrines!!!");
+        expect(steps(wrapper)[0]).toMatchObject({ label: "pages.deck_import.steps.load", state: "done" });
+        expect(steps(wrapper)[1]).toMatchObject({
+            label: "pages.deck_import.steps.read",
+            state: "done",
+            detail: "Archidekt-Deck, Commander"
+        });
+    });
+
+    it("goes on to the list's check with the loaded deck", async () => {
+        http.json("/decks/import/address", archidekt);
+        http.json("/api/decks/import-list/parse", makeParseResult([]));
+        const wrapper = render();
+        await load(wrapper, "archidekt.com/decks/10355212");
+
+        await submit(wrapper);
+
+        expect(http.lastCall("/api/decks/import-list/parse")?.body).toEqual({ format: "commander", filename: "a.csv" });
+    });
+
+    it("keeps a deck name the user typed", async () => {
+        http.json("/decks/import/address", archidekt);
+        const wrapper = render();
+        await load(wrapper, "archidekt.com/decks/1");
+        await wrapper.find("#deck_name").setValue("Mine");
+
+        await load(wrapper, "archidekt.com/decks/2");
+
+        expect((wrapper.find("#deck_name").element as HTMLInputElement).value).toBe("Mine");
+    });
+
+    it("replaces the name it filled in with the next deck's, or clears it for a file", async () => {
+        const nameField = (wrapper: Wrapper) => wrapper.find("#deck_name").element as HTMLInputElement;
+        http.json("/decks/import/address", archidekt);
+        const wrapper = render();
+        await load(wrapper, "archidekt.com/decks/1");
+        expect(nameField(wrapper).value).toBe("Shrines!!!");
+
+        http.json("/decks/import/address", { ...archidekt, site: "mtggoldfish", name: null });
+        await load(wrapper, "mtggoldfish.com/deck/2");
+        expect(nameField(wrapper).value).toBe("");
+
+        http.json("/decks/import/address", archidekt);
+        await load(wrapper, "archidekt.com/decks/1");
+        wrapper.findComponent(FileUpload).vm.$emit("update:phase", "uploading");
+        await flushPromises();
+        await uploaded(wrapper, { filename: "f.csv", kind: "list", source: null, format: "commander" });
+        expect(nameField(wrapper).value).toBe("");
+    });
+
+    it("says why an address is refused, on the field and in the steps", async () => {
+        http.json(
+            "/decks/import/address",
+            { errors: { address: ["Moxfield does not let cantrip.me load its decks yet."] } },
+            422
+        );
+        const wrapper = render();
+
+        await load(wrapper, "https://moxfield.com/decks/abc");
+
+        expect(steps(wrapper)[0]).toMatchObject({
+            state: "failed",
+            detail: "Moxfield does not let cantrip.me load its decks yet."
+        });
+        expect(wrapper.text()).toContain("Moxfield does not let cantrip.me load its decks yet.");
+        expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
+    });
+
+    it("drops a file picked before, and gives way to a file picked after", async () => {
+        http.json("/decks/import/address", archidekt);
+        const wrapper = render();
+        await uploaded(wrapper, { filename: "f.csv", kind: "csv", source: "archidekt", format: "legacy" });
+        const before = wrapper.findComponent(FileUpload).vm;
+
+        await load(wrapper, "archidekt.com/decks/1");
+
+        expect(wrapper.findComponent(FileUpload).vm).not.toBe(before);
+        expect(steps(wrapper)[0].label).toBe("pages.deck_import.steps.load");
+
+        wrapper.findComponent(FileUpload).vm.$emit("update:phase", "uploading");
+        await flushPromises();
+
+        expect(steps(wrapper)[0].label).toBe("pages.deck_import.steps.upload");
+        expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
     });
 });

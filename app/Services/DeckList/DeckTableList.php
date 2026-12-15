@@ -3,6 +3,7 @@
 namespace App\Services\DeckList;
 
 use App\Services\CsvMappers\ImportValues;
+use App\Services\DeckSites\DeckSiteReader;
 use App\Services\ImportFile;
 use App\Services\ImportPrintings;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +140,25 @@ final class DeckTableList
             return null;
         }
 
+        $app = self::app(array_map('strval', array_keys($columns)));
+
+        return [
+            'text' => self::write($rows),
+            'app' => $app,
+            'hint' => $app === 'deckbox' && ! isset($columns['scryfall id']) ? 'deckbox_scryfall_id' : null,
+        ];
+    }
+
+    /**
+     * Rows of cards as a deck list: each section under its header, in the
+     * order of {@see ORDER}, a line per row with the printing its Scryfall id
+     * or set and number find ({@see ImportPrintings}). The deck sites' exports
+     * are written so too ({@see DeckSiteReader}).
+     *
+     * @param  list<array{quantity: int, name: string, section: string, category: string, finish: ?string, scryfall_id: ?string, set_code: string, set_name: string, collector_number: string}>  $rows  each `section` one of {@see ORDER}
+     */
+    public static function write(array $rows): string
+    {
         $printings = self::printings(ImportPrintings::resolve($rows));
         $sections = [];
         foreach ($rows as $key => $row) {
@@ -154,13 +174,7 @@ final class DeckTableList
             array_push($text, ...$sections[$section]);
         }
 
-        $app = self::app(array_map('strval', array_keys($columns)));
-
-        return [
-            'text' => implode("\n", $text)."\n",
-            'app' => $app,
-            'hint' => $app === 'deckbox' && ! isset($columns['scryfall id']) ? 'deckbox_scryfall_id' : null,
-        ];
+        return implode("\n", $text)."\n";
     }
 
     /** The list section a row belongs to: its section column's, `Commander` where it is flagged as one. */
@@ -180,9 +194,13 @@ final class DeckTableList
      */
     private static function category(string $value): string
     {
-        $first = trim(explode(',', $value)[0]);
+        return self::categoryName(explode(',', $value)[0]);
+    }
 
-        return trim((string) preg_replace('/[\[\]{}^#*]+/', ' ', $first));
+    /** A category's name without the characters that would end it inside the list's `[…]`. */
+    public static function categoryName(string $name): string
+    {
+        return trim((string) preg_replace('/[\[\]{}^#*]+/', ' ', trim($name)));
     }
 
     /**
