@@ -170,6 +170,9 @@ class DeckAddressImportTest extends TestCase
                 ['name' => 'Considering', 'includedInDeck' => false, 'isPremier' => false],
                 ['name' => 'Token', 'includedInDeck' => false, 'isPremier' => false],
                 ['name' => 'Wishlist', 'includedInDeck' => false, 'isPremier' => false],
+                ['name' => 'Sideboard, Hate', 'includedInDeck' => true, 'isPremier' => false],
+                ['name' => 'Maybe, Later', 'includedInDeck' => false, 'isPremier' => false],
+                ['name' => 'Sideboard,', 'includedInDeck' => true, 'isPremier' => false],
             ],
             'cards' => [
                 $this->archidektCard('Kenrith, the Returned King', ['Commander'], 'Etched'),
@@ -181,6 +184,9 @@ class DeckAddressImportTest extends TestCase
                 $this->archidektCard('Treasure', ['Token'], quantity: 3),
                 $this->archidektCard('The One Ring', ['Wishlist'], quantity: 2),
                 $this->archidektCard('Taken Out', ['Ramp'], deleted: true),
+                $this->archidektCard('Red Elemental Blast', ['Sideboard, Hate']),
+                $this->archidektCard('Shatter', ['Maybe, Later']),
+                $this->archidektCard('Hydroblast', ['Sideboard,']),
             ],
         ])]);
 
@@ -188,15 +194,17 @@ class DeckAddressImportTest extends TestCase
 
         $list = (string) Storage::disk('tmp')->get($response->json('filename'));
         $this->assertSame(
-            "Commander\n1 Kenrith, the Returned King *E*\nCompanion\n1 Lurrus of the Dream-Den\nDeck\n1 Raise the Alarm\n1 Sol Ring [Ramp] *F*\n1 Pyroblast [Sideboard{noDeck}]\n1 Llanowar Elves [Considering{noDeck}]\n3 Treasure [Token{noDeck}]\n2 The One Ring [Wishlist{noDeck}]\n",
+            "Commander\n1 Kenrith, the Returned King *E*\nCompanion\n1 Lurrus of the Dream-Den\nDeck\n1 Raise the Alarm\n1 Sol Ring [Ramp] *F*\n1 Pyroblast [Sideboard{noDeck}]\n1 Llanowar Elves [Considering{noDeck}]\n3 Treasure [Token{noDeck}]\n2 The One Ring [Wishlist{noDeck}]\n1 Red Elemental Blast [Sideboard Hate]\n1 Shatter [Maybe Later{noDeck}]\n1 Hydroblast\n",
             $list,
         );
         $parsed = DeckListParser::parse($list);
+        $read = array_filter($parsed['lines'], fn (array $line): bool => ($line['skip'] ?? null) === null);
         $this->assertSame(
-            ['Kenrith, the Returned King' => 'command', 'Lurrus of the Dream-Den' => 'companion', 'Raise the Alarm' => 'main', 'Sol Ring' => 'main', 'Pyroblast' => 'side', 'Llanowar Elves' => 'maybe'],
-            array_column(array_filter($parsed['lines'], fn (array $line): bool => ($line['skip'] ?? null) === null), 'zone', 'name'),
+            ['Kenrith, the Returned King' => 'command', 'Lurrus of the Dream-Den' => 'companion', 'Raise the Alarm' => 'main', 'Sol Ring' => 'main', 'Pyroblast' => 'side', 'Llanowar Elves' => 'maybe', 'Red Elemental Blast' => 'main', 'Hydroblast' => 'main'],
+            array_column($read, 'zone', 'name'),
         );
-        $this->assertSame(['tokens' => 3, 'dropped' => 2], ['tokens' => $parsed['tokens'], 'dropped' => $parsed['dropped']]);
+        $this->assertSame('Sideboard Hate', array_column($read, 'category', 'name')['Red Elemental Blast']);
+        $this->assertSame(['tokens' => 3, 'dropped' => 3], ['tokens' => $parsed['tokens'], 'dropped' => $parsed['dropped']]);
         $this->assertSame('Lurrus', $response->json('name'));
     }
 

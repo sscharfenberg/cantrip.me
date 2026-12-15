@@ -197,10 +197,14 @@ final class DeckTableList
         return self::categoryName(explode(',', $value)[0]);
     }
 
-    /** A category's name without the characters that would end it inside the list's `[…]`. */
+    /**
+     * A category's name without the characters that would end it inside the
+     * list's `[…]`, a comma included: the list reads `[A, B]` as two
+     * categories, so "Removal, Single" is written "Removal Single".
+     */
     public static function categoryName(string $name): string
     {
-        return trim((string) preg_replace('/[\[\]{}^#*]+/', ' ', trim($name)));
+        return trim((string) preg_replace(['/[\[\]{}^#*,]+/', '/\s+/'], ' ', trim($name)));
     }
 
     /**

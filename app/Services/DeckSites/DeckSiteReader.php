@@ -187,10 +187,11 @@ final class DeckSiteReader
                 default => 'Deck',
             };
             $category = '';
-            if ($section === 'Deck' && $first !== null) {
+            $written = $first === null ? '' : DeckTableList::categoryName($first);
+            if ($section === 'Deck' && $written !== '') {
                 $category = match (true) {
-                    ! ($categories[$first]['in_deck'] ?? true) => DeckTableList::categoryName($first).'{noDeck}',
-                    DeckListParser::keepsSection($first) => DeckTableList::categoryName($first),
+                    ! ($categories[$first]['in_deck'] ?? true) => $written.'{noDeck}',
+                    DeckListParser::keepsSection($written) => $written,
                     default => '',
                 };
             }
