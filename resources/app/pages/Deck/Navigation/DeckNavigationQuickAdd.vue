@@ -3,18 +3,17 @@ import { router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
-import ColorIdentity from "Components/Card/ColorIdentity.vue";
-import ManaCost from "Components/Card/ManaCost.vue";
 import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";
 import Icon from "Components/UI/Icon.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import { markRecentlyAdded } from "Composables/useRecentlyAdded.ts";
 import { useToast } from "Composables/useToast.ts";
 import type { DeckCardRow, QuickAddCardResult } from "Types/deckPage.ts";
+import DeckNavigationQuickAddResult from "./DeckNavigationQuickAddResult.vue";
 const props = defineProps<{
     /** Deck UUID — used to build the search endpoint URL. */
     deckId: string;
-    /** Whether the deck's format enforces color identity — gates the badge in result rows. */
+    /** Whether the deck's format enforces color identity — gates its tooltip in result rows. */
     enforcesColorIdentity: boolean;
     /** Format max copies per card (1 for singleton, 4 for most constructed). */
     maxCopies: number;
@@ -218,28 +217,12 @@ onUnmounted(() => {
                     {{ $t("pages.deck.quick_add.no_results") }}
                 </li>
                 <li v-for="card in results" :key="card.id">
-                    <button
-                        type="button"
-                        class="quickadd__result"
-                        :disabled="!!rowState[card.id] || !card.default_card_id"
-                        @click="addCard(card)"
-                    >
-                        <span class="quickadd__row">
-                            <span class="quickadd__name">{{ card.name }}</span>
-                            <color-identity v-if="enforcesColorIdentity" :color-identity="card.color_identity" />
-                        </span>
-                        <span v-if="rowState[card.id] === 'added'" class="quickadd__row quickadd__added">
-                            <icon name="check" :size="1" />
-                            {{ $t("pages.deck.quick_add.added") }}
-                        </span>
-                        <span v-else class="quickadd__row">
-                            <template v-for="(face, fi) in card.faces" :key="fi">
-                                <span v-if="fi > 0" class="quickadd__face-sep">//</span>
-                                <span class="quickadd__type">{{ face.type_line }}</span>
-                                <mana-cost :mana-cost="face.mana_cost" />
-                            </template>
-                        </span>
-                    </button>
+                    <deck-navigation-quick-add-result
+                        :card="card"
+                        :state="rowState[card.id]"
+                        :enforces-color-identity="enforcesColorIdentity"
+                        @add="addCard(card)"
+                    />
                 </li>
             </ul>
         </div>
@@ -343,35 +326,5 @@ onUnmounted(() => {
         }
     }
 
-    &__result {
-        display: flex;
-        flex-direction: column;
-
-        width: 100%;
-        padding: map.get(s.$pages, "deck", "quick-add", "button-padding");
-        border: 0;
-        gap: map.get(s.$pages, "deck", "quick-add", "gap");
-
-        background-color: map.get(c.$pages, "deck", "quick-add", "item-background");
-
-        text-align: left;
-
-        cursor: pointer;
-
-        &:hover {
-            background-color: map.get(c.$pages, "deck", "quick-add", "item-background-hover");
-            color: map.get(c.$pages, "deck", "quick-add", "item-surface-hover");
-        }
-    }
-
-    &__row {
-        display: flex;
-
-        gap: map.get(s.$pages, "deck", "quick-add", "row-gap");
-
-        :deep(.color-identity) {
-            margin-left: auto;
-        }
-    }
 }
 </style>

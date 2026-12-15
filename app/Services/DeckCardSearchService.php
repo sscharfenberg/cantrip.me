@@ -275,6 +275,8 @@ final class DeckCardSearchService
      *     default_card_id: string|null,
      *     is_basic_land: bool,
      *     has_unlimited_copies: bool,
+     *     copy_limit: int|null,
+     *     flavor_name: string|null,
      *     faces: array<int, array{type_line: string|null, mana_cost: string|null}>
      * }>
      */
@@ -369,26 +371,34 @@ final class DeckCardSearchService
                 $freeCopies[$oracleId] = array_intersect_key($freeCopies[$oracleId] ?? [], array_flip($printingIds));
             }
         }
+        $flavorNames = $flavored === []
+            ? []
+            : DB::table('default_cards')->whereIn('id', array_merge(...array_values($flavored)))->pluck('flavor_name', 'id')->all();
 
         return $survivors
-            ->map(fn (OracleCard $card): array => [
-                'id' => $card->id,
-                'name' => $card->name,
-                'color_identity' => $card->color_identity,
-                'default_card_id' => self::preferredPrintingId(
-                    $freeCopies[$card->id] ?? [],
-                    $newestPrintings[$card->id]['id'] ?? null,
-                ),
-                // Cards exempt from per-card copy limits — the frontend uses these
-                // to decide when a result row should stick around past the max.
-                'is_basic_land' => in_array($card->name, FormatProfile::BASIC_LANDS, true),
-                'has_unlimited_copies' => $card->hasUnlimitedCopiesRule(),
-                'copy_limit' => $profile->ownCopyLimit($card, $card->legalities->first()?->legality),
-                'faces' => $card->faces->map(fn ($face) => [
-                    'type_line' => $face->type_line,
-                    'mana_cost' => $face->mana_cost,
-                ])->values()->all(),
-            ])
+            ->map(function (OracleCard $card) use ($freeCopies, $newestPrintings, $flavorNames, $profile): array {
+                $printingId = self::preferredPrintingId($freeCopies[$card->id] ?? [], $newestPrintings[$card->id]['id'] ?? null);
+
+                return [
+                    'id' => $card->id,
+                    'name' => $card->name,
+                    'color_identity' => $card->color_identity,
+                    'default_card_id' => $printingId,
+                    // Cards exempt from per-card copy limits — the frontend uses these
+                    // to decide when a result row should stick around past the max.
+                    'is_basic_land' => in_array($card->name, FormatProfile::BASIC_LANDS, true),
+                    'has_unlimited_copies' => $card->hasUnlimitedCopiesRule(),
+                    'copy_limit' => $profile->ownCopyLimit($card, $card->legalities->first()?->legality),
+                    // The flavor name the card was found by, where the printing
+                    // added carries it ($flavorNames holds only those printings);
+                    // null when its own name explains the match.
+                    'flavor_name' => $flavorNames[$printingId] ?? null,
+                    'faces' => $card->faces->map(fn ($face) => [
+                        'type_line' => $face->type_line,
+                        'mana_cost' => $face->mana_cost,
+                    ])->values()->all(),
+                ];
+            })
             ->all();
     }
 

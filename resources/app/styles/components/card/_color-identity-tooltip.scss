@@ -1,0 +1,24 @@
+/******************************************************************************
+ * A colour identity drawn as mana symbols inside a FloatingVue tooltip
+ * (`colorIdentitySymbolsHtml`). Global, as the tooltip renders outside the
+ * scoped styles of the component that asked for it.
+ * @type {Sass}
+ * @layer components
+ *****************************************************************************/
+.color-identity-tooltip {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 0.25em;
+
+    &__symbols {
+        display: inline-flex;
+
+        gap: 0.125em;
+    }
+
+    &__symbol {
+        width: 1.125em;
+        height: 1.125em;
+    }
+}

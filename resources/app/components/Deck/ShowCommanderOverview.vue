@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import { colorIdentityLabel } from "@/utils/colorIdentity.ts";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
 import Icon from "Components/UI/Icon.vue";
@@ -39,6 +40,8 @@ export type CommanderResult = {
      * its own name (or a translation) explains the match.
      */
     printing_id?: string | null;
+    /** The flavor name of {@link printing_id}: what the search found the card by. */
+    flavor_name?: string | null;
 };
 defineProps<{
     card: CommanderResult;
@@ -47,27 +50,8 @@ defineProps<{
 }>();
 /** Resolve the flag image for a language code, as {@see CardFaceImage} does. */
 const flagSrc = (lang: string): string => new URL(`../../assets/flags/${lang}.svg`, import.meta.url).href;
-/** Color letter → i18n key mapping in WUBRG order. */
-const COLOR_NAMES: Record<string, string> = {
-    W: "enums.colors.W",
-    U: "enums.colors.U",
-    B: "enums.colors.B",
-    R: "enums.colors.R",
-    G: "enums.colors.G"
-};
-/**
- * Build a tooltip string like "Color Identity: white, blue and green".
- *
- * @param ci - Color identity string, e.g. "WUG", or null for colorless.
- */
-const ciTooltip = (ci: string | null): string => {
-    const prefix = t("components.commander_picker.color_identity");
-    if (!ci) return `${prefix}: ${t("enums.colors.C")}`;
-    const names = ["W", "U", "B", "R", "G"].filter(c => ci.includes(c)).map(c => t(COLOR_NAMES[c]));
-    if (names.length <= 1) return `${prefix}: ${names[0] ?? t("enums.colors.C")}`;
-    const last = names.pop()!;
-    return `${prefix}: ${names.join(", ")} ${t("combinations.and")} ${last}`;
-};
+/** "Color Identity: white, blue and green" for the badge's tooltip. */
+const ciTooltip = (ci: string | null): string => colorIdentityLabel(ci, t);
 </script>
 
 <template>
@@ -79,6 +63,9 @@ const ciTooltip = (ci: string | null): string => {
             class="commander-picker__flag"
         />
         {{ card.matched_translation.name }}
+    </span>
+    <span v-if="card.flavor_name" class="commander-picker__flavor">
+        {{ $t("components.card_preview.flavor_name_caption", { name: card.flavor_name }) }}
     </span>
     <span
         class="commander-picker__ci"

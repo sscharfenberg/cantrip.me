@@ -118,6 +118,17 @@
         height: auto;
     }
 
+    /** The flavor name the card was found by, on its own row like a translation. */
+    &__flavor {
+        grid-column: 1 / -1;
+
+        opacity: 0.75;
+
+        font-size: 0.8rem;
+        font-style: italic;
+        font-weight: normal;
+    }
+
     &__partner {
         grid-column: 2;
         grid-row: 2;

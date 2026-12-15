@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { combineCI, isSubsetCI } from "../colorIdentity.ts";
+import { colorIdentityLabel, colorIdentitySymbolsHtml, combineCI, isSubsetCI } from "../colorIdentity.ts";
 
 describe("isSubsetCI", () => {
     it("accepts a card whose identity is fully contained in the commander's", () => {
@@ -64,5 +64,46 @@ describe("combineCI", () => {
     it("drops anything outside WUBRG, so colourless never widens an identity", () => {
         expect(combineCI(["C"])).toBe("");
         expect(combineCI(["WC"])).toBe("W");
+    });
+});
+
+describe("colorIdentityLabel", () => {
+    /** Echoes the key, so the assertions read which words were chosen and in which order. */
+    const t = (key: string): string => key.replace("enums.colors.", "").replace("components.commander_picker.", "");
+
+    it("names a colourless identity, with or without letters", () => {
+        expect(colorIdentityLabel(null, t)).toBe("color_identity: C");
+        expect(colorIdentityLabel("", t)).toBe("color_identity: C");
+    });
+
+    it("names a single colour without a conjunction", () => {
+        expect(colorIdentityLabel("B", t)).toBe("color_identity: B");
+    });
+
+    it("joins two colours with the conjunction, in WUBRG order whatever the input's", () => {
+        expect(colorIdentityLabel("GW", t)).toBe("color_identity: W combinations.and G");
+    });
+
+    it("lists more colours with commas before the conjunction", () => {
+        expect(colorIdentityLabel("WUBRG", t)).toBe("color_identity: W, U, B, R combinations.and G");
+    });
+});
+
+describe("colorIdentitySymbolsHtml", () => {
+    const sources = (html: string): string[] => [...html.matchAll(/src="([^"]+)"/g)].map(match => match[1]);
+
+    it("draws one symbol per colour, in WUBRG order whatever the input's", () => {
+        expect(sources(colorIdentitySymbolsHtml("GUW"))).toEqual(["/symbol/W.svg", "/symbol/U.svg", "/symbol/G.svg"]);
+    });
+
+    it("draws the colourless symbol for no colours", () => {
+        expect(sources(colorIdentitySymbolsHtml(null))).toEqual(["/symbol/C.svg"]);
+        expect(sources(colorIdentitySymbolsHtml(""))).toEqual(["/symbol/C.svg"]);
+    });
+
+    it("lets nothing but the colour letters into the markup", () => {
+        expect(colorIdentitySymbolsHtml('R"><script>x</script>')).toBe(
+            '<img src="/symbol/R.svg" alt="R" class="color-identity-tooltip__symbol" />'
+        );
     });
 });

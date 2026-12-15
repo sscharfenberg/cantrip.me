@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CardFormat;
 use App\Enums\CardLegality;
 use App\Formats\FormatProfile;
+use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\OracleCardFace;
 use App\Models\OracleCardLegality;
@@ -128,7 +129,7 @@ class CommandZoneService
         return $shown->map(fn (OracleCard $card) => self::mapCommanderCard(
             $card,
             $matched[$card->id] ?? null,
-            isset($flavored[$card->id]) ? DeckService::newestDefaultCard($card->id, $flavored[$card->id])?->id : null,
+            isset($flavored[$card->id]) ? DeckService::newestDefaultCard($card->id, $flavored[$card->id]) : null,
         ));
     }
 
@@ -443,12 +444,12 @@ class CommandZoneService
      * Expects the `faces` relation to be loaded with at least
      * `oracle_card_id`, `face_index`, `mana_cost`, `type_line`, and `oracle_text`.
      *
-     * `$printingId` is the printing a pick of the card takes in place of its
+     * `$printing` is the printing a pick of the card takes in place of its
      * newest: the one whose flavor name the search found it by, null otherwise.
      *
-     * @return array{id: string, name: string, color_identity: string|null, companion_type: string|null, partner_with_name: string|null, faces: array, matched_translation: array|null, printing_id: string|null}
+     * @return array{id: string, name: string, color_identity: string|null, companion_type: string|null, partner_with_name: string|null, faces: array, matched_translation: array|null, printing_id: string|null, flavor_name: string|null}
      */
-    public static function mapCommanderCard(OracleCard $card, ?array $matchedTranslation = null, ?string $printingId = null): array
+    public static function mapCommanderCard(OracleCard $card, ?array $matchedTranslation = null, ?DefaultCard $printing = null): array
     {
         $allOracleText = $card->faces->pluck('oracle_text')->implode("\n");
         $frontTypeLine = $card->faces->first()?->type_line ?? '';
@@ -468,7 +469,8 @@ class CommandZoneService
             // does not match. Null when the English name explains it, which is
             // the overwhelming majority — see resolveMatchedTranslations().
             'matched_translation' => $matchedTranslation,
-            'printing_id' => $printingId,
+            'printing_id' => $printing?->id,
+            'flavor_name' => $printing?->flavor_name,
         ];
     }
 

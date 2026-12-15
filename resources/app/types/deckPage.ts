@@ -183,6 +183,12 @@ export interface QuickAddCardResult {
     is_basic_land: boolean;
     has_unlimited_copies: boolean;
     copy_limit: number | null;
+    /**
+     * The flavor name the card was found by ("Dracula the Voyager" finds Edgar,
+     * Charmed Groom), carried by the printing {@link default_card_id} adds;
+     * null when the card's own name explains the match.
+     */
+    flavor_name: string | null;
     faces: QuickAddCardFace[];
 }
 

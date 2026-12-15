@@ -242,11 +242,16 @@ class FlavorNameTest extends TestCase
         $deck = Deck::create(['user_id' => $user->id, 'name' => 'Artifacts', 'format' => CardFormat::Legacy->value, 'state' => DeckState::Planned->value, 'collection_mode' => 'A']);
         $this->actingAs($user);
 
+        // The flavor name comes along, so the row can say why the card is there.
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode('dracula the voyager'))
-            ->assertOk()->assertJsonPath('0.default_card_id', $this->dracula->id);
+            ->assertOk()
+            ->assertJsonPath('0.default_card_id', $this->dracula->id)
+            ->assertJsonPath('0.flavor_name', 'Dracula the Voyager // Casket of Native Earth');
         // The newest of the printings carrying it, over the free copy.
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode("mermaid's pendant"))
-            ->assertOk()->assertJsonPath('0.default_card_id', $this->pendant->id);
+            ->assertOk()
+            ->assertJsonPath('0.default_card_id', $this->pendant->id)
+            ->assertJsonPath('0.flavor_name', "Mermaid's Pendant");
         $this->getJson("/api/decks/{$deck->id}/card-search/oracle?q=".urlencode('dracula'))
             ->assertOk()->assertJsonPath('0.printing.id', $this->dracula->id);
         $this->getJson('/api/cards/lookup?q='.urlencode('dracula'))
@@ -258,18 +263,25 @@ class FlavorNameTest extends TestCase
         $this->getJson('/api/cards/lookup?q='.urlencode('bird machine'))
             ->assertOk()->assertJsonPath('cards.0.printing_id', $birdMachine->id);
 
-        // The card's own name: the usual printing.
+        // The card's own name: the usual printing, and no flavor name.
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode('wedding ring'))
-            ->assertOk()->assertJsonPath('0.default_card_id', $free->id);
+            ->assertOk()
+            ->assertJsonPath('0.default_card_id', $free->id)
+            ->assertJsonPath('0.flavor_name', null);
         $this->getJson('/api/cards/lookup?q='.urlencode('edgar charmed'))
             ->assertOk()->assertJsonPath('cards.0.printing_id', $regular->id);
 
         // Printing tokens that let no printing carrying it through: the usual
         // printing among those they let through, the free copy first.
+        // Nor a flavor name the printing added does not carry.
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode('dracula set:dbl'))
-            ->assertOk()->assertJsonPath('0.default_card_id', $doubleFeature->id);
+            ->assertOk()
+            ->assertJsonPath('0.default_card_id', $doubleFeature->id)
+            ->assertJsonPath('0.flavor_name', null);
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode("mermaid's pendant -set:sld -set:p30"))
-            ->assertOk()->assertJsonPath('0.default_card_id', $free->id);
+            ->assertOk()
+            ->assertJsonPath('0.default_card_id', $free->id)
+            ->assertJsonPath('0.flavor_name', null);
     }
 
     /**
@@ -427,14 +439,20 @@ class FlavorNameTest extends TestCase
         $this->actingAs($user);
 
         $this->getJson('/api/commander?format=commander&rule0=1&q='.urlencode('sonya gomez'))
-            ->assertOk()->assertJsonPath('0.printing_id', $twin->id);
+            ->assertOk()
+            ->assertJsonPath('0.printing_id', $twin->id)
+            ->assertJsonPath('0.flavor_name', 'Sonya Gomez, Learning Together');
         $this->getJson("/api/decks/{$deck->id}/oracle-cards?q=".urlencode('sonya gomez'))
             ->assertOk()->assertJsonPath('0.default_card_id', $twin->id);
         $this->getJson('/api/oathbreaker?format=oathbreaker&type=planeswalker&rule0=1&q='.urlencode('kitten mentor'))
-            ->assertOk()->assertJsonPath('0.printing_id', $kitten->id);
+            ->assertOk()
+            ->assertJsonPath('0.printing_id', $kitten->id)
+            ->assertJsonPath('0.flavor_name', 'Kitten Mentor');
         // Its own name: no printing of its own, the newest as always.
         $this->getJson('/api/commander?format=commander&rule0=1&q='.urlencode('loran'))
-            ->assertOk()->assertJsonPath('0.printing_id', null);
+            ->assertOk()
+            ->assertJsonPath('0.printing_id', null)
+            ->assertJsonPath('0.flavor_name', null);
     }
 
     #[Test]
