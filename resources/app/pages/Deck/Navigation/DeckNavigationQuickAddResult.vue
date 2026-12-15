@@ -36,10 +36,12 @@ const colorIdentity = computed(() =>
  * (`html: true`) of the label and markup built from the colour letters alone.
  * Rendered beside the button and fixed to the viewport, so the popover's top
  * layer holds it and its scrolling list does not clip it. Hover and focus
- * only: a click adds the card.
+ * only: a click adds the card. Gone once the add starts: the button turns
+ * disabled, and a disabled button that had focus fires no blur that would
+ * close it.
  */
 const tooltip = computed(() =>
-    props.enforcesColorIdentity
+    props.enforcesColorIdentity && !props.state
         ? {
               content:
                   `<span class="color-identity-tooltip">${t("components.commander_picker.color_identity")}` +

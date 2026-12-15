@@ -87,6 +87,8 @@ describe("DeckNavigationQuickAddResult", () => {
 
         await wrapper.setProps({ state: "adding" });
         expect(wrapper.find("button").attributes("disabled")).toBeDefined();
+        // Its tooltip closes with it: a disabled button fires no blur.
+        expect(wrapper.find("button").attributes("data-tooltip")).toBeUndefined();
     });
 
     it("confirms the add in place of the faces", () => {
