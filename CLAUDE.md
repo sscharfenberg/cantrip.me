@@ -144,7 +144,8 @@ Each deck-owner pair resolves to one of three modes that drive UI gating and dat
 **Versioning:**
 - Single source of truth: `package.json#version`. `config/app.php` reads it directly (`json_decode(file_get_contents(base_path('package.json')))->version`) — frozen into `bootstrap/cache/config.php` by `php artisan config:cache` at deploy time, so no per-request reads.
 - **No** `APP_VERSION` in `.env` — it isn't consumed anywhere.
-- Release flow: bump `package.json` version (when user-visible) → merge or push to `main` → `ct deploy --prod` from the workstation once `main`'s CI is green (the server-side `cantrip-prod-deploy` refuses a commit whose required checks are not green). No tags involved. Deploys in `docs/deployment.md`, CI in `docs/github-actions.md`.
+- Release flow: merge or push to `main` → `ct deploy --prod` from the workstation once `main`'s CI is green (the server-side `cantrip-prod-deploy` refuses a commit whose required checks are not green). No tags involved. Deploys in `docs/deployment.md`, CI in `docs/github-actions.md`.
+- **A version bump or release (a `package.json` version change, a `[chore]: release X` commit) only when the owner asks for that specifically.** "Commit", "push" or "deploy to prod" never include one, however user-visible the change.
 
 **Forms and API calls:**
 - Form submission uses `fetch()` with JSON (not Inertia form helpers or traditional HTML forms) for flows that need fine-grained control (e.g. 2FA challenge)
