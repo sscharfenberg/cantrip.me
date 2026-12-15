@@ -6,10 +6,10 @@ namespace App\Enums;
  * The deck-building sites a deck address on the deck import may point to.
  *
  * Those cantrip.me reads ({@see readable()}) answer a public deck to a plain
- * request. The others answer no program that is not a browser — Moxfield
- * until its support approves our User-Agent, TappedOut, Deckstats and
- * AetherHub behind a Cloudflare challenge — and the import names the export
- * to use there instead.
+ * request. The others do not: Moxfield grants no site with a deck builder
+ * access to its decks, and TappedOut, Deckstats and AetherHub answer no
+ * program that is not a browser (a Cloudflare challenge). The import names
+ * the export to use there instead.
  */
 enum DeckSite: string
 {

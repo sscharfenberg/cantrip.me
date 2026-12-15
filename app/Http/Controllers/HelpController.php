@@ -79,7 +79,8 @@ class HelpController extends Controller
      */
     public function import(): Response
     {
-        $refused = array_filter(DeckSite::cases(), fn (DeckSite $site): bool => ! $site->readable());
+        // Moxfield has a sentence of its own: it refuses sites with a deck builder.
+        $refused = array_filter(DeckSite::cases(), fn (DeckSite $site): bool => ! $site->readable() && $site !== DeckSite::Moxfield);
         $refusedLabels = array_map(fn (DeckSite $site): string => $site->label(), $refused);
         sort($refusedLabels);
 

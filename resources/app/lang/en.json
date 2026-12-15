@@ -1930,6 +1930,7 @@
                         "dragonshield": "Dragon Shield: export the deck as CSV. It names the cards only, so each gets the printing Quick Add would pick."
                     },
                     "address": "Instead of a file, the deck file import loads a deck from its address on {sites}. The deck has to be public there; it is read as a deck list and goes through the review.",
+                    "address_moxfield": "Moxfield does not let sites with a deck builder, such as cantrip.me, load its decks: export the deck there with \"Copy Plain Text\", then paste the list or upload it as a .txt file.",
                     "address_refused": "{sites} let no other server read their decks: export the deck there as text and paste it."
                 },
                 "grammar": {

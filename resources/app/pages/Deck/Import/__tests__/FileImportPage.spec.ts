@@ -376,7 +376,11 @@ describe("Deck FileImportPage — a deck's address instead of a file", () => {
     it("says why an address is refused, on the field and in the steps", async () => {
         http.json(
             "/decks/import/address",
-            { errors: { address: ["Moxfield does not let cantrip.me load its decks yet."] } },
+            {
+                errors: {
+                    address: ["Moxfield does not let sites with a deck builder, such as cantrip.me, load its decks."]
+                }
+            },
             422
         );
         const wrapper = render();
@@ -385,9 +389,11 @@ describe("Deck FileImportPage — a deck's address instead of a file", () => {
 
         expect(steps(wrapper)[0]).toMatchObject({
             state: "failed",
-            detail: "Moxfield does not let cantrip.me load its decks yet."
+            detail: "Moxfield does not let sites with a deck builder, such as cantrip.me, load its decks."
         });
-        expect(wrapper.text()).toContain("Moxfield does not let cantrip.me load its decks yet.");
+        expect(wrapper.text()).toContain(
+            "Moxfield does not let sites with a deck builder, such as cantrip.me, load its decks."
+        );
         expect(wrapper.findAllComponents(MonoSelect)).toHaveLength(0);
     });
 

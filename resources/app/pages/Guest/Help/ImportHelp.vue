@@ -201,7 +201,10 @@ const LIST_EXAMPLE = [
         <section id="deck-address" class="help-section">
             <headline :size="4">{{ $t("pages.help.import.toc.deck-address") }}</headline>
             <paragraph>{{ $t("pages.help.import.decks.address", { sites: join(deckSites) }) }}</paragraph>
-            <paragraph>{{ $t("pages.help.import.decks.address_refused", { sites: join(refusedSites) }) }}</paragraph>
+            <paragraph>{{ $t("pages.help.import.decks.address_moxfield") }}</paragraph>
+            <paragraph v-if="refusedSites.length > 0">{{
+                $t("pages.help.import.decks.address_refused", { sites: join(refusedSites) })
+            }}</paragraph>
         </section>
     </section>
 

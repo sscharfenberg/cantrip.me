@@ -26,7 +26,7 @@ const render = (attachTo?: HTMLElement) =>
                 { source: "archidekt", columns: [column("category", "category_zone", false)] }
             ],
             deckSites: ["Archidekt", "Scryfall"],
-            refusedSites: ["Moxfield", "TappedOut"],
+            refusedSites: ["Deckstats", "TappedOut"],
             values: {
                 condition: ["mint", "poor"],
                 language: ["en", "de"],
@@ -112,8 +112,20 @@ describe("ImportHelp", () => {
 
         expect(text).toContain("Zustand: mint, poor.");
         expect(text).toContain("Von Archidekt, Scryfall.");
-        expect(text).toContain("Nicht Moxfield, TappedOut.");
+        expect(text).toContain("Nicht Deckstats, TappedOut.");
         expect(text).toContain("2 MB, 500 Zeilen, 20000 Zeichen.");
+    });
+
+    it("says why Moxfield's decks do not load from their address, apart from the sites that answer no server", () => {
+        const paragraphs = render()
+            .findAll("#deck-address p")
+            .map(paragraph => paragraph.text());
+
+        expect(paragraphs).toEqual([
+            "pages.help.import.decks.address",
+            "pages.help.import.decks.address_moxfield",
+            "pages.help.import.decks.address_refused"
+        ]);
     });
 
     it("gives every row of its CSV examples a printing the import finds: a Scryfall ID, or a set and number", () => {

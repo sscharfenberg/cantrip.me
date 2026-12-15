@@ -1930,6 +1930,7 @@
                         "dragonshield": "Dragon Shield: das Deck als CSV exportieren. Es nennt nur die Karten, daher bekommt jede die Druckversion, die Quick Add wählen würde."
                     },
                     "address": "Statt einer Datei lädt der Import einer Deckdatei ein Deck über seine Adresse auf {sites}. Das Deck muss dort öffentlich sein; es wird als Deckliste gelesen und geht durch die Prüfung.",
+                    "address_moxfield": "Moxfield lässt Seiten mit einem Deckbuilder, wie cantrip.me, keine Decks laden: Exportiere das Deck dort mit „Copy Plain Text“ und füge die Liste ein oder lade sie als .txt-Datei hoch.",
                     "address_refused": "{sites} lassen keinen anderen Server ihre Decks lesen: Exportiere das Deck dort als Text und füge es ein."
                 },
                 "grammar": {

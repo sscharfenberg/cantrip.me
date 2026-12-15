@@ -115,7 +115,7 @@ return [
         'address' => [
             'unknown_site' => 'Von dieser Adresse kann cantrip.me keine Decks laden. Öffentliche Decks lädt es von :sites.',
             'site_refuses' => ':site lässt cantrip.me keine Decks laden. Exportiere das Deck dort als Text und lade die Datei hoch oder füge die Liste ein.',
-            'site_refuses_moxfield' => 'Moxfield lässt cantrip.me noch keine Decks laden. Wähle auf Moxfield „Export“ → „Copy Plain Text“ und füge die Liste ein.',
+            'site_refuses_moxfield' => 'Moxfield lässt Seiten mit einem Deckbuilder, wie cantrip.me, keine Decks laden. Exportiere das Deck stattdessen auf Moxfield: Wähle „Export“ → „Copy Plain Text“ und füge die Liste ein, oder speichere sie als .txt-Datei und lade diese hoch.',
             'not_a_deck' => 'Diese Adresse ist kein Deck auf :site. Kopiere die Adresse der Seite des Decks selbst.',
             'not_public' => ':site hat unter dieser Adresse kein öffentliches Deck: Es ist privat, gelöscht oder hat nie existiert.',
             'no_answer' => ':site hat nicht wie erwartet geantwortet. Versuch es später noch einmal oder exportiere das Deck dort und lade die Datei hoch.',

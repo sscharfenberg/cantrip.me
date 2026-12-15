@@ -57,7 +57,7 @@ class HelpPageTest extends TestCase
             }
         }
         $this->assertSame(DeckSite::readableLabels(), $props['deckSites']);
-        $this->assertSame(['AetherHub', 'Deckstats', 'Moxfield', 'TappedOut'], $props['refusedSites']);
+        $this->assertSame(['AetherHub', 'Deckstats', 'TappedOut'], $props['refusedSites']);
         $this->assertSame(['main', 'side', 'maybe'], $props['values']['zone']);
         $this->assertContains('near_mint', $props['values']['condition']);
         $this->assertSame(['nonfoil', 'foil', 'etched'], $props['values']['finish']);

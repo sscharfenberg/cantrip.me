@@ -115,7 +115,7 @@ return [
         'address' => [
             'unknown_site' => 'cantrip.me cannot load decks from this address. It loads public decks from :sites.',
             'site_refuses' => ':site does not let cantrip.me load its decks. Export the deck there as text, then upload the file or paste the list.',
-            'site_refuses_moxfield' => 'Moxfield does not let cantrip.me load its decks yet. On Moxfield, choose "Export" → "Copy Plain Text" and paste the list.',
+            'site_refuses_moxfield' => 'Moxfield does not let sites with a deck builder, such as cantrip.me, load its decks. Export the deck on Moxfield instead: choose "Export" → "Copy Plain Text", then paste the list, or save it as a .txt file and upload that.',
             'not_a_deck' => 'This address is not a deck on :site. Copy the address of the deck\'s own page.',
             'not_public' => ':site has no public deck at this address: it is private, deleted or never existed.',
             'no_answer' => ':site did not answer as expected. Try again later, or export the deck there and upload the file.',
