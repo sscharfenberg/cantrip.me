@@ -154,7 +154,7 @@ function onSelect(target: Color | null): void {
         <button
             v-if="interactive"
             :popovertarget="popoverId"
-            class="badge rulebreaker-badge__trigger"
+            class="badge info rulebreaker-badge__trigger"
             v-tooltip="tooltip"
             :disabled="processing"
         >

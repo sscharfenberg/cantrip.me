@@ -103,7 +103,7 @@ function onSelect(target: number | null): void {
         <button
             v-if="canEdit"
             :popovertarget="popoverId"
-            class="badge bracket-badge__trigger"
+            class="badge info bracket-badge__trigger"
             v-tooltip="tooltip"
             :disabled="processing"
         >
