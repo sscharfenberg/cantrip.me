@@ -201,6 +201,9 @@ function onSelect(target: Color | null): void {
 
 <style scoped lang="scss">
 .rulebreaker-badge {
+    /* A flex container, so the trigger stretches to the badge row's height like every other badge. */
+    display: inline-flex;
+
     &__trigger {
         cursor: pointer;
         anchor-name: v-bind(reference);

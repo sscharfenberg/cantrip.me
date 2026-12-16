@@ -152,6 +152,9 @@ function onSelect(target: number | null): void {
 
 <style scoped lang="scss">
 .bracket-badge {
+    /* A flex container, so the trigger stretches to the badge row's height like every other badge. */
+    display: inline-flex;
+
     &__trigger {
         cursor: pointer;
         anchor-name: v-bind(reference);
