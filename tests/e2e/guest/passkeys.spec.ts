@@ -81,9 +81,9 @@ const withoutPasskeyAutofill = async (page: Page): Promise<void> => {
 
 /** Answer the dashboard's password prompt. */
 const confirmPassword = async (page: Page): Promise<void> => {
-    const prompt = page.locator("dialog", { has: page.locator("#passkey-password") });
+    const prompt = page.locator("dialog", { has: page.locator("#password-confirm") });
     await expect(prompt).toBeVisible();
-    await page.locator("#passkey-password").fill(USER.password);
+    await page.locator("#password-confirm").fill(USER.password);
     await prompt.getByRole("button", { name: "Bestätigen" }).click();
     await expect(prompt).toBeHidden();
 };

@@ -80,10 +80,10 @@ const addButton = (wrapper: ReturnType<typeof section>) =>
 
 /** Type a password into the prompt and submit it. */
 const submitPassword = async (password: string): Promise<void> => {
-    const field = document.querySelector("#passkey-password") as HTMLInputElement;
+    const field = document.querySelector("#password-confirm") as HTMLInputElement;
     field.value = password;
     field.dispatchEvent(new Event("input"));
-    (document.querySelector("#passkey-password-form") as HTMLFormElement).dispatchEvent(
+    (document.querySelector("#password-confirm-form") as HTMLFormElement).dispatchEvent(
         new Event("submit", { cancelable: true })
     );
     await flushPromises();
@@ -109,9 +109,9 @@ describe("DashboardPasskeys", () => {
                             last_used: "Zuletzt benutzt: {date}",
                             never_used: "noch nie",
                             remove_label: "Passkey „{name}“ entfernen",
-                            delete_modal: { intro: "Möchtest du „{name}“ entfernen? Dein Passwort bleibt." },
-                            password_modal: { intro: "Danach fragen wir {duration} lang nicht mehr." }
-                        }
+                            delete_modal: { intro: "Möchtest du „{name}“ entfernen? Dein Passwort bleibt." }
+                        },
+                        password_confirm: { intro: "Danach fragen wir {duration} lang nicht mehr." }
                     }
                 }
             }
@@ -171,14 +171,14 @@ describe("DashboardPasskeys", () => {
         };
         const wrapper = section();
         await flushPromises();
-        expect(document.querySelector("#passkey-password")).toBeNull();
+        expect(document.querySelector("#password-confirm")).toBeNull();
 
         await addButton(wrapper)!.trigger("click");
         await flushPromises();
 
         // The detour: the prompt is up — straight from the mount's 423, with no request of its
         // own — and nothing has asked the browser for a passkey yet.
-        expect(document.querySelector("#passkey-password")).not.toBeNull();
+        expect(document.querySelector("#password-confirm")).not.toBeNull();
         expect(requests()).toStrictEqual(["GET /user/passkeys/options"]);
         expect(webauthn.startRegistration).not.toHaveBeenCalled();
         // …and it says for how long it will not ask again — the server's setting, in words.
@@ -195,7 +195,7 @@ describe("DashboardPasskeys", () => {
             "GET /user/passkeys/options"
         ]);
         expect(webauthn.startRegistration).toHaveBeenCalledExactlyOnceWith({ optionsJSON: { challenge: "c1" } });
-        expect(document.querySelector("#passkey-password")).toBeNull();
+        expect(document.querySelector("#password-confirm")).toBeNull();
     });
 
     it("keeps the prompt open with the server's message when the password is wrong", async () => {
@@ -212,7 +212,7 @@ describe("DashboardPasskeys", () => {
 
         await submitPassword("falsch");
 
-        expect(document.querySelector("#passkey-password")).not.toBeNull();
+        expect(document.querySelector("#password-confirm")).not.toBeNull();
         expect(document.body.textContent).toContain("Falsches Passwort.");
         expect(webauthn.startRegistration).not.toHaveBeenCalled();
     });

@@ -3,12 +3,11 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Notifications\PasswordChangedNotification;
 use App\Services\UserSessions;
 use App\Traits\PasswordValidationRules;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\UpdatesUserPasswords;
 
 class UpdateUserPassword implements UpdatesUserPasswords
@@ -23,6 +22,9 @@ class UpdateUserPassword implements UpdatesUserPasswords
      * password. Whoever else held a session or a "remember me" cookie of this
      * account is signed out: the other sessions end and the remember token
      * rotates. This device stays signed in, and stays remembered if it was.
+     * Then the account holder is mailed — a password change is the one
+     * security event a thief would want to go unnoticed; through `rescue()`,
+     * so a mail server that refuses cannot undo a change that succeeded.
      *
      * @param  array<string, string>  $input
      */
@@ -34,17 +36,12 @@ class UpdateUserPassword implements UpdatesUserPasswords
             'password_confirmation' => ['required', 'string'],
         ])->validate();
 
-        $user->forceFill([
-            'password' => Hash::make($input['password']),
-            'remember_token' => Str::random(60),
-        ])->save();
+        $user->forceFill(['password' => Hash::make($input['password'])])->save();
 
         $request = request();
-        UserSessions::endAllExcept($user, $request->hasSession() ? $request->session()->getId() : null);
+        $current = $request->hasSession() ? $request->session()->getId() : null;
+        UserSessions::forgetRememberedDevices($user, $request, fn () => UserSessions::endAllExcept($user, $current));
 
-        $guard = Auth::guard(config('fortify.guard'));
-        if ($request->cookies->has($guard->getRecallerName())) {
-            $guard->login($user, remember: true);
-        }
+        rescue(fn () => $user->notify(new PasswordChangedNotification));
     }
 }

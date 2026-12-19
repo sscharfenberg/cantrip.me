@@ -8,7 +8,9 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\User\ConfirmPasswordController;
 use App\Http\Controllers\User\DeleteAccountController;
 use App\Http\Controllers\User\PasskeyController;
+use App\Http\Controllers\User\SessionController;
 use App\Http\Middleware\HandleControllerPrecognitiveRequest;
+use App\Services\UserSessions;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -155,6 +157,27 @@ Route::middleware([HandleControllerPrecognitiveRequest::class])->group(function 
             ->middleware($twoFactorMiddleware)
             ->name('two-factor.regenerate-recovery-codes');
     }
+});
+
+/******************************************************************************
+ * Signed-in devices — the dashboard's list of the user's sessions
+ *
+ * Signing out one device or every other one ends the sessions and voids
+ * "remember me" (UserSessions). Both sit behind `password.confirm`: a JSON
+ * request answers 423 until the password is confirmed (POST /confirm-password
+ * above), which the section turns into a password prompt, as for passkeys — a
+ * session left open on a shared computer must not be able to sign its owner
+ * out everywhere else. `{device}` is a session's key, never its id. Named
+ * throttle buckets, counted apart from every other throttle.
+ *****************************************************************************/
+Route::middleware(array_filter(['auth:web', Features::enabled(Features::emailVerification()) ? 'verified' : null, 'password.confirm']))->group(function () {
+    Route::delete('/user/sessions/{device}', [SessionController::class, 'destroy'])
+        ->where('device', '[0-9a-f]{'.UserSessions::KEY_LENGTH.'}')
+        ->middleware('throttle:30,1,session-destroy')
+        ->name('user-sessions.destroy');
+    Route::delete('/user/sessions', [SessionController::class, 'destroyOthers'])
+        ->middleware('throttle:10,1,session-destroy-others')
+        ->name('user-sessions.destroy-others');
 });
 
 /******************************************************************************

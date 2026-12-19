@@ -45,6 +45,14 @@ return [
         'action' => 'Meine Passkeys anzeigen',
     ],
 
+    'password_changed' => [
+        'subject' => 'Dein Passwort wurde geändert',
+        'line1' => 'Das Passwort deines Kontos bei cantrip.me wurde gerade geändert, und alle anderen Geräte, auf denen du angemeldet warst, wurden abgemeldet.',
+        'line2' => 'Wenn du es geändert hast, ist nichts weiter zu tun.',
+        'line3' => 'Wenn nicht, hat jemand anderes Zugang zu deinem Konto: Vergib über „Passwort vergessen“ ein neues Passwort und prüfe danach die Passkeys und angemeldeten Geräte in deinem Dashboard.',
+        'action' => 'Neues Passwort vergeben',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall-Update fehlgeschlagen: :command',
         'intro' => 'Ein Scryfall-Update-Schritt ist auf :site (Server :host) fehlgeschlagen.',

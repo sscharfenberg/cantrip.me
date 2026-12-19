@@ -45,6 +45,14 @@ return [
         'action' => 'Show my passkeys',
     ],
 
+    'password_changed' => [
+        'subject' => 'Your password was changed',
+        'line1' => 'The password of your cantrip.me account was just changed, and every other device signed in to your account was signed out.',
+        'line2' => 'If you changed it, there is nothing more to do.',
+        'line3' => 'If you did not, somebody else has access to your account: choose a new password through “Forgot password”, then check the passkeys and signed-in devices on your dashboard.',
+        'action' => 'Choose a new password',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall update failed: :command',
         'intro' => 'A scryfall update step failed on :site (server :host).',

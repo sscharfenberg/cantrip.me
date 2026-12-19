@@ -32,8 +32,8 @@ import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import { usePasskeyManagement } from "Composables/usePasskeyManagement.ts";
 import type { PasskeyActionResult } from "Composables/usePasskeyManagement.ts";
 import type { Passkey, PasskeyPageProps } from "Types/passkeys.ts";
+import PasswordConfirmModal from "../PasswordConfirmModal.vue";
 import PasskeyDeleteModal from "./PasskeyDeleteModal.vue";
-import PasskeyPasswordModal from "./PasskeyPasswordModal.vue";
 import PasskeyRenameModal from "./PasskeyRenameModal.vue";
 import PasskeyRow from "./PasskeyRow.vue";
 
@@ -169,7 +169,7 @@ onMounted(() => {
         @confirm="onRemove"
         @close="removing = null"
     />
-    <passkey-password-modal
+    <password-confirm-modal
         v-if="pending"
         :error="passwordError"
         :processing="confirming || processing"

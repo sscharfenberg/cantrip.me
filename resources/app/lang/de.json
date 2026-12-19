@@ -402,18 +402,38 @@
                     "manager": "Falls dein Gerät den Passkey danach noch anbietet, lösche ihn auch in deinem Passwortmanager.",
                     "confirm": "Entfernen"
                 },
-                "password_modal": {
-                    "header": "Passwort bestätigen",
-                    "intro": "Bitte bestätige mit deinem Passwort, dass du es bist. Danach fragen wir {duration} lang nicht mehr danach.",
-                    "label": "Passwort",
-                    "submit": "Bestätigen"
-                },
                 "errors": {
                     "request": "Die Anfrage konnte nicht abgeschlossen werden. Bitte versuch es noch einmal.",
                     "throttled": "Zu viele Versuche. Bitte warte eine Minute und versuch es dann noch einmal.",
                     "not_saved": "Der Passkey konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
                     "ceremony": "Der Passkey konnte nicht erstellt werden. Bitte versuch es noch einmal.",
                     "exists": "In diesem Passwortmanager ist schon ein Passkey für dein Konto gespeichert – du kannst ihn bereits zum Anmelden nutzen."
+                }
+            },
+            "password_confirm": {
+                "header": "Passwort bestätigen",
+                "intro": "Bitte bestätige mit deinem Passwort, dass du es bist. Danach fragen wir {duration} lang nicht mehr danach.",
+                "label": "Passwort",
+                "submit": "Bestätigen"
+            },
+            "sessions": {
+                "link": "Geräte",
+                "headline": "Angemeldete Geräte",
+                "intro": "Hier siehst du die Geräte, auf denen dein Konto gerade angemeldet ist. Erkennst du eines nicht, melde es ab und ändere dein Passwort. Wenn du ein Gerät abmeldest, endet auch „Login merken“ auf allen anderen Geräten: Sie bleiben vorerst angemeldet, fragen aber nach deinem Passwort, sobald ihre Sitzung endet. „Überall sonst abmelden“ erreicht auch gemerkte Geräte, die hier nicht aufgeführt sind.",
+                "list_label": "Deine angemeldeten Geräte",
+                "device": "{browser} auf {os}",
+                "unknown_browser": "Unbekannter Browser",
+                "this_device": "Dieses Gerät",
+                "last_active": "Zuletzt aktiv: {date}",
+                "ip": "IP-Adresse {ip}",
+                "sign_out": "Abmelden",
+                "sign_out_label": "{device} abmelden",
+                "sign_out_others": "Überall sonst abmelden",
+                "signed_out": "Das Gerät wurde abgemeldet.",
+                "signed_out_others": "Alle anderen Geräte wurden abgemeldet.",
+                "errors": {
+                    "request": "Die Anfrage konnte nicht abgeschlossen werden. Bitte versuch es noch einmal.",
+                    "throttled": "Zu viele Versuche. Bitte warte eine Minute und versuch es dann noch einmal."
                 }
             },
             "profile": {
@@ -614,6 +634,9 @@
             "registration_2fa_title": "Zwei-Faktor-Authentifizierung:",
             "registration_2fa_text": "Die Zwei-Faktor-Authentifizierung bietet eine zusätzliche Sicherheitsebene für dein Benutzerkonto und stellt sicher, dass nur du auf dein Konto zugreifen kannst, auch, wenn jemand anderes dein Passwort kennt. Zu diesem Zweck musst du zusätzlich zu deinem Passwort eine weitere Authentifizierungsmaßnahme durchführen (z. B. einen an ein mobiles Gerät gesandten Code eingeben). Wir werden dich über das von uns eingesetzte Verfahren informieren;",
             "registration_2fa_legal": "Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b) DSGVO).",
+            "registration_sessions_title": "Angemeldete Geräte:",
+            "registration_sessions_text": "Solange du angemeldet bist, speichern wir für jedes Gerät eine Sitzung: die IP-Adresse und die Browserkennung (User-Agent) der letzten Anfrage und deren Zeitpunkt. Wir zeigen sie nur dir, in deinem Dashboard, damit du deine Geräte erkennst und ein Gerät, das du nicht kennst, abmelden kannst. Eine Sitzung wird gelöscht, wenn du dich abmeldest, wenn du sie im Dashboard abmeldest, sonst läuft sie zwei Stunden nach ihrer letzten Anfrage ab und wird spätestens in der folgenden Nacht gelöscht;",
+            "registration_sessions_legal": "Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b) DSGVO). Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f) DSGVO).",
             "mailtrap_title": "Mailtrap:",
             "mailtrap_text": "Versand der E-Mails, die zum Nutzerkonto gehören: Bestätigung der E-Mail-Adresse, Link zum Zurücksetzen des Passworts, Erinnerung an den Benutzernamen. Mailtrap verarbeitet dabei die E-Mail-Adresse und den Inhalt der E-Mail, der den Benutzernamen enthalten kann. Railsware Products Studio LLC, die Betreiberin von Mailtrap, hat ihren Sitz in den USA; die Übermittlung in die USA geschieht auf Grundlage des EU-U.S. Data Privacy Framework sowie der Standardvertragsklauseln im Auftragsverarbeitungsvertrag;",
             "registration_noretention_title": "Keine Aufbewahrungspflicht für Daten:",

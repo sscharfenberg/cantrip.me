@@ -402,18 +402,38 @@
                     "manager": "If your device still offers this passkey afterwards, delete it in your password manager too.",
                     "confirm": "Remove"
                 },
-                "password_modal": {
-                    "header": "Confirm your password",
-                    "intro": "Please confirm with your password that it's you. We won't ask again for the next {duration}.",
-                    "label": "Password",
-                    "submit": "Confirm"
-                },
                 "errors": {
                     "request": "The request could not be completed. Please try again.",
                     "throttled": "Too many attempts. Please wait a minute and try again.",
                     "not_saved": "The passkey could not be saved. Please try again.",
                     "ceremony": "The passkey could not be created. Please try again.",
                     "exists": "This password manager already holds a passkey for your account – you can already sign in with it."
+                }
+            },
+            "password_confirm": {
+                "header": "Confirm your password",
+                "intro": "Please confirm with your password that it's you. We won't ask again for the next {duration}.",
+                "label": "Password",
+                "submit": "Confirm"
+            },
+            "sessions": {
+                "link": "Devices",
+                "headline": "Signed-in devices",
+                "intro": "These are the devices your account is signed in on right now. If you don't recognise one, sign it out and change your password. Signing out a device also ends “Remember me” on every other device: they stay signed in for now, but ask for your password once their session ends. “Sign out everywhere else” reaches remembered devices that are not listed here, too.",
+                "list_label": "Your signed-in devices",
+                "device": "{browser} on {os}",
+                "unknown_browser": "Unknown browser",
+                "this_device": "This device",
+                "last_active": "Last active {date}",
+                "ip": "IP address {ip}",
+                "sign_out": "Sign out",
+                "sign_out_label": "Sign out {device}",
+                "sign_out_others": "Sign out everywhere else",
+                "signed_out": "The device was signed out.",
+                "signed_out_others": "Every other device was signed out.",
+                "errors": {
+                    "request": "The request could not be completed. Please try again.",
+                    "throttled": "Too many attempts. Please wait a minute and try again."
                 }
             },
             "profile": {
@@ -614,6 +634,9 @@
             "registration_2fa_title": "Two-factor authentication:",
             "registration_2fa_text": "Two-factor authentication provides an additional layer of security for your user account and ensures that only you can access your account, even if someone else knows your password. For this purpose, you must perform an additional authentication measure in addition to your password (e.g., enter a code sent to a mobile device). We will inform you about the method we use;",
             "registration_2fa_legal": "Contract performance and pre-contractual inquiries (Art. 6(1)(b) GDPR).",
+            "registration_sessions_title": "Signed-in devices:",
+            "registration_sessions_text": "While you are signed in, we keep a session for each device: the IP address and browser identification (user agent) of its last request and when that was. We show them only to you, on your dashboard, so you can recognise your devices and sign out one you do not know. A session is deleted when you sign out, when you sign it out from the dashboard, and otherwise expires two hours after its last request and is deleted the following night at the latest;",
+            "registration_sessions_legal": "Contract performance and pre-contractual inquiries (Art. 6(1)(b) GDPR). Legitimate interests (Art. 6(1)(f) GDPR).",
             "mailtrap_title": "Mailtrap:",
             "mailtrap_text": "Sending the emails that belong to the user account: confirming the email address, the link for resetting the password, the reminder of the username. In doing so, Mailtrap processes the email address and the content of the email, which may contain the username. Railsware Products Studio LLC, the operator of Mailtrap, is based in the USA; the transfer to the USA is based on the EU-U.S. Data Privacy Framework and the standard contractual clauses in the data processing agreement;",
             "registration_noretention_title": "No data retention obligation:",

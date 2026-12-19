@@ -1,17 +1,16 @@
 <script setup lang="ts">
 /******************************************************************************
- * PasskeyPasswordModal
- * "Confirm it is you" — shown only when the server has asked for it, in front of adding or
- * removing a passkey.
+ * PasswordConfirmModal
+ * "Confirm it is you" — shown only when the server has asked for it, in front of an action that
+ * sits behind `password.confirm`: adding or removing a passkey, signing out a device.
  *
- * Only when asked: both actions sit behind `password.confirm`, which stays satisfied for
- * `auth.password_timeout` after any confirmation, so the section first simply tries and opens this
- * on a 423 (usePasskeyManagement). Once confirmed, the section re-runs the action from this
- * dialog's own button press — so for "add", the browser's passkey dialog follows a click the user
- * just made.
+ * Only when asked: `password.confirm` stays satisfied for `auth.password_timeout` after any
+ * confirmation, so a section first simply tries and opens this on a 423 (usePasskeyManagement,
+ * useSignedInDevices). Once confirmed, the section re-runs the action from this dialog's own button
+ * press — so for "add a passkey", the browser's passkey dialog follows a click the user just made.
  *
- * Why the password at all: a passkey is a permanent way into the account, and a session left open
- * on a shared computer must not be enough to plant one.
+ * Why the password at all: a session left open on a shared computer must not be enough to plant a
+ * passkey, or to sign its owner out everywhere else.
  *
  * It says how long: "for the next 3 hours", from the server's own setting, rather than a "for a
  * while" that leaves the user guessing when they will be asked again.
@@ -45,7 +44,7 @@ const { formatDuration } = useFormatting();
 
 /** The intro, naming how long the confirmation lasts in the user's language ("3 Stunden"). */
 const intro = computed(() =>
-    t("pages.dashboard.passkeys.password_modal.intro", { duration: formatDuration(props.confirmedFor) })
+    t("pages.dashboard.password_confirm.intro", { duration: formatDuration(props.confirmedFor) })
 );
 
 const password = ref("");
@@ -56,21 +55,21 @@ onMounted(() => passwordRef.value?.focus());
 
 <template>
     <modal @close="emit('close')">
-        <template #header>{{ $t("pages.dashboard.passkeys.password_modal.header") }}</template>
-        <form id="passkey-password-form" class="form" novalidate @submit.prevent="emit('confirm', password)">
+        <template #header>{{ $t("pages.dashboard.password_confirm.header") }}</template>
+        <form id="password-confirm-form" class="form" novalidate @submit.prevent="emit('confirm', password)">
             <form-legend :items="[{ slot: 'intro', icon: 'security' }]">
                 <template #intro>{{ intro }}</template>
             </form-legend>
             <form-group
-                for-id="passkey-password"
-                :label="$t('pages.dashboard.passkeys.password_modal.label')"
+                for-id="password-confirm"
+                :label="$t('pages.dashboard.password_confirm.label')"
                 :required="true"
                 addon-icon="key"
                 :error="error"
                 :invalid="!!error"
             >
                 <input
-                    id="passkey-password"
+                    id="password-confirm"
                     ref="passwordRef"
                     v-model="password"
                     :type="showPassword ? 'text' : 'password'"
@@ -97,12 +96,12 @@ onMounted(() => passwordRef.value?.focus());
         <template #footer>
             <button
                 type="submit"
-                form="passkey-password-form"
+                form="password-confirm-form"
                 class="btn-primary"
                 :disabled="processing || !password"
             >
                 <icon name="check" />
-                {{ $t("pages.dashboard.passkeys.password_modal.submit") }}
+                {{ $t("pages.dashboard.password_confirm.submit") }}
                 <loading-spinner v-if="processing" :size="2" />
             </button>
         </template>

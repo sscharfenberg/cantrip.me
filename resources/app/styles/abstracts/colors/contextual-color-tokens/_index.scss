@@ -61,6 +61,8 @@ $components: (
     "otp": co.$otp,
     "paragraph": co.$paragraph,
     "passkeys": co.$passkeys,
+    // the dashboard's device rows (pages/Dashboard/Sessions) look like the passkey rows
+    "devices": co.$passkeys,
     "password-strength": co.$password-strength,
     "popover": co.$popover,
     "progress": co.$progress,

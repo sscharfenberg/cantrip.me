@@ -5,12 +5,6 @@
       <code><![CDATA[$input]]></code>
     </MoreSpecificImplementedParamType>
   </file>
-  <file src="app/Actions/Fortify/UpdateUserPassword.php">
-    <UndefinedInterfaceMethod>
-      <code><![CDATA[getRecallerName]]></code>
-      <code><![CDATA[login]]></code>
-    </UndefinedInterfaceMethod>
-  </file>
   <file src="app/Companions/CompanionProfile.php">
     <TypeDoesNotContainType>
       <code><![CDATA['']]></code>

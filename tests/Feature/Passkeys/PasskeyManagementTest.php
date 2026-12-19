@@ -110,7 +110,6 @@ class PasskeyManagementTest extends TestCase
                 ->where('features.passkeys', false)
                 ->missing('passkeys')
                 ->missing('passkeyAccount')
-                ->missing('passwordConfirmSeconds')
             );
     }
 

@@ -13,14 +13,18 @@ import DashboardPassword from "./DashboardPassword.vue";
 import DashboardProfile from "./DashboardProfile.vue";
 import DeleteAccount from "./Delete/DeleteAccount.vue";
 import DashboardPasskeys from "./Passkeys/DashboardPasskeys.vue";
+import DashboardSessions from "./Sessions/DashboardSessions.vue";
 import TwoFactor from "./TwoFactor/TwoFactor.vue";
 const { t } = useI18n();
 const page = usePage();
 /** Whether the passkey feature is on — its section and jump-link come and go together. */
 const showPasskeys = computed<boolean>(() => page.props.features.passkeys === true);
+/** Whether there are sessions to list — none without database sessions; section and jump-link together. */
+const showSessions = computed<boolean>(() => ((page.props.sessions as unknown[] | undefined) ?? []).length > 0);
 const navItems = computed(() => [
     { id: "passwordSection", label: t("pages.dashboard.password.link") },
     ...(showPasskeys.value ? [{ id: "passkeysSection", label: t("pages.dashboard.passkeys.link") }] : []),
+    ...(showSessions.value ? [{ id: "sessionsSection", label: t("pages.dashboard.sessions.link") }] : []),
     { id: "profileSection", label: t("pages.dashboard.profile.link") },
     { id: "deckViewSection", label: t("pages.dashboard.deck_view.link") },
     { id: "deckSortSection", label: t("pages.dashboard.deck_sort.link") },
@@ -44,6 +48,7 @@ setBreadcrumbs([{ labelKey: "pages.dashboard.link" }]);
     <dashboard-password />
     <!-- Beside the password because both are ways in. -->
     <dashboard-passkeys v-if="showPasskeys" />
+    <dashboard-sessions v-if="showSessions" />
     <dashboard-profile />
     <dashboard-deck-view />
     <dashboard-deck-sort />

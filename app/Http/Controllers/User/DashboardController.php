@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Passkey;
 use App\Models\User;
+use App\Services\UserSessions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,12 +23,25 @@ class DashboardController extends Controller
      * The passkey section (Dashboard/Passkeys) gets the user's passkeys and the
      * account facts the WebAuthn Signal API needs — both only while the feature
      * is on, see passkeyProps().
+     *
+     * The devices section (Dashboard/Sessions) gets the user's live sessions,
+     * each named by an opaque key rather than its id (UserSessions::listFor),
+     * and with its address and browser string — the user's own, shown back to
+     * them so they recognise each device.
+     *
+     * `passwordConfirmSeconds` — how long one password confirmation lets the
+     * guarded actions of both sections through: the value `password.confirm`
+     * reads (`auth.password_timeout`), so the prompt can say "for the next 3
+     * hours" rather than a vague "for a while" a changed setting would leave
+     * untrue.
      */
     public function show(Request $request): Response
     {
         return Inertia::render('Dashboard/Dashboard', [
             ...$this->passkeyProps($request->user()),
             'request' => $request,
+            'sessions' => UserSessions::listFor($request->user(), $request->session()->getId()),
+            'passwordConfirmSeconds' => (int) config('auth.password_timeout', 10800),
             'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
             'requiresConfirmation' => Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm'),
             'requiresPasswordConfirmation' => Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
@@ -35,7 +49,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * The passkey section's three props, or none while the feature is off.
+     * The passkey section's two props, or none while the feature is off.
      *
      * `passkeys` — the user's own, oldest first, raw (ISO-8601 instants, formatted in the user's
      * locale on the client). `credentialId` travels too: it is not a secret (a sign-in names it in
@@ -48,11 +62,6 @@ class DashboardController extends Controller
      * renamed account, is corrected in the password manager too (docs/passkeys.md). The handle is
      * opaque by design (an HMAC of the user's key), so showing it to its own owner reveals
      * nothing.
-     *
-     * `passwordConfirmSeconds` — how long one password confirmation lets adding and removing
-     * through: the value `password.confirm` reads (`auth.password_timeout`), so the prompt can say
-     * "for the next 3 hours" rather than a vague "for a while" a changed setting would leave
-     * untrue.
      *
      * @return array<string, mixed>
      */
@@ -81,7 +90,6 @@ class DashboardController extends Controller
                 'name' => $user->getPasskeyUsername(),
                 'displayName' => $user->getPasskeyDisplayName(),
             ],
-            'passwordConfirmSeconds' => (int) config('auth.password_timeout', 10800),
         ];
     }
 }

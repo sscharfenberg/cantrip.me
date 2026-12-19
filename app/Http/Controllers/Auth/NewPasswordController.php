@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\PasswordChangedNotification;
 use App\Services\UserSessions;
 use App\Traits\PasswordValidationRules;
 use Illuminate\Auth\Events\PasswordReset;
@@ -79,6 +80,8 @@ class NewPasswordController extends Controller
                 UserSessions::endAllExcept($user);
 
                 event(new PasswordReset($user));
+
+                rescue(fn () => $user->notify(new PasswordChangedNotification));
             }
         );
 
