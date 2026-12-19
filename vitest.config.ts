@@ -23,6 +23,9 @@ export default defineConfig({
     plugins: [
         vitePluginVue({
             template: {
+                // Mirrors vite.config.ts — an absolute URL (`/symbol/W.svg`)
+                // points into public/ and stays as written, not an import.
+                transformAssetUrls: { includeAbsolute: false },
                 compilerOptions: {
                     // Mirrors vite.config.ts — `<media-*>` tags are custom
                     // elements, not Vue components.

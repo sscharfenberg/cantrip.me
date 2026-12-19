@@ -179,6 +179,7 @@
             "label": "Willkommensseite",
             "claim": "Organisiere deine Magic Sammlung.",
             "intro": "Du baust ein neues Deck und willst eine bestimmte Karte hinzufügen. Du weißt, das du die Karte besitzt - irgendwo in deinen 10+ Ordnern / Kartons / Displays o.ä.. Nachdem du eine halbe Stunde suchst, gibst du auf und kaufst eine neue Kopie der Karte. Klingt bekannt? cantrip.me ist für dich.",
+            "brackets_link": "Commander-Brackets",
             "lookup": {
                 "placeholder": "Oracle-Karten nachschlagen",
                 "label": "Oracle-Karten nachschlagen – Suche nach Name oder mit Suchbegriffen",
