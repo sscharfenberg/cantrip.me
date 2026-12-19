@@ -117,7 +117,7 @@ class CardStackController extends Controller
         $request->session()->flash('message', $message);
         $request->session()->flash('type', 'success');
 
-        if ($request->redirect === 'add_more') {
+        if ($request->input('redirect') === 'add_more') {
             if ($request->container_id) {
                 return redirect(route('container.cards.add', $request->container_id));
             }

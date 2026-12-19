@@ -190,7 +190,7 @@ class SetsService extends ScryfallService
      * filenames and only re-downloads when Scryfall publishes a new
      * timestamp.
      *
-     * @throws RuntimeException In live mode, see {@see refuseLiveImport()}.
+     * @throws \RuntimeException In live mode, see {@see refuseLiveImport()}.
      */
     public function updateSets(bool $shadow = false): void
     {

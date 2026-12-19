@@ -45,7 +45,7 @@ The repository's CodeQL default setup stays off, since GitHub runs only one of t
 
 **Purpose:** the PHP that CodeQL cannot read. Psalm with the Laravel plugin (`psalm.xml`) follows request input through the backend into SQL, HTML, shell commands, file paths, redirects and outgoing requests. Psalm 7 reports type issues in the same run; the workflow keeps only the security findings (`Tainted…` and `WeakHash`) and uploads them to Security → Code scanning under the category `psalm`. Psalm exits with 2 whenever it reports anything, which the job accepts; any other failure fails it. The check is not required for a merge or a deploy.
 
-`vendor/bin/psalm` runs the same analysis locally and prints every finding, type issues included.
+`vendor/bin/psalm` runs the same analysis locally. The type issues that stood when the baseline was taken are listed in `psalm-baseline.xml` (`errorBaseline` in `psalm.xml`) and count as info, so a run prints the security findings and any type issue that is new. The security findings stay out of the baseline on purpose: their verdicts live in code scanning. `vendor/bin/psalm --update-baseline` drops the entries of issues that are fixed and adds nothing. `--set-baseline` rebuilds the file from scratch and would take the security findings in too, so strip their `Tainted…` and `WeakHash` entries from it afterwards. `--ignore-baseline` prints every issue.
 
 ## Branch rules on `main`
 

@@ -7,20 +7,23 @@ class FormatService
     /**
      * Format a duration in milliseconds to a human-readable string.
      *
-     * Breaks the value down into minutes, seconds, and milliseconds,
-     * omitting zero-valued segments for brevity (e.g. "2m 30s 150ms").
+     * Breaks the value down into hours, minutes, seconds and milliseconds,
+     * omitting zero-valued segments for brevity (e.g. "2m 30s 150ms"). The
+     * duration is rounded to whole milliseconds first: Carbon measures with
+     * fractions, and PHP's `%` takes whole numbers only (a fraction raises a
+     * deprecation).
      *
      * @param  float  $input  Duration in milliseconds.
      */
     public function formatMs(float $input): string
     {
-        $ms = $input % 1000;
+        $total = (int) round($input);
+        $ms = $total % 1000;
+        $seconds = intdiv($total, 1000) % 60;
+        $minutes = intdiv($total, 60_000) % 60;
+        $hours = intdiv($total, 3_600_000);
+
         $dateString = $ms.'ms';
-        $input = floor($input / 1000);
-        $seconds = $input % 60;
-        $input = floor($input / 60);
-        $minutes = $input % 60;
-        $hours = floor($input / 60);
         if ($seconds > 0) {
             $dateString = $seconds.'s '.$dateString;
         }

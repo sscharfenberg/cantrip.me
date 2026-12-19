@@ -18,7 +18,9 @@ use Tests\TestCase;
  * Changing a card stack sends the user back to the page they changed it
  * from — a collection search with its filters, sort and page, or a
  * container — when that page passes itself as `return`. Without one, the
- * old targets apply: the stack's container, else the collection.
+ * old targets apply: the stack's container, else the collection. Adding
+ * cards with "Save and add more" returns to the add form, the container's
+ * when one was picked.
  */
 class CardStackReturnPathTest extends TestCase
 {
@@ -113,6 +115,30 @@ class CardStackReturnPathTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('table.page', 1)
                 ->count('table.rows', 1));
+    }
+
+    #[Test]
+    public function adding_with_save_and_add_more_returns_to_the_add_form(): void
+    {
+        [$user, $stack] = $this->stackInContainer();
+        $fields = [
+            'default_card_id' => $stack->default_card_id,
+            'amount' => 1,
+            'language' => 'en',
+            'finish' => 'nonfoil',
+        ];
+
+        $this->actingAs($user)
+            ->post('/collection/add', [...$fields, 'container_id' => $stack->container_id, 'redirect' => 'add_more'])
+            ->assertRedirect(route('container.cards.add', $stack->container_id));
+
+        $this->actingAs($user)
+            ->post('/collection/add', [...$fields, 'redirect' => 'add_more'])
+            ->assertRedirect(route('cards.add'));
+
+        $this->actingAs($user)
+            ->post('/collection/add', [...$fields, 'container_id' => $stack->container_id])
+            ->assertRedirect(route('container.show', $stack->container_id));
     }
 
     /**

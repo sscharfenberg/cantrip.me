@@ -81,7 +81,7 @@ class Set extends Model
     /**
      * Get the default cards belonging to this set.
      *
-     * @return HasMany<DefaultCard>
+     * @return HasMany<DefaultCard, Set>
      */
     public function defaultCards(): HasMany
     {

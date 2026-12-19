@@ -36,7 +36,7 @@ final class DeckPrintingsService
      *                                             printing's id, used to flag `is_current`
      *                                             on the matching row. Null when nothing
      *                                             is selected yet.
-     * @return array<int, array{
+     * @return list<array{
      *     id: string,
      *     name: string,
      *     flavor_name: string|null,
@@ -48,7 +48,7 @@ final class DeckPrintingsService
      *     set: array{name: string, code: string, path: string|null}|null,
      *     in_collection: bool,
      *     is_current: bool,
-     *     owned: int|null,
+     *     owned: array{nonfoil: int, foil: int, etched: int, proxy: int}|null,
      * }>
      */
     public static function listForOracle(

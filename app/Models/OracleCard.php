@@ -136,7 +136,7 @@ class OracleCard extends Model
     /**
      * Get the card faces (1 for single-faced cards, 2 for multi-faced).
      *
-     * @return HasMany<OracleCardFace>
+     * @return HasMany<OracleCardFace, OracleCard>
      */
     public function faces(): HasMany
     {
@@ -147,7 +147,7 @@ class OracleCard extends Model
      * Get the rulings for this oracle card. Populated from Scryfall's
      * rulings bulk export via {@see RulingsService}.
      *
-     * @return HasMany<Ruling>
+     * @return HasMany<Ruling, OracleCard>
      */
     public function rulings(): HasMany
     {
@@ -162,7 +162,7 @@ class OracleCard extends Model
      *
      * Face-level translations are exposed via {@see faceTranslations()}.
      *
-     * @return HasMany<OracleCardTranslation>
+     * @return HasMany<OracleCardTranslation, OracleCard>
      */
     public function translations(): HasMany
     {
@@ -176,7 +176,7 @@ class OracleCard extends Model
      * printed name. Populated from Scryfall's `all_cards` bulk
      * export via {@see TranslationsService}.
      *
-     * @return HasMany<OracleCardFaceTranslation>
+     * @return HasMany<OracleCardFaceTranslation, OracleCard>
      */
     public function faceTranslations(): HasMany
     {

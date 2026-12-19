@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.45.0@b63f2845d858360385d2289b00fdbc45b6f7ceb1">
+  <file src="app/Actions/Fortify/CreateNewUser.php">
+    <MoreSpecificImplementedParamType>
+      <code><![CDATA[$input]]></code>
+    </MoreSpecificImplementedParamType>
+  </file>
+  <file src="app/Actions/Fortify/UpdateUserPassword.php">
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[getRecallerName]]></code>
+      <code><![CDATA[login]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Companions/CompanionProfile.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA['']]></code>
+      <code><![CDATA['']]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Console/Commands/DbBackup.php">
+    <TypeDoesNotContainNull>
+      <code><![CDATA[storage_path('app/db-backups')]]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="app/Console/Commands/DbRestore.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[select(
+            label: 'Which backup do you want to restore?',
+            options: $options,
+            scroll: 10,
+        )]]></code>
+    </InvalidReturnStatement>
+    <TypeDoesNotContainNull>
+      <code><![CDATA[storage_path('app/db-backups')]]></code>
+    </TypeDoesNotContainNull>
+    <TypeDoesNotContainType>
+      <code><![CDATA[! is_string($explicit)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Console/Commands/Scryfall/UpdateEverything.php">
+    <InvalidOperand>
+      <code><![CDATA[$attempted * self::FAILED_DOWNLOAD_SHARE_TOLERATED]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Http/Controllers/Api/CardStackPreviewController.php">
+    <TypeDoesNotContainNull>
+      <code><![CDATA[$cardStack->finish]]></code>
+      <code><![CDATA[$cardStack->language]]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="app/Http/Controllers/Api/DefaultCardPreviewController.php">
+    <InvalidOperand>
+      <code><![CDATA[(float) $payload['price'] * $quantity]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Http/Controllers/Auth/ResendVerificationController.php">
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[logout]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Http/Controllers/Collection/CardStackController.php">
+    <InvalidArgument>
+      <code><![CDATA[[$defaultCard->id]]]></code>
+      <code><![CDATA[[$defaultCard->oracle_id]]]></code>
+    </InvalidArgument>
+    <TypeDoesNotContainNull>
+      <code><![CDATA[$cardStack->finish]]></code>
+      <code><![CDATA['']]></code>
+    </TypeDoesNotContainNull>
+    <UndefinedMagicPropertyFetch>
+      <code><![CDATA[$request->container_id]]></code>
+      <code><![CDATA[$request->container_id]]></code>
+      <code><![CDATA[$request->container_id]]></code>
+      <code><![CDATA[$request->container_id]]></code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Collection/ContainerController.php">
+    <InvalidArgument>
+      <code><![CDATA[$query]]></code>
+    </InvalidArgument>
+    <UndefinedMagicPropertyAssignment>
+      <code><![CDATA[$container->total_price]]></code>
+    </UndefinedMagicPropertyAssignment>
+  </file>
+  <file src="app/Http/Controllers/Collection/ImportController.php">
+    <UndefinedMagicPropertyAssignment>
+      <code><![CDATA[$container->total_price]]></code>
+    </UndefinedMagicPropertyAssignment>
+  </file>
+  <file src="app/Http/Controllers/Decks/DeckCardController.php">
+    <InvalidOperand>
+      <code><![CDATA[$deckCard->quantity + $delta]]></code>
+    </InvalidOperand>
+    <InvalidScalarArgument>
+      <code><![CDATA[$delta]]></code>
+      <code><![CDATA[$newQuantity]]></code>
+      <code><![CDATA[$newQuantity]]></code>
+    </InvalidScalarArgument>
+  </file>
+  <file src="app/Http/Controllers/Decks/DeckCommanderController.php">
+    <InvalidArrayOffset>
+      <code><![CDATA[$validated['partner_signature_spell_id']]]></code>
+    </InvalidArrayOffset>
+  </file>
+  <file src="app/Http/Controllers/Decks/DecksController.php">
+    <InvalidArgument>
+      <code><![CDATA[fn (CardStack $s) => $s->defaultCard->oracle_id]]></code>
+      <code><![CDATA[fn (DefaultCardRelation $rel) => $rel->relatedCard->id]]></code>
+    </InvalidArgument>
+    <InvalidTemplateParam>
+      <code><![CDATA[$decks
+            ->groupBy(fn (Deck $deck) => $deck->format->value)
+            ->sortKeys()]]></code>
+      <code><![CDATA[$decks
+            ->groupBy(fn (Deck $deck) => $deck->format->value)
+            ->sortKeys()]]></code>
+      <code><![CDATA[$matching
+                ->reject(fn (CardStack $s) => $s->default_card_id === $dc->default_card_id)]]></code>
+    </InvalidTemplateParam>
+    <UndefinedMagicPropertyAssignment>
+      <code><![CDATA[$deck->card_count]]></code>
+      <code><![CDATA[$deck->last_activity]]></code>
+    </UndefinedMagicPropertyAssignment>
+    <UndefinedMagicPropertyFetch>
+      <code><![CDATA[$deck->card_count]]></code>
+      <code><![CDATA[$deck->has_companion_count]]></code>
+      <code><![CDATA[$deck->last_activity]]></code>
+      <code><![CDATA[$deck->last_card_update]]></code>
+      <code><![CDATA[$deck->main_count]]></code>
+      <code><![CDATA[$deck->side_count]]></code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/User/ConfirmPasswordController.php">
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[passwordConfirmed]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Http/Controllers/WelcomeController.php">
+    <ForbiddenCode>
+      <code><![CDATA[shell_exec("du -sLb $path | cut -f1")]]></code>
+      <code><![CDATA[shell_exec("find -L $path -type f | wc -l")]]></code>
+    </ForbiddenCode>
+  </file>
+  <file src="app/Http/Middleware/UseLocalDevServer.php">
+    <NoValue>
+      <code><![CDATA[$url]]></code>
+    </NoValue>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$url === '']]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Http/Requests/Collection/AddCardStackRequest.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[! is_string($cardId)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Http/Requests/Decks/SetDeckCompanionPrintingRequest.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[! $deck instanceof Deck || ! is_string($defaultCardId)]]></code>
+      <code><![CDATA[! is_string($defaultCardId)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Http/Requests/Decks/SetDeckCompanionRequest.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[! $deck instanceof Deck || ! is_string($oracleCardId)]]></code>
+      <code><![CDATA[! is_string($oracleCardId)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Http/Requests/Decks/UpdateDeckCardPrintingRequest.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[! $deckCard instanceof DeckCard || ! is_string($defaultCardId)]]></code>
+      <code><![CDATA[! is_string($defaultCardId)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Http/Requests/Decks/UpdateDeckCommanderPrintingRequest.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[! $oracleCard instanceof OracleCard || ! is_string($defaultCardId)]]></code>
+      <code><![CDATA[! is_string($defaultCardId)]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Models/DeckCard.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[CardLanguage::En]]></code>
+      <code><![CDATA[false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Rules/CommandZonePick.php">
+    <MoreSpecificImplementedParamType>
+      <code><![CDATA[$data]]></code>
+    </MoreSpecificImplementedParamType>
+  </file>
+  <file src="app/Rules/DifferentCard.php">
+    <MoreSpecificImplementedParamType>
+      <code><![CDATA[$data]]></code>
+    </MoreSpecificImplementedParamType>
+  </file>
+  <file src="app/Services/CardNameNormalizer.php">
+    <InvalidNullableReturnType>
+      <code><![CDATA[Transliterator]]></code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[self::$transliterator]]></code>
+    </NullableReturnStatement>
+  </file>
+  <file src="app/Services/CardPreviewService.php">
+    <TypeDoesNotContainNull>
+      <code><![CDATA[$ruling->published_at]]></code>
+      <code><![CDATA[$stack->finish]]></code>
+      <code><![CDATA[$stack->language]]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="app/Services/CardSearchFilters.php">
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[getDriverName]]></code>
+    </UndefinedInterfaceMethod>
+    <UnhandledMatchCondition>
+      <code><![CDATA[$filter['field']]]></code>
+      <code><![CDATA[$filter['field']]]></code>
+    </UnhandledMatchCondition>
+  </file>
+  <file src="app/Services/CardStackClaimService.php">
+    <UndefinedMagicPropertyFetch>
+      <code><![CDATA[$stack->pivot]]></code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/CommandZoneService.php">
+    <InvalidArgument>
+      <code><![CDATA[$filters]]></code>
+    </InvalidArgument>
+    <InvalidReturnStatement>
+      <code><![CDATA[[
+            'id' => $card->id,
+            'name' => $card->name,
+            'color_identity' => $card->color_identity,
+            'companion_type' => $companion['type'],
+            'partner_with_name' => $companion['partner_with_name'],
+            'faces' => $card->faces->map(fn ($face) => [
+                'type_line' => $face->type_line,
+                'mana_cost' => $face->mana_cost,
+            ])->values(),
+            // Why this card is in the results when its English name plainly
+            // does not match. Null when the English name explains it, which is
+            // the overwhelming majority — see resolveMatchedTranslations().
+            'matched_translation' => $matchedTranslation,
+            'printing_id' => $printing?->id,
+            'flavor_name' => $printing?->flavor_name,
+        ]]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[array{id: string, name: string, color_identity: string|null, companion_type: string|null, partner_with_name: string|null, faces: array, matched_translation: array|null, printing_id: string|null, flavor_name: string|null}]]></code>
+    </InvalidReturnType>
+  </file>
+  <file src="app/Services/ContainerService.php">
+    <TypeDoesNotContainNull>
+      <code><![CDATA[$container->visibility]]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="app/Services/DeckCardWriter.php">
+    <InvalidArgument>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$rows]]></code>
+      <code><![CDATA[$rows]]></code>
+      <code><![CDATA[$rows]]></code>
+      <code><![CDATA[$rows]]></code>
+      <code><![CDATA[fn (DeckCardRole $role): string => $role->value]]></code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/DeckCollectionStatusService.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[self::MODE_A]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Services/DeckList/DeckListResolver.php">
+    <InvalidArgument>
+      <code><![CDATA[$requests]]></code>
+      <code><![CDATA[function (OracleCardFace $face) use ($add, $missing): void {
+                    $normalized = CardNameNormalizer::normalize((string) $face->name);
+                    if (isset($missing[$normalized])) {
+                        $add($normalized, $face->oracle_card_id);
+                    }
+                }]]></code>
+    </InvalidArgument>
+    <InvalidArrayOffset>
+      <code><![CDATA[$cards[$key]]]></code>
+    </InvalidArrayOffset>
+  </file>
+  <file src="app/Services/DeckPrintingsService.php">
+    <InvalidTemplateParam>
+      <code><![CDATA[CardStack::query()
+            ->leftJoin('containers', 'card_stacks.container_id', '=', 'containers.id')
+            ->where('card_stacks.user_id', $user->id)
+            ->whereIn('card_stacks.default_card_id', $printings->pluck('id')->all())
+            ->where(function ($query): void {
+                $query->whereNull('card_stacks.container_id')
+                    ->orWhere('containers.type', '!=', ContainerType::Deckbox->value);
+            })
+            ->pluck('card_stacks.default_card_id')
+            ->unique()
+            ->flip()]]></code>
+    </InvalidTemplateParam>
+    <UndefinedMagicPropertyFetch>
+      <code><![CDATA[$card->set_code]]></code>
+      <code><![CDATA[$card->set_name]]></code>
+      <code><![CDATA[$card->set_path]]></code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/DeckValidator.php">
+    <InvalidArgument>
+      <code><![CDATA[$violations]]></code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/FirstPrintingService.php">
+    <InvalidArgument>
+      <code><![CDATA[$a]]></code>
+      <code><![CDATA[$b]]></code>
+      <code><![CDATA[$current]]></code>
+      <code><![CDATA[$printing]]></code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/FoldedSearch.php">
+    <RedundantFunctionCall>
+      <code><![CDATA[array_values]]></code>
+    </RedundantFunctionCall>
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[getDriverName]]></code>
+      <code><![CDATA[getDriverName]]></code>
+      <code><![CDATA[getDriverName]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Services/FormatService.php">
+    <InvalidOperand>
+      <code><![CDATA[$bytes /= pow(1024, $pow)]]></code>
+      <code><![CDATA[($bytes ? log($bytes) : 0) / log(1024)]]></code>
+      <code><![CDATA[round($bytes, $precision)]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Services/QrCodeService.php">
+    <InvalidOperand>
+      <code><![CDATA[$charCount * $baseFontSize]]></code>
+      <code><![CDATA[$size * 0.025]]></code>
+      <code><![CDATA[$size * 0.12]]></code>
+      <code><![CDATA[$size * 0.86]]></code>
+      <code><![CDATA[$size - $rectHeight]]></code>
+      <code><![CDATA[$size - $rectWidth]]></code>
+      <code><![CDATA[($size - $rectHeight) / 2]]></code>
+      <code><![CDATA[($size - $rectWidth) / 2]]></code>
+      <code><![CDATA[2 * $padding]]></code>
+      <code><![CDATA[2 * $padding]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Services/Scryfall/DefaultCardsService.php">
+    <InvalidCast>
+      <code><![CDATA[$this->insertFailures]]></code>
+    </InvalidCast>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->insertFailures > 0]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Services/Scryfall/OracleCardsService.php">
+    <InvalidCast>
+      <code><![CDATA[$this->insertFailures]]></code>
+    </InvalidCast>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->insertFailures > 0]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Services/Scryfall/RelationRetargeter.php">
+    <InvalidPropertyAssignmentValue>
+      <code><![CDATA[$this->byName]]></code>
+      <code><![CDATA[$this->byNameAndType]]></code>
+      <code><![CDATA[$this->bySet]]></code>
+    </InvalidPropertyAssignmentValue>
+  </file>
+  <file src="app/Services/Scryfall/Shadow/ShadowValidationService.php">
+    <FalsableReturnStatement>
+      <code><![CDATA[json_encode($index)]]></code>
+    </FalsableReturnStatement>
+    <InvalidOperand>
+      <code><![CDATA[$live * (1 - self::SHRINK_TOLERANCE)]]></code>
+      <code><![CDATA[1 - self::SHRINK_TOLERANCE]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Services/StatsService.php">
+    <InvalidArgument>
+      <code><![CDATA[$perDeckTotals->all()]]></code>
+      <code><![CDATA[$perDeckTotals->all()]]></code>
+    </InvalidArgument>
+    <InvalidOperand>
+      <code><![CDATA[($sorted[$middle - 1] + $sorted[$middle]) / 2]]></code>
+      <code><![CDATA[array_sum($totals) / count($totals)]]></code>
+    </InvalidOperand>
+    <UndefinedMagicPropertyFetch>
+      <code><![CDATA[$row->cnt]]></code>
+      <code><![CDATA[$row->code]]></code>
+      <code><![CDATA[$row->max_unit_price]]></code>
+      <code><![CDATA[$row->max_unit_price]]></code>
+      <code><![CDATA[$row->name]]></code>
+      <code><![CDATA[$row->name]]></code>
+      <code><![CDATA[$row->name]]></code>
+      <code><![CDATA[$row->owned]]></code>
+      <code><![CDATA[$row->owned]]></code>
+      <code><![CDATA[$row->printings_owned]]></code>
+      <code><![CDATA[$row->printings_owned]]></code>
+      <code><![CDATA[$totals->commons]]></code>
+      <code><![CDATA[$totals->mythics]]></code>
+      <code><![CDATA[$totals->rares]]></code>
+      <code><![CDATA[$totals->total_cards]]></code>
+      <code><![CDATA[$totals->total_price]]></code>
+      <code><![CDATA[$totals->uncommons]]></code>
+      <code><![CDATA[$totals->unique_cards]]></code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/TempUploads.php">
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[push]]></code>
+      <code><![CDATA[push]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="database/seeders/DatabaseSeeder.php">
+    <InvalidOperand>
+      <code><![CDATA[$execution / 1e+9]]></code>
+      <code><![CDATA[$execution / 1e+9]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="database/seeders/E2ESeeder.php">
+    <InvalidNullableReturnType>
+      <code><![CDATA[string]]></code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[$this->printing($name)->oracle_id]]></code>
+    </NullableReturnStatement>
+  </file>
+</files>

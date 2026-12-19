@@ -3,7 +3,7 @@
 namespace App\Traits;
 
 use App\Rules\PasswordEntropy;
-use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Contracts\Validation\ValidationRule;
 
 trait PasswordValidationRules
 {
@@ -14,7 +14,7 @@ trait PasswordValidationRules
      * stay consistent across registration and password reset flows. The
      * upper bound keeps zxcvbn's cost bounded; see {@see PasswordEntropy::MAX_LENGTH}.
      *
-     * @return array<int, Rule|array<mixed>|string>
+     * @return list<ValidationRule|string>
      */
     protected function passwordRules(): array
     {

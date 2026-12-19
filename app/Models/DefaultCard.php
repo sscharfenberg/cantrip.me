@@ -144,7 +144,7 @@ class DefaultCard extends Model
      * Scryfall's `all_parts` array per default-card so the matching
      * printing is preserved (MM2 Bitterblossom → MM2 Faerie Rogue).
      *
-     * @return HasMany<DefaultCardRelation>
+     * @return HasMany<DefaultCardRelation, DefaultCard>
      */
     public function relations(): HasMany
     {
@@ -154,7 +154,7 @@ class DefaultCard extends Model
     /**
      * Token printings created by this card.
      *
-     * @return HasMany<DefaultCardRelation>
+     * @return HasMany<DefaultCardRelation, DefaultCard>
      */
     public function tokens(): HasMany
     {
@@ -164,7 +164,7 @@ class DefaultCard extends Model
     /**
      * Meld pieces this card pairs with (front-half cards in a meld pair).
      *
-     * @return HasMany<DefaultCardRelation>
+     * @return HasMany<DefaultCardRelation, DefaultCard>
      */
     public function meldParts(): HasMany
     {
@@ -174,7 +174,7 @@ class DefaultCard extends Model
     /**
      * Meld result this card produces when melded.
      *
-     * @return HasMany<DefaultCardRelation>
+     * @return HasMany<DefaultCardRelation, DefaultCard>
      */
     public function meldResults(): HasMany
     {
@@ -184,7 +184,7 @@ class DefaultCard extends Model
     /**
      * Cards this card combos with (Scryfall's "combo_piece" component).
      *
-     * @return HasMany<DefaultCardRelation>
+     * @return HasMany<DefaultCardRelation, DefaultCard>
      */
     public function comboPieces(): HasMany
     {

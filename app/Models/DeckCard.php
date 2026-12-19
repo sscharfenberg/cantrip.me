@@ -177,7 +177,7 @@ class DeckCard extends Model
      * theoretically back multiple deck_cards (the UX assumes one, but the
      * schema allows it).
      *
-     * @return BelongsToMany<CardStack>
+     * @return BelongsToMany<CardStack, DeckCard>
      */
     public function cardStacks(): BelongsToMany
     {

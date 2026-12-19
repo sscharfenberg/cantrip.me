@@ -37,7 +37,7 @@ class DeckCategory extends Model
     }
 
     /**
-     * @return HasMany<DeckCard>
+     * @return HasMany<DeckCard, DeckCategory>
      */
     public function deckCards(): HasMany
     {

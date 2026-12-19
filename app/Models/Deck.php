@@ -99,7 +99,7 @@ class Deck extends Model
     }
 
     /**
-     * @return HasMany<DeckCard>
+     * @return HasMany<DeckCard, Deck>
      */
     public function deckCards(): HasMany
     {
@@ -113,7 +113,7 @@ class Deck extends Model
      * Eager-loadable via `with('commanders')` — same call site as before
      * the consolidation.
      *
-     * @return HasMany<DeckCard>
+     * @return HasMany<DeckCard, Deck>
      */
     public function commanders(): HasMany
     {
@@ -125,7 +125,7 @@ class Deck extends Model
     /**
      * The deck's primary commander row, if any.
      *
-     * @return HasOne<DeckCard>
+     * @return HasOne<DeckCard, Deck>
      */
     public function primaryCommander(): HasOne
     {
@@ -136,7 +136,7 @@ class Deck extends Model
     /**
      * The deck's Magic-keyword companion row, if any. Eager-loadable.
      *
-     * @return HasOne<DeckCard>
+     * @return HasOne<DeckCard, Deck>
      */
     public function companion(): HasOne
     {
@@ -145,7 +145,7 @@ class Deck extends Model
     }
 
     /**
-     * @return HasMany<DeckCategory>
+     * @return HasMany<DeckCategory, Deck>
      */
     public function categories(): HasMany
     {

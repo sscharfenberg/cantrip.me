@@ -45,8 +45,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      # Exit code 2 means "issues found", true of every run while type issues
-      # stand; any other failure is Psalm's own and fails the job. Compact
+      # Exit code 2 means "issues found", true of every run while a security
+      # finding stands (psalm-baseline.xml holds only type issues); any other
+      # failure is Psalm's own and fails the job. Compact
       # output, because on GitHub Psalm would otherwise turn every type issue
       # into an error annotation on the run and on a pull request's lines.
       - name: Run Psalm

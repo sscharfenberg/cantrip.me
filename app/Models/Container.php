@@ -104,7 +104,7 @@ class Container extends Model
     /**
      * Get the card stacks stored in this container.
      *
-     * @return HasMany<CardStack>
+     * @return HasMany<CardStack, Container>
      */
     public function cardStacks(): HasMany
     {

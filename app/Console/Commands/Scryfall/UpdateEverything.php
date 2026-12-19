@@ -554,7 +554,7 @@ class UpdateEverything extends Command
             ));
         }
 
-        $ms = $start->diffInMilliseconds(now());
+        $ms = (int) round($start->diffInMilliseconds(now()));
         Log::channel('scryfall')->info('=======================================================');
         Log::channel('scryfall')->info("artisan command 'scryfall:update' finished in ".$this->formatService->formatMs($ms).", including $waitTime seconds idle time.");
         Log::channel('scryfall')->info('=======================================================');

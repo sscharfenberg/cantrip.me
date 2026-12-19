@@ -15,7 +15,7 @@ use App\Http\Controllers\HelpController;
  * Distinct from {@see CsvRowMapper} (collection-side): collection rows
  * map to card-stack columns (amount/condition/finish/language); deck
  * rows map to deck_cards columns (quantity/zone/category) plus the
- * commanders + companion role distinctions.
+ * command-zone role: commander, partner, the signature spells or companion.
  */
 interface DeckCsvRowMapper
 {
@@ -52,7 +52,7 @@ interface DeckCsvRowMapper
      *
      * @param  array<string, string>  $row  Keyed by lowercase header name.
      * @return array{
-     *     role: 'card'|'commander'|'companion',
+     *     role: 'card'|'commander'|'partner'|'signature_spell'|'partner_signature_spell'|'companion',
      *     scryfall_id: ?string,
      *     set_code: string,
      *     set_name?: string,

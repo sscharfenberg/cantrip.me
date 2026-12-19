@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ContainerType;
 use App\Enums\ContainerVisibility;
 use App\Enums\Currency;
 use App\Enums\Finish;
@@ -22,7 +23,7 @@ class ContainerService
      * When the `card_stacks_sum_amount` aggregate is loaded on the model
      * (via `withSum('cardStacks', 'amount')`), it is included as `totalCards`.
      *
-     * @return array{id: string, name: string, description: string|null, type: string, custom_type: string|null, sort: int, defaultCard: array|null, totalCards: int, totalPrice: float}
+     * @return array{id: string, name: string, description: string|null, type: ContainerType, custom_type: string|null, visibility: string, sort: int, defaultCard: array|null, totalCards: int, totalPrice: float}
      */
     public static function serializeContainer(Container $container): array
     {

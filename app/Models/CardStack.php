@@ -101,7 +101,7 @@ class CardStack extends Model
     /**
      * Deck cards this stack has been claimed for.
      *
-     * @return BelongsToMany<DeckCard>
+     * @return BelongsToMany<DeckCard, CardStack>
      */
     public function deckCards(): BelongsToMany
     {

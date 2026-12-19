@@ -188,7 +188,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Get the containers belonging to this user.
      *
-     * @return HasMany<Container>
+     * @return HasMany<Container, User>
      */
     public function containers(): HasMany
     {
@@ -198,7 +198,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Get the card stacks belonging to this user.
      *
-     * @return HasMany<CardStack>
+     * @return HasMany<CardStack, User>
      */
     public function cardStacks(): HasMany
     {
@@ -208,7 +208,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Get the decks belonging to this user.
      *
-     * @return HasMany<Deck>
+     * @return HasMany<Deck, User>
      */
     public function decks(): HasMany
     {

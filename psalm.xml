@@ -4,6 +4,10 @@
     through the backend into SQL, HTML, shell commands, file paths, redirects and
     outgoing requests. Psalm 7 reports type issues in the same run; CI uploads only
     the security findings to code scanning (.github/workflows/psalm.yml).
+
+    psalm-baseline.xml lists the type issues that stood when it was taken, so a run
+    reports only new ones. It holds no security finding: their verdicts live in
+    code scanning (docs/github-actions.md).
 -->
 <psalm
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -13,6 +17,7 @@
     findUnusedCode="false"
     ensureOverrideAttribute="false"
     runTaintAnalysis="true"
+    errorBaseline="psalm-baseline.xml"
 >
     <projectFiles>
         <directory name="app"/>
