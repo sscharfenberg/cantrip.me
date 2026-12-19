@@ -1749,6 +1749,45 @@
                 "draw": "Karte ziehen",
                 "new_hand": "Neue Hand",
                 "empty": "Das Hauptdeck hat keine Karten zum Ziehen."
+            },
+            "history": {
+                "open": "Verlauf",
+                "title": "Verlauf von „{name}“",
+                "empty": "Noch keine Änderungen.",
+                "failed": "Der Verlauf konnte nicht geladen werden.",
+                "more": "Ältere Änderungen",
+                "unknown_card": "eine Karte",
+                "unknown_printing": "ein unbekannter Druck",
+                "proxy": "Proxy",
+                "no_group": "nach Kartentyp",
+                "added": "+{count} {card}",
+                "removed": "−{count} {card}",
+                "claimed": "{card}: {count} aus der Sammlung zugewiesen",
+                "unclaimed": "{card}: {count} nicht mehr zugewiesen",
+                "role_changed": "{role}: {from} → {to}",
+                "role_set": "{role}: {card}",
+                "role_cleared": "{role} {card} entfernt",
+                "zones": {
+                    "main": "Hauptdeck",
+                    "side": "Sideboard",
+                    "maybe": "Maybeboard",
+                    "command": "Kommandozone",
+                    "companion": "Gefährte"
+                },
+                "roles": {
+                    "commander": "Commander",
+                    "partner": "Partner",
+                    "signature_spell": "Signaturzauber",
+                    "partner_signature_spell": "Signaturzauber des Partners",
+                    "companion": "Gefährte"
+                },
+                "created": {
+                    "form": "Deck erstellt",
+                    "list": "Aus einer eingefügten Liste mit {count} Karte erstellt | Aus einer eingefügten Liste mit {count} Karten erstellt",
+                    "csv": "Aus einer Datei mit {count} Karte importiert | Aus einer Datei mit {count} Karten importiert",
+                    "duplicate": "Von „{from}“ mit {count} Karte kopiert | Von „{from}“ mit {count} Karten kopiert"
+                },
+                "show_more": "{count} weitere Änderungen"
             }
         },
         "create_deck": {

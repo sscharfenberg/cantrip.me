@@ -6,6 +6,7 @@ use App\Enums\ContainerVisibility;
 use App\Models\CardStack;
 use App\Models\Container;
 use App\Models\Deck;
+use App\Services\DeckHistory\NewDecks;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(NewDecks::class);
     }
 
     /**
@@ -41,10 +42,15 @@ class AppServiceProvider extends ServiceProvider
      * for the requester: route binding answers 404 for it on every route, so
      * no endpoint confirms it with a 403. Public ones bind as before — what
      * a non-owner may do with them is each request's `authorize()`.
+     *
+     * Every deck made is noted for the deck history, which gives the decks a request made their
+     * first entry ({@see NewDecks}).
      */
     public function boot(): void
     {
         Markdown::withSecuredEncoding();
+
+        Deck::created(fn (Deck $deck) => $this->app->make(NewDecks::class)->add((string) $deck->id));
 
         self::bindVisible('deck', Deck::class, fn (Deck $deck, ?string $userId): bool => $deck->user_id === $userId
             || $deck->visibility === ContainerVisibility::Public);

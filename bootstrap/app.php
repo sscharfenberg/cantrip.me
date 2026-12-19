@@ -4,6 +4,7 @@ use App\Http\Middleware\ConfigureLocale;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PublicApiResponse;
+use App\Http\Middleware\RecordDeckHistory;
 use App\Http\Middleware\UseLocalDevServer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             ConfigureLocale::class, // determine the correct locale
             HandleInertiaRequests::class, // handle inertia requests
+            RecordDeckHistory::class, // the history of the decks a request changes
         ]);
         // Laravel sorts a route's middleware by priority, the throttle near
         // the front: the public API's headers wrap it, so a 429 carries them.

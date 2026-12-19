@@ -184,6 +184,7 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
     <deck-navigation
         :deck="deck"
         :is-owner="canEdit"
+        :owns-deck="isOwner"
         :cards="cards"
         :companion="companion"
         :companion-roster="companionRoster"

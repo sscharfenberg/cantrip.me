@@ -1749,6 +1749,45 @@
                 "draw": "Draw a card",
                 "new_hand": "New hand",
                 "empty": "The main deck has no cards to draw."
+            },
+            "history": {
+                "open": "History",
+                "title": "History of “{name}”",
+                "empty": "No changes yet.",
+                "failed": "The history could not be loaded.",
+                "more": "Older changes",
+                "unknown_card": "a card",
+                "unknown_printing": "an unknown printing",
+                "proxy": "proxy",
+                "no_group": "by card type",
+                "added": "+{count} {card}",
+                "removed": "−{count} {card}",
+                "claimed": "{card}: {count} claimed from the collection",
+                "unclaimed": "{card}: {count} no longer claimed",
+                "role_changed": "{role}: {from} → {to}",
+                "role_set": "{role}: {card}",
+                "role_cleared": "{role} {card} removed",
+                "zones": {
+                    "main": "main deck",
+                    "side": "sideboard",
+                    "maybe": "maybeboard",
+                    "command": "command zone",
+                    "companion": "companion"
+                },
+                "roles": {
+                    "commander": "Commander",
+                    "partner": "Partner",
+                    "signature_spell": "Signature spell",
+                    "partner_signature_spell": "Partner's signature spell",
+                    "companion": "Companion"
+                },
+                "created": {
+                    "form": "Deck created",
+                    "list": "Created from a pasted list with {count} card | Created from a pasted list with {count} cards",
+                    "csv": "Imported from a file with {count} card | Imported from a file with {count} cards",
+                    "duplicate": "Copied from “{from}” with {count} card | Copied from “{from}” with {count} cards"
+                },
+                "show_more": "{count} more changes"
             }
         },
         "create_deck": {
