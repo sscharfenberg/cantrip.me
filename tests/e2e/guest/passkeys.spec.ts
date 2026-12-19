@@ -65,7 +65,7 @@ const heldCredentials = async (cdp: CDPSession, authenticatorId: string): Promis
  */
 const signOut = async (page: Page): Promise<void> => {
     await page.getByRole("button", { name: "Benutzer Navigation" }).click();
-    await page.getByRole("button", { name: "Abmelden" }).click();
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
     await page.waitForURL(`${PASSKEY_ORIGIN}/`);
 };
 
@@ -124,7 +124,8 @@ test("a passkey from offer to removal, with the browser kept in step", async ({ 
     await test.step("it can be renamed without the password", async () => {
         await page.getByRole("button", { name: "Passkey „Passkey“ umbenennen" }).click();
         await page.locator("#passkey-name").fill("Testschlüssel");
-        await page.getByRole("button", { name: "Speichern" }).click();
+        /* The dialog's own: the dashboard has more forms with a "Speichern". */
+        await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
 
         await expect(rows.first()).toContainText("Testschlüssel");
         await expect(toasts).toContainText("Der Passkey wurde umbenannt.");

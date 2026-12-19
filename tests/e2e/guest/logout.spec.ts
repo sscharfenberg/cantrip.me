@@ -22,7 +22,8 @@ test("signs out and puts the auth gate back", async ({ page }) => {
      * `<button>` — a POST cannot be an anchor — even though every other item in
      * the same menu is a link.
      */
-    await page.getByRole("button", { name: "Abmelden" }).click();
+    /* `exact`: the dashboard's "Überall sonst abmelden" (signed-in devices) holds the word too. */
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
 
     await expect(page).toHaveURL(/\/$/u);
 
