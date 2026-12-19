@@ -1,0 +1,67 @@
+/******************************************************************************
+ * .menu-switch
+ * One line of options in the user menu: an icon, then the options side by
+ * side, the current one marked. Used by the currency and language switches.
+ * @type {Sass}
+ *****************************************************************************/
+@use "sass:map";
+@use "Abstracts/colors" as c;
+@use "Abstracts/sizes" as s;
+@use "Abstracts/timings" as ti;
+
+.menu-switch {
+    display: flex;
+    align-items: center;
+
+    gap: 1ch;
+
+    &__nav {
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+
+        gap: 1ch;
+    }
+
+    > .icon {
+        margin: 0.4rem calc(0.6rem - 1ch) 0.4rem 0.6rem;
+    }
+
+    &__item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-grow: 1;
+
+        padding: 0.4rem 0.6rem;
+        border: 0;
+        gap: 0.5ch;
+
+        background-color: map.get(c.$components, "menu-switch", "item-background");
+        color: map.get(c.$components, "menu-switch", "item-surface");
+        border-radius: map.get(s.$components, "theme", "radius");
+
+        font-size: 1rem;
+        font-weight: normal;
+        line-height: 1;
+        text-align: center;
+        text-decoration: none;
+        text-shadow: none;
+
+        cursor: pointer;
+
+        transition:
+            background-color map.get(ti.$timings, "fast") linear,
+            color map.get(ti.$timings, "fast") linear;
+
+        &:hover {
+            background-color: map.get(c.$components, "menu-switch", "item-background-hover");
+            color: map.get(c.$components, "menu-switch", "item-surface-hover");
+        }
+
+        &--selected {
+            background-color: map.get(c.$components, "menu-switch", "item-background-selected");
+            color: map.get(c.$components, "menu-switch", "item-surface-selected");
+        }
+    }
+}

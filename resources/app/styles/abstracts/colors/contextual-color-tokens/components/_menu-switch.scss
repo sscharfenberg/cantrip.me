@@ -2,8 +2,8 @@
 @use "sass:color"; // https://sass-lang.com/documentation/modules/color
 @use "../../global-color-tokens" as c;
 
-// currency switch component
-$currency: (
+// the one-line option switches in the user menu (currency, language)
+$menu-switch: (
     "item-background": light-dark(
             color.adjust(map.get(c.$grey, "infra"), $alpha: -0.5),
             color.adjust(map.get(c.$grey, "abbey"), $alpha: -0.5)

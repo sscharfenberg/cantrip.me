@@ -12,10 +12,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <div class="currency-switch">
+    <div class="menu-switch">
         <icon name="money" :size="1" />
         <nav
-            class="currency-switch__nav"
+            class="menu-switch__nav"
             :aria-label="$t('header.currency.label')"
             v-tooltip="{ content: t('header.currency.label'), container: '#userMenu' }"
         >
@@ -30,24 +30,3 @@ const { t } = useI18n();
         </nav>
     </div>
 </template>
-
-<style lang="scss" scoped>
-.currency-switch {
-    display: flex;
-    align-items: center;
-
-    gap: 1ch;
-
-    &__nav {
-        display: flex;
-        align-items: center;
-        flex-grow: 1;
-
-        gap: 1ch;
-    }
-
-    > .icon {
-        margin: 0.4rem calc(0.6rem - 1ch) 0.4rem 0.6rem;
-    }
-}
-</style>
