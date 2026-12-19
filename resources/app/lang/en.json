@@ -1703,7 +1703,22 @@
                     "language_some": "{count} of {total} in {language}"
                 }
             },
-            "actions_for": "Actions for {name}"
+            "actions_for": "Actions for {name}",
+            "sample_hand": {
+                "open": "Sample hand",
+                "title": "Sample hand",
+                "free_mulligan": "Free first mulligan (multiplayer Commander)",
+                "deciding": "Keep this hand or take a mulligan. | Keep this hand or take another mulligan (1 taken so far). | Keep this hand or take another mulligan ({count} taken so far).",
+                "bottom": "Choose the card to put on the bottom of your library ({chosen} of {count} chosen). | Choose the card to put on the bottom of your library ({chosen} of {count} chosen). | Choose {count} cards to put on the bottom of your library ({chosen} of {count} chosen).",
+                "playing": "{library} cards in your library, {drawn} drawn since keeping.",
+                "chosen": "Bottom",
+                "mulligan": "Mulligan",
+                "keep": "Keep",
+                "confirm_bottom": "Put it on the bottom | Put it on the bottom | Put them on the bottom",
+                "draw": "Draw a card",
+                "new_hand": "New hand",
+                "empty": "The main deck has no cards to draw."
+            }
         },
         "create_deck": {
             "title": "Create deck",

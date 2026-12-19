@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DeckCardRow, DeckCompanion, DeckMeta } from "Types/deckPage.ts";
 import DeckNavigationAdd from "./DeckNavigationAdd.vue";
+import DeckNavigationSampleHand from "./DeckNavigationSampleHand.vue";
 import DeckNavigationSort from "./DeckNavigationSort.vue";
 import DeckNavigationView from "./DeckNavigationView.vue";
 defineProps<{
@@ -33,6 +34,7 @@ defineProps<{
             :companion-roster="companionRoster"
             :commander-color-identity="commanderColorIdentity"
         />
+        <deck-navigation-sample-hand :deck="deck" :cards="cards" />
         <deck-navigation-view :deck="deck" />
         <deck-navigation-sort :deck="deck" />
     </div>

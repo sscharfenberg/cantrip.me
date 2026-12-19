@@ -1703,7 +1703,22 @@
                     "language_some": "{count} von {total} auf {language}"
                 }
             },
-            "actions_for": "Aktionen für {name}"
+            "actions_for": "Aktionen für {name}",
+            "sample_hand": {
+                "open": "Starthand",
+                "title": "Starthand",
+                "free_mulligan": "Erster Mulligan frei (Commander mit mehreren Spielern)",
+                "deciding": "Behalte diese Hand oder nimm einen Mulligan. | Behalte diese Hand oder nimm noch einen Mulligan (bisher 1). | Behalte diese Hand oder nimm noch einen Mulligan (bisher {count}).",
+                "bottom": "Wähle die Karte, die unter deine Bibliothek kommt ({chosen} von {count} gewählt). | Wähle die Karte, die unter deine Bibliothek kommt ({chosen} von {count} gewählt). | Wähle {count} Karten, die unter deine Bibliothek kommen ({chosen} von {count} gewählt).",
+                "playing": "{library} Karten in deiner Bibliothek, {drawn} gezogen, seit du die Hand behalten hast.",
+                "chosen": "Unten",
+                "mulligan": "Mulligan",
+                "keep": "Behalten",
+                "confirm_bottom": "Unter die Bibliothek legen",
+                "draw": "Karte ziehen",
+                "new_hand": "Neue Hand",
+                "empty": "Das Hauptdeck hat keine Karten zum Ziehen."
+            }
         },
         "create_deck": {
             "title": "Deck erstellen",
