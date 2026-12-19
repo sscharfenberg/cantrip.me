@@ -1450,6 +1450,18 @@
                         "R": "Red",
                         "G": "Green"
                     }
+                },
+                "draw_odds": {
+                    "title": "Draw odds",
+                    "group": "Cards to count",
+                    "play": "On the play",
+                    "draw": "On the draw",
+                    "summary": "{group}: {count} of the {library} cards in your library",
+                    "turn": "Turn",
+                    "seen": "Cards seen",
+                    "at_least": "at least {count}",
+                    "explanation": "The chance to have drawn at least 1, 2 or 3 of these cards by each turn, after its draw — on the play there is no draw on turn 1. The library is the main deck: the command zone and the companion start outside it.",
+                    "empty": "The main deck has no cards yet."
                 }
             },
             "companion": {

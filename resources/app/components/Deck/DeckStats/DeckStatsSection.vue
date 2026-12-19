@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { combineCI } from "@/utils/colorIdentity.ts";
 import DeckStatsCategories from "Components/Deck/DeckStats/DeckStatsCategories.vue";
 import DeckStatsColors from "Components/Deck/DeckStats/DeckStatsColors.vue";
+import DeckStatsDrawOdds from "Components/Deck/DeckStats/DeckStatsDrawOdds.vue";
 import DeckStatsManacurve from "Components/Deck/DeckStats/DeckStatsManacurve.vue";
 import DeckStatsManaSources from "Components/Deck/DeckStats/DeckStatsManaSources.vue";
 import DeckStatsSpellPickerModal from "Components/Deck/DeckStats/DeckStatsSpellPickerModal.vue";
@@ -223,6 +224,7 @@ const onPickerSelect = (oracleId: string | null): void => {
                     :categories="categoryCounts"
                     :subtype-breakdowns="subtypeBreakdowns"
                 />
+                <deck-stats-draw-odds :cards="cards" :categories="categories" />
             </div>
         </template>
     </accordion>

@@ -1450,6 +1450,18 @@
                         "R": "Rot",
                         "G": "Grün"
                     }
+                },
+                "draw_odds": {
+                    "title": "Ziehwahrscheinlichkeiten",
+                    "group": "Gezählte Karten",
+                    "play": "Du beginnst",
+                    "draw": "Gegner beginnt",
+                    "summary": "{group}: {count} der {library} Karten deiner Bibliothek",
+                    "turn": "Zug",
+                    "seen": "Gesehene Karten",
+                    "at_least": "mindestens {count}",
+                    "explanation": "Die Wahrscheinlichkeit, bis zu jedem Zug (nach dessen Ziehen) mindestens 1, 2 oder 3 dieser Karten gezogen zu haben – wer beginnt, zieht im ersten Zug keine Karte. Die Bibliothek ist das Hauptdeck: Kommandozone und Begleiter liegen außerhalb.",
+                    "empty": "Das Hauptdeck hat noch keine Karten."
                 }
             },
             "companion": {
