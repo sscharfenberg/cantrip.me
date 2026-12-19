@@ -57,6 +57,26 @@
             border-color: map.get(c.$state, "info", "border");
         }
 
+        // A toast's link (the passkey offer) — on a line of its own under the message,
+        // underlined because it sits in running text whose colour it shares, and the
+        // underline is what says it can be followed.
+        .toast-container__action {
+            display: block;
+
+            margin-block-start: 0.5lh;
+
+            color: inherit;
+
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+
+            &:hover,
+            &:focus-visible {
+                text-decoration-thickness: 2px;
+            }
+        }
+
         .btn-close {
             position: absolute;
             top: 0;
@@ -81,6 +101,12 @@
         border-bottom-left-radius: map.get(s.$components, "toast", "radius");
 
         animation: toast-progress var(--toast-duration) linear forwards;
+    }
+
+    // The bar stops where the clock stops — useToast pauses the timer for the same two cases.
+    &__item:hover &__progress,
+    &__item:focus-within &__progress {
+        animation-play-state: paused;
     }
 }
 

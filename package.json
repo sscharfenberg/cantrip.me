@@ -34,6 +34,7 @@
     },
     "dependencies": {
         "@inertiajs/vue3": "^3.9.1",
+        "@simplewebauthn/browser": "^14.2.0",
         "@sscharfenberg/progressbar": "^0.2.1",
         "floating-vue": "^5.4.0",
         "normalize.css": "^8.0.1",

@@ -191,3 +191,24 @@ describe("formatDate and formatDateTime", () => {
         expect(formatDateTime(NOON)).toMatch(/02\.04\.2026.*\d{2}:\d{2}/);
     });
 });
+
+describe("formatDuration", () => {
+    it.each([
+        ["de", 10800, "3 Stunden"],
+        ["en", 10800, "3 hours"],
+        ["de", 3600, "1 Stunde"],
+        ["en", 900, "15 minutes"],
+        ["de", 60, "1 Minute"]
+    ] as const)("spells %s %i seconds out as %s", (locale, seconds, expected) => {
+        expect(formattingIn(locale).formatDuration(seconds)).toBe(expected);
+    });
+
+    it("rounds to whole hours from one hour up, so 59:59 is an hour and not 60 minutes", () => {
+        expect(formattingIn("en").formatDuration(3599)).toBe("1 hour");
+        expect(formattingIn("en").formatDuration(5400 + 1)).toBe("2 hours");
+    });
+
+    it("never says zero minutes for a time that is not zero", () => {
+        expect(formattingIn("en").formatDuration(20)).toBe("1 minute");
+    });
+});

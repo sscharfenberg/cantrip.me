@@ -115,6 +115,7 @@ tests/e2e/
 │   ├── smoke.spec.ts         the harness itself: server, CSS, bundle, sprite, auth gate
 │   ├── auth.spec.ts          login, right and wrong
 │   ├── logout.spec.ts        signs in for real, signs out, checks the gate came back
+│   ├── passkeys.spec.ts      a passkey's whole life on localhost, with Chromium's virtual authenticator
 │   ├── register.spec.ts      a taken username, and a successful registration
 │   └── public-pages.spec.ts  /about, /imprint, /privacy
 └── app/                   run signed in as the seeded user
@@ -134,6 +135,15 @@ Guest and app specs are separated **by directory, not by clearing cookies per te
 **Writes need a lane of their own.** `fullyParallel` splits tests *within* a file as well as across files, and every worker shares one database, so a test that writes can land on a test that reads at any moment. The convention is: reads use the Atraxa deck, the one write uses the partner deck, and it adds a card **no reader searches for** — because `DeckCardSearchService` drops cards the deck already holds at the format's per-card maximum, so adding a searched-for card would make an unrelated test find nothing about half the time. If you add a mutating spec, say in a comment which readers you checked.
 
 **A spec that writes a lot gets an account of its own.** `deck-refresh.spec.ts` writes in every one of its fourteen tests, so it signs in as a third seeded account (`E2EDeckRefreshSeeder`, called from `E2ESeeder`) with its own containers, stacks and one deck per test, and opts into that account's session with `test.use({ storageState: REFRESH_STORAGE_STATE })`. Its decks could not have been more of the main account's: the readers pin that account's collection to exact numbers, and its decks' availability badges depend on which of its stacks are free. Its deck ids are fixed and mirrored in the spec, which opens each deck by URL. `deck-copies.spec.ts` follows the same pattern with a fourth account (`E2EDeckCopiesSeeder`, `COPIES_STORAGE_STATE`): it re-plans cards and mints stacks, and reads that account's collection page back.
+
+### Passkeys in the browser
+
+`guest/passkeys.spec.ts` runs a passkey from the offer after a password sign-in to its removal, on an account of its own (`PASSKEY_USER`, seeded by `E2ESeeder`). Two things make it work:
+
+* **Passkeys cannot run on `127.0.0.1`.** WebAuthn refuses an IP address as a relying party, so the spec opens the app at `PASSKEY_ORIGIN` (`http://localhost:8101`, the same server) and `serverEnv` sets `PASSKEYS_RELYING_PARTY_ID` / `PASSKEYS_ALLOWED_ORIGINS` to match. Session cookies are per host, so the spec signs in for itself and lives in the guest project. Every other spec is untouched: on `127.0.0.1` the login page's autofill request is refused by the browser, which the page treats as "no passkeys here".
+* **Chromium's virtual authenticator answers passkey AUTOFILL on its own.** With a passkey held and `automaticPresenceSimulation` on, the conditional request the login page arms on load completes at once — no click, where a user would pick from the field's list. So opening `/login` *is* the autofill sign-in, and a click on "sign in with a passkey" lands on a page that is already done. To exercise the button, the spec takes autofill away first (`withoutPasskeyAutofill`, an init script answering `isConditionalMediationAvailable` with false), as on a browser without it. The same authenticator honours the **Signal API**, which is what lets the spec read through `WebAuthn.getCredentials` that the browser really forgot a removed or unknown passkey.
+
+The design these tests hold is in [`passkeys.md`](passkeys.md).
 
 ### The fixture
 

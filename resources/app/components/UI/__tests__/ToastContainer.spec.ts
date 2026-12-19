@@ -34,7 +34,9 @@ const render = () => {
 };
 
 const messages = (): string[] =>
-    [...document.querySelectorAll(".toast-container__item span")].map(node => node.textContent ?? "");
+    [...document.querySelectorAll(".toast-container__message > span")].map(node => node.textContent ?? "");
+
+const toastsInDocument = (): Element[] => [...document.querySelectorAll(".toast-container__item")];
 
 describe("ToastContainer — rendering", () => {
     it("teleports a live region into the body", () => {
@@ -119,6 +121,42 @@ describe("ToastContainer — dismissal", () => {
     });
 });
 
+describe("ToastContainer — holding a toast while the user is on it", () => {
+    it("keeps it under the pointer and lets it go once the pointer leaves", async () => {
+        const { wrapper } = render();
+        useToast().addToast("With a link", "success", 3000);
+        await wrapper.vm.$nextTick();
+        const item = document.querySelector(".toast-container__item")!;
+
+        item.dispatchEvent(new MouseEvent("mouseenter"));
+        vi.advanceTimersByTime(10_000);
+        await wrapper.vm.$nextTick();
+        expect(toastsInDocument()).toHaveLength(1);
+
+        item.dispatchEvent(new MouseEvent("mouseleave"));
+        vi.advanceTimersByTime(3000);
+        await wrapper.vm.$nextTick();
+        expect(toastsInDocument()).toHaveLength(0);
+    });
+
+    it("keeps it while focus is inside, even after the pointer has left", async () => {
+        const { wrapper } = render();
+        useToast().addToast("With a link", "success", 3000);
+        await wrapper.vm.$nextTick();
+        const item = document.querySelector(".toast-container__item")!;
+        const close = item.querySelector(".btn-close") as HTMLButtonElement;
+
+        close.focus();
+        close.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+        item.dispatchEvent(new MouseEvent("mouseenter"));
+        item.dispatchEvent(new MouseEvent("mouseleave"));
+        vi.advanceTimersByTime(10_000);
+        await wrapper.vm.$nextTick();
+
+        expect(toastsInDocument()).toHaveLength(1);
+    });
+});
+
 describe("ToastContainer — Inertia flash messages", () => {
     it("raises a toast for a message present on first render", async () => {
         // `{ immediate: true }` is what catches a flash that arrived with the
@@ -180,6 +218,48 @@ describe("ToastContainer — Inertia flash messages", () => {
         await wrapper.vm.$nextTick();
 
         expect(messages()).toEqual([]);
+    });
+
+    it("keeps a flash for the duration it names, else for seven seconds", async () => {
+        const { wrapper } = render();
+
+        setPageProps({ flash: { nonce: "n1", message: "Offer", type: "info", duration: 12000 } });
+        await wrapper.vm.$nextTick();
+        setPageProps({ flash: { nonce: "n2", message: "Saved", type: "success" } });
+        await wrapper.vm.$nextTick();
+
+        expect(useToast().activeToasts.value.map(toast => toast.duration)).toEqual([12000, 7000]);
+    });
+
+    it("draws the flash's link, and closes the toast when it is followed", async () => {
+        // The passkey offer after a password sign-in (OffersPasskey) arrives this way.
+        setPageProps({
+            flash: {
+                nonce: "n1",
+                message: "Welcome back!",
+                type: "info",
+                duration: 12000,
+                action: { label: "Set up a passkey", href: "/dashboard#passkeysSection" }
+            }
+        });
+        const { wrapper } = render();
+        await wrapper.vm.$nextTick();
+
+        const link = document.querySelector(".toast-container__action") as HTMLAnchorElement;
+        expect(link.textContent?.trim()).toBe("Set up a passkey");
+        expect(link.getAttribute("href")).toBe("/dashboard#passkeysSection");
+
+        link.click();
+        await wrapper.vm.$nextTick();
+        expect(toastsInDocument()).toHaveLength(0);
+    });
+
+    it("draws no link for a flash without one", async () => {
+        setPageProps({ flash: { nonce: "n1", message: "Saved!", type: "success", action: null } });
+        const { wrapper } = render();
+        await wrapper.vm.$nextTick();
+
+        expect(document.querySelector(".toast-container__action")).toBeNull();
     });
 
     it("defaults an untyped flash to the informational style", async () => {

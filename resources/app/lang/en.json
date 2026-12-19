@@ -332,6 +332,15 @@
                     "2fa": "Use Authentication Code",
                     "recovery": "Use Recovery Code"
                 }
+            },
+            "passkey": {
+                "button": "Sign in with a passkey",
+                "hint": "No password needed: your device asks for your fingerprint, face or device PIN.",
+                "setup": "No passkey yet? Sign in with your password once, then add one on the Dashboard.",
+                "unknown": "This passkey is no longer registered here. Please sign in with your password.",
+                "failed": "The passkey could not be checked. Please try again, or sign in with your password.",
+                "throttled": "Too many attempts. Please wait a minute and try again.",
+                "expired": "This page has expired. Please reload it and try again."
             }
         },
         "forgot": {
@@ -363,6 +372,48 @@
                 "link": "Password",
                 "intro": "You can change your password by entering the current password and the new password.",
                 "submit": "Change"
+            },
+            "passkeys": {
+                "headline": "Passkeys",
+                "link": "Passkeys",
+                "intro": "With a passkey you sign in with your fingerprint, face or device PIN instead of typing your password. Your password keeps working – a passkey is an additional, faster way in.",
+                "two_factor": "Signing in with a passkey does not ask for your authentication code: a passkey needs your device and your fingerprint or PIN, which are already two factors.",
+                "unsupported": "This browser cannot create passkeys. You can still rename or remove existing ones here.",
+                "list_label": "Your passkeys",
+                "add": "Add a passkey",
+                "added": "Passkey saved: “{name}”. Next time, tap the “Username” field and pick it – or use “Sign in with a passkey”.",
+                "removed": "Passkey “{name}” removed. Your password keeps working.",
+                "added_on": "Added {date}",
+                "last_used": "Last used: {date}",
+                "never_used": "never",
+                "rename": "Rename",
+                "rename_label": "Rename passkey “{name}”",
+                "remove": "Remove",
+                "remove_label": "Remove passkey “{name}”",
+                "rename_modal": {
+                    "header": "Rename passkey",
+                    "label": "Name",
+                    "submit": "Save"
+                },
+                "delete_modal": {
+                    "header": "Remove passkey",
+                    "intro": "Remove the passkey “{name}”? Your password keeps working.",
+                    "manager": "If your device still offers this passkey afterwards, delete it in your password manager too.",
+                    "confirm": "Remove"
+                },
+                "password_modal": {
+                    "header": "Confirm your password",
+                    "intro": "Please confirm with your password that it's you. We won't ask again for the next {duration}.",
+                    "label": "Password",
+                    "submit": "Confirm"
+                },
+                "errors": {
+                    "request": "The request could not be completed. Please try again.",
+                    "throttled": "Too many attempts. Please wait a minute and try again.",
+                    "not_saved": "The passkey could not be saved. Please try again.",
+                    "ceremony": "The passkey could not be created. Please try again.",
+                    "exists": "This password manager already holds a passkey for your account – you can already sign in with it."
+                }
             },
             "profile": {
                 "headline": "Update Profile",

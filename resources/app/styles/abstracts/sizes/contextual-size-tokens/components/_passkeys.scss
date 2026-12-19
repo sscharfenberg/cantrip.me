@@ -1,0 +1,12 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "../../global-size-tokens" as s;
+
+// the dashboard's passkey rows (pages/Dashboard/Passkeys)
+$passkeys: (
+    "border": map.get(s.$border, "base"),
+    "radius": map.get(s.$radius, "featured"),
+    "padding": 0.5rem 0.75rem,
+    "gap": 0.5rem,
+    "row-gap": 1ch,
+    "font-size": 0.875rem
+);

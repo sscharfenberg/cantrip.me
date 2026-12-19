@@ -66,10 +66,17 @@ class HandleInertiaRequests extends Middleware
                 'registration' => Features::enabled(Features::registration()),
                 'resetPasswords' => Features::enabled(Features::resetPasswords()),
                 'emailVerification' => Features::enabled(Features::emailVerification()),
+                // The login page's passkey button and autofill, and the dashboard's section.
+                'passkeys' => Features::enabled(Features::passkeys()),
             ],
             'flash' => fn () => [
                 'message' => $request->session()->get('message'),
                 'type' => $request->session()->get('type'),
+                // How long the toast stays, in ms; null for the toast's default.
+                'duration' => $request->session()->get('duration'),
+                // An optional { label, href } link drawn inside the toast — the
+                // passkey offer after a password sign-in (OffersPasskey).
+                'action' => $request->session()->get('action'),
                 // Fresh per-response nonce so the Vue toast watcher always
                 // sees a new reference, even when two consecutive submits
                 // produce an identical message + type.

@@ -18,13 +18,20 @@ use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\Features;
+use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUuids, Notifiable, Prunable, TwoFactorAuthenticatable;
+    /**
+     * PasskeyAuthenticatable gives the `passkeys` relation and the WebAuthn user entity
+     * (config/fortify.php → passkeys; docs/passkeys.md).
+     *
+     * @use HasFactory<UserFactory>
+     */
+    use HasFactory, HasUuids, Notifiable, PasskeyAuthenticatable, Prunable, TwoFactorAuthenticatable;
 
     const NAME_MIN = 8;
 
@@ -122,6 +129,30 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => $this->freshTimestamp(),
             'first_verified_at' => $this->first_verified_at ?? $this->freshTimestamp(),
         ])->save();
+    }
+
+    /**
+     * The account name a password manager files this user's passkey under: the login name.
+     *
+     * The package defaults to the email address, which is the wrong one here — the login form
+     * asks for the name (`Fortify::username()`), so a password manager has already saved the
+     * password under it, and a passkey filed under the address would sit beside it as a second,
+     * unrelated-looking account. Filed under the name, the two are one entry.
+     */
+    public function getPasskeyUsername(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * The longer label shown beside the account name — also the login name.
+     *
+     * Nothing better exists: an account has no display name, and the email address would put the
+     * second identifier back into the picker that the method above keeps out.
+     */
+    public function getPasskeyDisplayName(): string
+    {
+        return $this->name;
     }
 
     /**

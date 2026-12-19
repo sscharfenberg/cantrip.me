@@ -32,6 +32,13 @@ export const PORT = 8101;
 /** Base URL every spec navigates against. */
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
+/**
+ * The same server under the name passkeys need — WebAuthn refuses an IP address
+ * as a relying party. Only the passkey spec navigates here; see
+ * `PASSKEYS_RELYING_PARTY_ID` in serverEnv.
+ */
+export const PASSKEY_ORIGIN = `http://localhost:${PORT}`;
+
 /** The compose project that owns the throwaway Postgres. See docs/testing.md. */
 const COMPOSE_FILE = path.join(repoRoot, "docker-compose.e2e.yml");
 
@@ -124,7 +131,17 @@ export const serverEnv: Record<string, string> = {
      * runs: the suite then proves the app works under the policy, and the guard
      * in test.ts fails any test that trips it.
      */
-    CSP_ENFORCE: "true"
+    CSP_ENFORCE: "true",
+    /*
+     * PASSKEYS ON `localhost`, while every other spec runs on 127.0.0.1. WebAuthn
+     * refuses an IP address as a relying party, so `guest/passkeys.spec.ts` opens
+     * the app at PASSKEY_ORIGIN and the server is told that is where its passkeys
+     * live (config/fortify.php reads both). Nothing else notices: on 127.0.0.1 the
+     * login page's autofill request is refused by the browser, which the page
+     * treats as "no passkeys here" and says nothing about.
+     */
+    PASSKEYS_RELYING_PARTY_ID: "localhost",
+    PASSKEYS_ALLOWED_ORIGINS: PASSKEY_ORIGIN
 };
 
 /** Run an artisan command with the E2E overrides applied, returning its stdout. */
@@ -366,6 +383,16 @@ export const SEED_USER = { name: "E2E Tester", password: "e2e-password" } as con
  * server-side for everyone), and a separate name is a separate bucket.
  */
 export const LOGOUT_USER = { name: "E2E Logout", password: SEED_USER.password } as const;
+
+/**
+ * The fifth seeded account, owned by `guest/passkeys.spec.ts`.
+ *
+ * Its passkeys are rows on the account, and the offer after a password sign-in
+ * depends on whether there are any — so the account that registers one must be
+ * nobody else's. It signs in on its own, at {@link PASSKEY_ORIGIN}, like the
+ * logout spec does, and so has its own login throttle bucket as well.
+ */
+export const PASSKEY_USER = { name: "E2E Passkeys", password: SEED_USER.password } as const;
 
 /**
  * The third seeded account, owned by `app/deck-refresh.spec.ts`.

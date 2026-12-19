@@ -170,3 +170,90 @@ describe("useToast — queueing", () => {
         expect(messages()).toEqual(["toast 3", "toast 4", "toast 5", "toast 6", "toast 7"]);
     });
 });
+
+describe("useToast — a link on the toast", () => {
+    it("keeps a link on the toast that carries one, and adds no key to one that does not", () => {
+        toast.addToast("with link", "success", 12000, { label: "Set up a passkey", href: "/dashboard#passkeysSection" });
+        toast.addToast("without");
+
+        expect(toast.activeToasts.value[0].action).toStrictEqual({
+            label: "Set up a passkey",
+            href: "/dashboard#passkeysSection"
+        });
+        expect("action" in toast.activeToasts.value[1]).toBe(false);
+    });
+});
+
+describe("useToast — pausing", () => {
+    // Why a toast pauses: one carrying a link must not vanish while the user reaches for it —
+    // under the pointer, or with keyboard focus inside it (WCAG 2.2.1).
+
+    it("stops the clock while paused and resumes with the time that was left", () => {
+        toast.addToast("paused", "info", 5000);
+        const { id } = toast.activeToasts.value[0];
+
+        vi.advanceTimersByTime(3000);
+        toast.pauseToast(id);
+        vi.advanceTimersByTime(60_000);
+        expect(toast.activeToasts.value).toHaveLength(1);
+
+        toast.resumeToast(id);
+        vi.advanceTimersByTime(1999);
+        expect(toast.activeToasts.value).toHaveLength(1);
+        vi.advanceTimersByTime(1);
+        expect(toast.activeToasts.value).toHaveLength(0);
+    });
+
+    it("gives a toast paused in its last moment at least a second after resuming", () => {
+        toast.addToast("close call", "info", 5000);
+        const { id } = toast.activeToasts.value[0];
+
+        vi.advanceTimersByTime(4900);
+        toast.pauseToast(id);
+        toast.resumeToast(id);
+
+        vi.advanceTimersByTime(999);
+        expect(toast.activeToasts.value).toHaveLength(1);
+        vi.advanceTimersByTime(1);
+        expect(toast.activeToasts.value).toHaveLength(0);
+    });
+
+    it("lets a second pause save nothing more than the first", () => {
+        toast.addToast("twice", "info", 5000);
+        const { id } = toast.activeToasts.value[0];
+
+        vi.advanceTimersByTime(2000);
+        toast.pauseToast(id);
+        vi.advanceTimersByTime(2000);
+        toast.pauseToast(id);
+        toast.resumeToast(id);
+
+        vi.advanceTimersByTime(2999);
+        expect(toast.activeToasts.value).toHaveLength(1);
+        vi.advanceTimersByTime(1);
+        expect(toast.activeToasts.value).toHaveLength(0);
+    });
+
+    it("leaves a sticky toast sticky", () => {
+        toast.addToast("stays", "warning", 0);
+        const { id } = toast.activeToasts.value[0];
+
+        toast.pauseToast(id);
+        toast.resumeToast(id);
+        vi.advanceTimersByTime(60_000);
+
+        expect(toast.activeToasts.value).toHaveLength(1);
+    });
+
+    it("forgets a paused toast that is closed, so a late resume brings nothing back", () => {
+        toast.addToast("gone", "info", 5000);
+        const { id } = toast.activeToasts.value[0];
+
+        toast.pauseToast(id);
+        toast.removeToast(id);
+        toast.resumeToast(id);
+        vi.advanceTimersByTime(60_000);
+
+        expect(toast.activeToasts.value).toHaveLength(0);
+    });
+});

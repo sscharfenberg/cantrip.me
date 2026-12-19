@@ -7,6 +7,7 @@ export type UseFormattingReturn = {
     formatPrice: (amount: number, currency?: string) => string;
     formatDate: (iso: string) => string;
     formatDateTime: (iso: string) => string;
+    formatDuration: (seconds: number) => string;
 };
 
 /**
@@ -108,5 +109,25 @@ export const useFormatting = (): UseFormattingReturn => {
         });
     };
 
-    return { formatDecimals, formatBytes, formatPrice, formatDate, formatDateTime };
+    /**
+     * Spell a length of time out for a sentence, in whole hours or, under one, whole minutes
+     * ("3 Stunden", "15 minutes"). Decided on the rounded minutes, so 59:59 reads "1 hour" rather
+     * than "60 minutes", and never below one minute for any time at all. The unit name comes from
+     * `Intl`, which every locale already spells.
+     *
+     * @param seconds - The length in seconds, unrounded.
+     * @return The length with its unit, spelled out.
+     */
+    const formatDuration = (seconds: number): string => {
+        const minutes = seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
+        const [unit, value] = minutes < 60 ? ["minute", minutes] : ["hour", Math.round(seconds / 3600)];
+        return new Intl.NumberFormat(locale.value, {
+            style: "unit",
+            unit,
+            unitDisplay: "long",
+            maximumFractionDigits: 0
+        }).format(value);
+    };
+
+    return { formatDecimals, formatBytes, formatPrice, formatDate, formatDateTime, formatDuration };
 };

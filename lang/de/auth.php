@@ -27,5 +27,12 @@ return [
     'two_factor_activated' => 'Die Zwei-Faktor-Authentifizierung wurde aktiviert.',
     'two_factor_deactivated' => 'Die Zwei-Faktor-Authentifizierung wurde deaktiviert.',
     'account_deleted' => 'Dein Benutzerkonto wurde gelöscht - du bist jederzeit willkommen zurückzukehren.',
+    'passkey_unknown' => 'Dieser Passkey ist hier nicht mehr hinterlegt. Bitte melde dich mit deinem Passwort an.',
+    'passkey_renamed' => 'Der Passkey wurde umbenannt.',
+    'passkey_name_required' => 'Bitte gib einen Namen für den Passkey an.',
+    'passkey_name_max' => 'Der Name darf höchstens :max Zeichen lang sein.',
+    // Nach einer Anmeldung mit Passwort, solange das Konto keinen Passkey hat (OffersPasskey).
+    'passkey_offer' => 'Willkommen zurück, :name! Wenn du möchtest, kannst du dich auch mit einem Passkey anmelden — per Fingerabdruck, Gesicht oder Geräte-PIN. Dein Passwort funktioniert weiterhin.',
+    'passkey_offer_action' => 'Passkey einrichten',
 
 ];

@@ -1,3 +1,4 @@
+import type * as SimpleWebAuthn from "@simplewebauthn/browser";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchMock } from "@/test/http.ts";
@@ -7,6 +8,23 @@ import { useToast } from "Composables/useToast.ts";
 import Login from "../Login.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
+
+/** WebAuthn, off unless a test turns it on — jsdom has none, and most tests are not about it. */
+const webauthn = vi.hoisted(() => ({
+    browserSupportsWebAuthn: vi.fn(() => false),
+    browserSupportsWebAuthnAutofill: vi.fn(() => Promise.resolve(false)),
+    /** The browser's dialog, left open — the user has not picked a passkey yet. */
+    startAuthentication: vi.fn<(options: { useBrowserAutofill?: boolean }) => Promise<never>>(
+        () => new Promise(() => {})
+    )
+}));
+
+vi.mock("@simplewebauthn/browser", async importOriginal => ({
+    ...(await importOriginal<typeof SimpleWebAuthn>()),
+    browserSupportsWebAuthn: webauthn.browserSupportsWebAuthn,
+    browserSupportsWebAuthnAutofill: webauthn.browserSupportsWebAuthnAutofill,
+    startAuthentication: webauthn.startAuthentication
+}));
 
 let http: FetchMock;
 
@@ -20,6 +38,8 @@ beforeEach(() => {
     setPageProps(guestProps());
     http = installFetchMock();
     drainToasts();
+    webauthn.browserSupportsWebAuthn.mockReturnValue(false);
+    webauthn.browserSupportsWebAuthnAutofill.mockResolvedValue(false);
 });
 
 const render = (props: Record<string, unknown> = {}, attachTo?: HTMLElement) => mount(Login, { props, attachTo });
@@ -298,6 +318,104 @@ describe("Login — the two-factor challenge", () => {
 
     it("shows no way back on the credentials step", () => {
         expect(render().text()).not.toContain("pages.login.2fa.back");
+    });
+});
+
+describe("Login — passkeys", () => {
+    /** The "sign in with a passkey" button, found by its label. */
+    const passkeyButton = (wrapper: ReturnType<typeof render>) =>
+        wrapper.findAll("button").find(button => button.text().includes("pages.login.passkey.button"));
+
+    /** Mount with passkeys on, on a browser that can do WebAuthn. */
+    const withPasskeys = async (features: Record<string, boolean> = { passkeys: true }) => {
+        webauthn.browserSupportsWebAuthn.mockReturnValue(true);
+        setPageProps(guestProps(features));
+        http.json("/passkeys/login/options", { options: { challenge: "c1" } });
+        const wrapper = render();
+        await flushPromises();
+        return wrapper;
+    };
+
+    it("lets the name field's autofill offer passkeys", async () => {
+        const wrapper = await withPasskeys();
+
+        expect(wrapper.find("#name").attributes("autocomplete")).toBe("username webauthn");
+    });
+
+    it("keeps the name field's autofill to passwords while the feature is off", async () => {
+        const wrapper = await withPasskeys({ passkeys: false });
+
+        expect(wrapper.find("#name").attributes("autocomplete")).toBe("username");
+    });
+
+    it("frames a note under the button: what the browser asks for, and where a passkey comes from", async () => {
+        // The second line is for the user who presses the button without having made a passkey —
+        // the browser then shows an empty dialog, and nothing else here says why.
+        const wrapper = await withPasskeys();
+
+        const button = passkeyButton(wrapper);
+        expect(button).toBeDefined();
+        expect(button!.attributes("type")).toBe("button");
+        const row = button!.element.closest(".form-group")!;
+        const lines = [...row.querySelectorAll(".form-legend li")].map(line => line.textContent?.trim());
+        expect(lines).toStrictEqual(["pages.login.passkey.hint", "pages.login.passkey.setup"]);
+    });
+
+    it("offers no passkey row while the feature is off, and asks the server for no challenge", async () => {
+        const wrapper = await withPasskeys({ passkeys: false });
+
+        expect(passkeyButton(wrapper)).toBeUndefined();
+        expect(wrapper.text()).not.toContain("pages.login.passkey.setup");
+        expect(http.callsTo("/passkeys/login/options")).toHaveLength(0);
+    });
+
+    it("offers no passkey row on a browser that cannot do WebAuthn", async () => {
+        setPageProps(guestProps({ passkeys: true }));
+        const wrapper = render();
+        await flushPromises();
+
+        expect(passkeyButton(wrapper)).toBeUndefined();
+    });
+
+    it("withdraws the row, note and all, at the two-factor step", async () => {
+        // A passkey there would skip the very code the user is being asked for.
+        const wrapper = await withPasskeys();
+        http.json("/login", { two_factor: true });
+
+        await signIn(wrapper);
+
+        expect(passkeyButton(wrapper)).toBeUndefined();
+        expect(wrapper.text()).not.toContain("pages.login.passkey.setup");
+    });
+
+    it("brings the row and the autofill back with the way back to the credentials step", async () => {
+        webauthn.browserSupportsWebAuthnAutofill.mockResolvedValue(true);
+        const wrapper = await withPasskeys();
+        http.json("/login", { two_factor: true });
+        await signIn(wrapper);
+        const back = wrapper.findAll("button").find(button => button.text().includes("pages.login.2fa.back"));
+
+        await back!.trigger("click");
+        await flushPromises();
+
+        expect(passkeyButton(wrapper)).toBeDefined();
+        // Autofill armed on load, and again for the name field that came back…
+        const autofillRequests = webauthn.startAuthentication.mock.calls.filter(
+            ([options]) => options.useBrowserAutofill === true
+        );
+        expect(autofillRequests).toHaveLength(2);
+        // …on the challenge fetched on load, which still serves: the password POST spent none.
+        expect(http.callsTo("/passkeys/login/options")).toHaveLength(1);
+    });
+
+    it("holds the password button while the passkey sign-in runs", async () => {
+        // Both ways in at once would race each other to the session.
+        const wrapper = await withPasskeys();
+
+        await passkeyButton(wrapper)!.trigger("click");
+
+        expect(webauthn.startAuthentication).toHaveBeenCalledOnce();
+        expect(wrapper.find('button[type="submit"]').attributes("disabled")).toBeDefined();
     });
 });
 

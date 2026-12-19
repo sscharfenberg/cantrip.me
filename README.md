@@ -57,6 +57,7 @@ In-depth docs live under `docs/`:
 * **[Development](docs/development.md)** — testing on staging with the local Vite dev server (`npm run dev`, then `https://cantrip.local/?dev-server=on`), `composer dev`, NPM commands, IDE setup (Prettier / ESLint / Stylelint).
 * **[Testing](docs/testing.md)** — the five suites: `composer test` (Local / SQLite), `composer test:pgsql` (Staging + Shadow / Postgres), `composer test:postgres` (Postgres + Shadow / the throwaway e2e Postgres), `npm run test` (Vitest), `npm run e2e` (Playwright). Prerequisites and how to add new tests.
 * **[Artisan commands](docs/artisan-commands.md)** — every project-specific artisan command: the Scryfall sync flow (shadow-table swap), per-step commands, image GC, FK repair, scheduled tasks.
+* **[Passkeys](docs/passkeys.md)** — signing in with a passkey beside the password: the login page's autofill and button, the dashboard section, the offer after a password sign-in, the Signal API, the relying party.
 * **[Deployment](docs/deployment.md)** — the home server, `ct deploy`, the CI gate, rollback, scheduler, backups, the `ct` workstation tool.
 * **[GitHub Actions](docs/github-actions.md)** — CI pipeline, branch rules on `main`, versioning.
 * **[Makefile shortcuts](docs/makefile.md)** — `make logs-staging` / `make logs-prod` for pulling server logs locally.

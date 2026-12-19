@@ -332,6 +332,15 @@
                     "2fa": "Einmalkennwort verwenden",
                     "recovery": "Wiederherstellungscode verwenden"
                 }
+            },
+            "passkey": {
+                "button": "Mit Passkey anmelden",
+                "hint": "Ganz ohne Passwort: Dein Gerät fragt nach Fingerabdruck, Gesicht oder Geräte-PIN.",
+                "setup": "Noch keinen Passkey? Melde dich einmal mit deinem Passwort an und lege ihn im Dashboard an.",
+                "unknown": "Dieser Passkey ist hier nicht mehr hinterlegt. Bitte melde dich mit deinem Passwort an.",
+                "failed": "Der Passkey konnte nicht geprüft werden. Versuch es noch einmal oder melde dich mit deinem Passwort an.",
+                "throttled": "Zu viele Versuche. Bitte warte eine Minute und versuch es dann noch einmal.",
+                "expired": "Diese Seite ist abgelaufen. Bitte lade sie neu und versuch es noch einmal."
             }
         },
         "forgot": {
@@ -363,6 +372,48 @@
                 "link": "Passwort",
                 "intro": "Du kannst dein Passwort ändern, indem du dein aktuelles Passwort und das neue Passwort eingibst.",
                 "submit": "Ändern"
+            },
+            "passkeys": {
+                "headline": "Passkeys",
+                "link": "Passkeys",
+                "intro": "Mit einem Passkey meldest du dich per Fingerabdruck, Gesichtserkennung oder Geräte-PIN an, statt dein Passwort einzutippen. Dein Passwort bleibt gültig – ein Passkey ist ein zusätzlicher, schnellerer Weg hinein.",
+                "two_factor": "Bei einer Anmeldung mit Passkey fragen wir nicht nach dem Authentifizierungscode: Der Passkey braucht dein Gerät und deinen Fingerabdruck oder deine PIN – das sind schon zwei Faktoren.",
+                "unsupported": "Dieser Browser kann keine Passkeys erstellen. Vorhandene kannst du hier trotzdem umbenennen oder entfernen.",
+                "list_label": "Deine Passkeys",
+                "add": "Passkey hinzufügen",
+                "added": "Passkey gespeichert: „{name}“. Beim nächsten Anmelden tippst du ins Feld „Benutzername“ und wählst ihn aus – oder du nutzt „Mit Passkey anmelden“.",
+                "removed": "Passkey „{name}“ entfernt. Dein Passwort funktioniert weiterhin.",
+                "added_on": "Hinzugefügt am {date}",
+                "last_used": "Zuletzt benutzt: {date}",
+                "never_used": "noch nie",
+                "rename": "Umbenennen",
+                "rename_label": "Passkey „{name}“ umbenennen",
+                "remove": "Entfernen",
+                "remove_label": "Passkey „{name}“ entfernen",
+                "rename_modal": {
+                    "header": "Passkey umbenennen",
+                    "label": "Name",
+                    "submit": "Speichern"
+                },
+                "delete_modal": {
+                    "header": "Passkey entfernen",
+                    "intro": "Möchtest du den Passkey „{name}“ entfernen? Dein Passwort funktioniert weiterhin.",
+                    "manager": "Falls dein Gerät den Passkey danach noch anbietet, lösche ihn auch in deinem Passwortmanager.",
+                    "confirm": "Entfernen"
+                },
+                "password_modal": {
+                    "header": "Passwort bestätigen",
+                    "intro": "Bitte bestätige mit deinem Passwort, dass du es bist. Danach fragen wir {duration} lang nicht mehr danach.",
+                    "label": "Passwort",
+                    "submit": "Bestätigen"
+                },
+                "errors": {
+                    "request": "Die Anfrage konnte nicht abgeschlossen werden. Bitte versuch es noch einmal.",
+                    "throttled": "Zu viele Versuche. Bitte warte eine Minute und versuch es dann noch einmal.",
+                    "not_saved": "Der Passkey konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
+                    "ceremony": "Der Passkey konnte nicht erstellt werden. Bitte versuch es noch einmal.",
+                    "exists": "In diesem Passwortmanager ist schon ein Passkey für dein Konto gespeichert – du kannst ihn bereits zum Anmelden nutzen."
+                }
             },
             "profile": {
                 "headline": "Profil aktualisieren",

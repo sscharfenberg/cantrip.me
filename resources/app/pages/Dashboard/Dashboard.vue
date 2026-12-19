@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
+import { Head, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import Headline from "Components/UI/Headline.vue";
@@ -12,10 +12,15 @@ import DashboardDeckView from "./DashboardDeckView.vue";
 import DashboardPassword from "./DashboardPassword.vue";
 import DashboardProfile from "./DashboardProfile.vue";
 import DeleteAccount from "./Delete/DeleteAccount.vue";
+import DashboardPasskeys from "./Passkeys/DashboardPasskeys.vue";
 import TwoFactor from "./TwoFactor/TwoFactor.vue";
 const { t } = useI18n();
+const page = usePage();
+/** Whether the passkey feature is on — its section and jump-link come and go together. */
+const showPasskeys = computed<boolean>(() => page.props.features.passkeys === true);
 const navItems = computed(() => [
     { id: "passwordSection", label: t("pages.dashboard.password.link") },
+    ...(showPasskeys.value ? [{ id: "passkeysSection", label: t("pages.dashboard.passkeys.link") }] : []),
     { id: "profileSection", label: t("pages.dashboard.profile.link") },
     { id: "deckViewSection", label: t("pages.dashboard.deck_view.link") },
     { id: "deckSortSection", label: t("pages.dashboard.deck_sort.link") },
@@ -37,6 +42,8 @@ setBreadcrumbs([{ labelKey: "pages.dashboard.link" }]);
     </headline>
     <sticky-nav :items="navItems" />
     <dashboard-password />
+    <!-- Beside the password because both are ways in. -->
+    <dashboard-passkeys v-if="showPasskeys" />
     <dashboard-profile />
     <dashboard-deck-view />
     <dashboard-deck-sort />

@@ -37,6 +37,14 @@ return [
         'line3' => 'If it was not, someone else has access to your account — please contact :contact right away.',
     ],
 
+    'passkey_added' => [
+        'subject' => 'A passkey was added to your account',
+        'line1' => 'A passkey called “:name” was just added to your cantrip.me account. It can sign in to your account without your password.',
+        'line2' => 'If you added it, there is nothing more to do.',
+        'line3' => 'If you did not, somebody knows your password: remove the passkey from your dashboard and change your password there.',
+        'action' => 'Show my passkeys',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall update failed: :command',
         'intro' => 'A scryfall update step failed on :site (server :host).',

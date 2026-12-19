@@ -27,5 +27,12 @@ return [
     'two_factor_activated' => 'Two-factor authentication has been activated.',
     'two_factor_deactivated' => 'Two-factor authentication has been deactivated.',
     'account_deleted' => 'Your account has been deleted - you\'re welcome back any time.',
+    'passkey_unknown' => 'This passkey is no longer registered here. Please sign in with your password.',
+    'passkey_renamed' => 'The passkey has been renamed.',
+    'passkey_name_required' => 'Please enter a name for the passkey.',
+    'passkey_name_max' => 'The name may not be longer than :max characters.',
+    // After a password sign-in by an account with no passkey (OffersPasskey).
+    'passkey_offer' => 'Welcome back, :name! If you like, you can also sign in with a passkey — your fingerprint, face or device PIN. Your password keeps working either way.',
+    'passkey_offer_action' => 'Set up a passkey',
 
 ];

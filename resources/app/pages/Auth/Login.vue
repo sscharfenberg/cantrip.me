@@ -1,6 +1,24 @@
 <script setup lang="ts">
+/******************************************************************************
+ * Login
+ * Name and password, then — for an account with two-factor on — the code.
+ *
+ * Passkeys are the second way in, and they never replace the first
+ * (docs/passkeys.md). The name field carries `webauthn` in its autocomplete, so
+ * a user with a passkey finds it in the field's own autofill list beside their
+ * saved passwords, and a user without one sees nothing new; the button below
+ * the form covers what autofill cannot — a browser without it, a hardware key, a
+ * phone signing in on someone else's computer. Both run through usePasskeyLogin.
+ * A passkey sign-in asks for no two-factor code (the passkey is already two
+ * factors), so passkeys are not offered at the code step, and come back with
+ * its "back" button; "stay signed in" applies to both ways in. The button is
+ * drawn only where the browser can do WebAuthn at all. Under it, a note says
+ * what the browser will ask for and where a passkey comes from — made on the
+ * dashboard after a password sign-in — because a user who presses the button
+ * without one meets an empty browser dialog and nothing here explains why.
+ *****************************************************************************/
 import { Head, usePage } from "@inertiajs/vue3";
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import FormGroup from "Components/Form/FormGroup.vue";
 import FormLegend from "Components/Form/FormLegend.vue";
 import OTPInput from "Components/Form/OTPInput/OTPInput.vue";
@@ -13,6 +31,7 @@ import LabelledLink from "Components/UI/LabelledLink.vue";
 import LinkGroup from "Components/UI/LinkGroup.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import { useLogin } from "Composables/useLogin.ts";
+import { usePasskeyLogin } from "Composables/usePasskeyLogin.ts";
 import { useToast } from "Composables/useToast.ts";
 defineOptions({ layout: NarrowLayout });
 const props = defineProps<{
@@ -43,6 +62,30 @@ const {
     submit,
     backToCredentials
 } = useLogin();
+const passkey = usePasskeyLogin(remember);
+/** Passkey refs, unwrapped for the template (it auto-unwraps only top-level refs). */
+const passkeySupported = passkey.supported;
+const passkeyProcessing = passkey.processing;
+const passkeyError = passkey.error;
+/** Whether to offer passkeys at all: the feature is on and this browser can do WebAuthn. */
+const offerPasskeys = passkeySupported;
+/** Either way in is in flight — both buttons wait for it, so the two cannot race each other. */
+const busy = computed<boolean>(() => processing.value || passkeyProcessing.value);
+/** The name field's autocomplete: `webauthn` added while passkeys are on, which is what lets the
+ *  browser list them in this field's autofill. */
+const nameAutocomplete = computed<string>(() => (features.value.passkeys ? "username webauthn" : "username"));
+// The code step has no name field for autofill to hang off, and a passkey sign-in would skip the
+// code the user is now being asked for — so passkeys stop there, and resume once "back" returns to
+// the name and password.
+watch(requiresTwoFactor, challenged => {
+    if (challenged) passkey.stop();
+    else passkey.resume();
+});
+/** The note under the passkey button: what the browser will ask for, then where a passkey comes from. */
+const passkeyNotes = [
+    { slot: "how", icon: "info" },
+    { slot: "setup", icon: "user-settings" }
+];
 const legendItems = computed(() => {
     const items = [{ slot: "required", icon: "info" }];
     if (requiresTwoFactor.value) items.push({ slot: "twoFactor", icon: "security" });
@@ -91,7 +134,14 @@ const onCodeTypeChange = (event: Event) => {
             :required="true"
             :invalid="!!errors?.name"
         >
-            <input v-model="name" type="text" name="name" id="name" class="form-input" autocomplete="username" />
+            <input
+                v-model="name"
+                type="text"
+                name="name"
+                id="name"
+                class="form-input"
+                :autocomplete="nameAutocomplete"
+            />
         </form-group>
         <form-group
             v-if="!requiresTwoFactor"
@@ -168,11 +218,26 @@ const onCodeTypeChange = (event: Event) => {
             <radio-button-group name="type" :radio-buttons="codeTypes" @change="onCodeTypeChange" />
         </form-group>
         <form-group>
-            <button type="submit" class="btn-primary" :disabled="processing">
+            <button type="submit" class="btn-primary" :disabled="busy">
                 <icon name="key" />
                 {{ requiresTwoFactor ? $t("pages.login.2fa.verify") : $t("pages.login.submit") }}
                 <loading-spinner v-if="processing" :size="2" />
             </button>
+        </form-group>
+        <!-- The second way in. `type="button"`, so Enter in the password field still submits the
+             password. -->
+        <form-group v-if="offerPasskeys && !requiresTwoFactor" :error="passkeyError ?? ''" :invalid="!!passkeyError">
+            <button type="button" class="btn-default" :disabled="busy" @click="passkey.signIn">
+                <icon name="passkey" />
+                {{ $t("pages.login.passkey.button") }}
+                <loading-spinner v-if="passkeyProcessing" :size="2" />
+            </button>
+            <template #text>
+                <form-legend :items="passkeyNotes">
+                    <template #how>{{ $t("pages.login.passkey.hint") }}</template>
+                    <template #setup>{{ $t("pages.login.passkey.setup") }}</template>
+                </form-legend>
+            </template>
         </form-group>
         <form-group v-if="requiresTwoFactor">
             <button type="button" class="btn-default" :disabled="processing" @click="goBack">

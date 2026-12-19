@@ -37,6 +37,14 @@ return [
         'line3' => 'Wenn nicht, hat jemand anderes Zugriff auf dein Konto — bitte wende dich umgehend an :contact.',
     ],
 
+    'passkey_added' => [
+        'subject' => 'Ein Passkey wurde zu deinem Konto hinzugefügt',
+        'line1' => 'Zu deinem Konto bei cantrip.me wurde gerade ein Passkey mit dem Namen „:name“ hinzugefügt. Mit ihm kann man sich ohne dein Passwort bei deinem Konto anmelden.',
+        'line2' => 'Wenn du ihn hinzugefügt hast, ist nichts weiter zu tun.',
+        'line3' => 'Wenn nicht, kennt jemand dein Passwort: Entferne den Passkey in deinem Dashboard und ändere dort dein Passwort.',
+        'action' => 'Meine Passkeys anzeigen',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall-Update fehlgeschlagen: :command',
         'intro' => 'Ein Scryfall-Update-Schritt ist auf :site (Server :host) fehlgeschlagen.',

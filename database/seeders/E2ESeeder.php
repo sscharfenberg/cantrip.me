@@ -81,6 +81,17 @@ class E2ESeeder extends Seeder
     public const LOGOUT_USER_NAME = 'E2E Logout';
 
     /**
+     * A third plain account, owned by the passkey spec — for its rows and its
+     * throttle bucket both. It registers a passkey, and whether an account has
+     * one decides what a password sign-in offers, so it must be nobody else's;
+     * and it signs in for real, twice with a password, which on a shared name
+     * would eat into the budget {@see LOGOUT_USER_NAME} describes.
+     */
+    public const PASSKEY_USER_ID = '0198a1b2-0000-7000-8000-000000000005';
+
+    public const PASSKEY_USER_NAME = 'E2E Passkeys';
+
+    /**
      * The three seeded decks.
      *
      * They are not three of the same thing. Each one exists to make a different
@@ -141,6 +152,7 @@ class E2ESeeder extends Seeder
 
         $user = $this->seedUser(self::USER_ID, self::USER_NAME, 'e2e@cantrip.test');
         $this->seedUser(self::LOGOUT_USER_ID, self::LOGOUT_USER_NAME, 'e2e-logout@cantrip.test');
+        $this->seedUser(self::PASSKEY_USER_ID, self::PASSKEY_USER_NAME, 'e2e-passkeys@cantrip.test');
         $this->seedScryfall();
         $this->seedContainers($user);
         $this->seedCardStacks($user);
@@ -152,8 +164,8 @@ class E2ESeeder extends Seeder
     }
 
     /**
-     * One of the two seeded accounts. Identical but for identity — see
-     * {@see LOGOUT_USER_NAME} for why there are two.
+     * One of the plain seeded accounts. Identical but for identity — see
+     * {@see LOGOUT_USER_NAME} and {@see PASSKEY_USER_NAME} for why there are three.
      *
      * Verified up front (`email_verified_at` set), because the verification flow
      * gets its own spec that mints its own unverified user — leaving this one
