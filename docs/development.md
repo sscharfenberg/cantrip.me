@@ -9,6 +9,14 @@ Development runs against staging (`https://cantrip.local`, LAN only): its PHP is
 1. Run `npm run dev` on the workstation.
 2. Open **`https://cantrip.local/?dev-server=on`** once. Without it, staging serves the last uploaded `public/build` and a change made on the workstation does not show. The browser keeps the switch for 30 days; `?dev-server=off` turns it off.
 
+Staging is always used this way. It works only while staging's `.env` keeps `DEV_SERVER_URL=http://localhost:5173` active: with the line missing or commented out, `?dev-server=on` changes nothing, no error shows, and every page keeps loading the uploaded `public/build` — a change made on the workstation then seems not to work. Check it before a review:
+
+```bash
+curl -sk "https://cantrip.local/?dev-server=on" | grep -c localhost:5173   # 2: the page loads from the dev server
+```
+
+`0` means the line is gone from staging's `.env`; put it back (staging caches no configuration, so the next request reads it).
+
 ### `composer dev`
 
 Runs the whole app on the workstation instead, all services in parallel (via `concurrently`):
@@ -38,7 +46,7 @@ Ensure `.env` has `APP_ENV=local`, `APP_DEBUG=true`, and `APP_URL` pointing to t
 
 Staging can load its frontend from the Vite dev server on the workstation. A change to Vue, TypeScript, SCSS or `resources/app/lang` then shows in the browser at once (HMR), without a build and an upload of `public/build`. PHP, Blade, `lang/*.php`, the icon sprite and everything else under `public/` still come from staging, and still need an upload.
 
-Staging's `.env` sets `DEV_SERVER_URL=http://localhost:5173`. A browser that opens any page with `?dev-server=on` gets a cookie for 30 days, and for that browser `@vite` points at the dev server instead of `public/build` (`App\Http\Middleware\UseLocalDevServer`). The browser resolves `localhost` to its own machine, so the dev server is never reachable from the LAN, and debbie needs no port, proxy or firewall rule for it. Other browsers and devices keep the built bundle. Production ignores the setting.
+Staging's `.env` sets `DEV_SERVER_URL=http://localhost:5173`, and must keep it (see the check above). A browser that opens any page with `?dev-server=on` gets a cookie for 30 days, and for that browser `@vite` points at the dev server instead of `public/build` (`App\Http\Middleware\UseLocalDevServer`). The browser resolves `localhost` to its own machine, so the dev server is never reachable from the LAN, and debbie needs no port, proxy or firewall rule for it. Other browsers and devices keep the built bundle. Production ignores the setting.
 
 1. Run `npm run dev` on the workstation. It listens on `localhost:5173` only, refuses to move to another port while that one is taken, and answers CORS for `https://cantrip.local` (`vite.config.ts`).
 2. Open `https://cantrip.local/?dev-server=on`. A page served over HTTPS may load `http://localhost`, since a loopback address is not mixed content. Chrome may ask once whether cantrip.local may access other apps and services on this device: allow it.
