@@ -1,0 +1,13 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+// what the nightly card update changed under a finished deck (components/Deck/Alerts) — framed
+// like the info box, in the warning colour
+$-warning-light: map.get(c.$state, "light", "warning", "color");
+$-warning-dark: map.get(c.$state, "dark", "warning", "color");
+$deck-alerts: (
+    "background": light-dark(color.adjust($-warning-light, $alpha: -0.92), color.adjust($-warning-dark, $alpha: -0.92)),
+    "border": light-dark(color.adjust($-warning-light, $alpha: -0.5), color.adjust($-warning-dark, $alpha: -0.6)),
+    "warning": light-dark(map.get(c.$state, "light", "caution", "color"), $-warning-dark)
+);

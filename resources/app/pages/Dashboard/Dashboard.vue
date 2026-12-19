@@ -7,6 +7,7 @@ import Icon from "Components/UI/Icon.vue";
 import StickyNav from "Components/UI/StickyNav.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 import DashboardCollectionIntegration from "./DashboardCollectionIntegration.vue";
+import DashboardDeckAlertMails from "./DashboardDeckAlertMails.vue";
 import DashboardDeckSort from "./DashboardDeckSort.vue";
 import DashboardDeckView from "./DashboardDeckView.vue";
 import DashboardPassword from "./DashboardPassword.vue";
@@ -29,6 +30,7 @@ const navItems = computed(() => [
     { id: "deckViewSection", label: t("pages.dashboard.deck_view.link") },
     { id: "deckSortSection", label: t("pages.dashboard.deck_sort.link") },
     { id: "collectionIntegrationSection", label: t("pages.dashboard.collection_integration.link") },
+    { id: "deckAlertMailsSection", label: t("pages.dashboard.deck_alert_mails.link") },
     { id: "2faSection", label: t("pages.dashboard.two_factor.link") },
     { id: "deleteSection", label: t("pages.dashboard.deletion.link") }
 ]);
@@ -53,6 +55,7 @@ setBreadcrumbs([{ labelKey: "pages.dashboard.link" }]);
     <dashboard-deck-view />
     <dashboard-deck-sort />
     <dashboard-collection-integration />
+    <dashboard-deck-alert-mails />
     <two-factor />
     <delete-account />
 </template>

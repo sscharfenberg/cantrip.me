@@ -14,6 +14,7 @@ declare module "@inertiajs/core" {
                     deck_view_default: "text" | "cards";
                     deck_sort_default: "mana" | "name";
                     collection_integration_enabled: boolean;
+                    deck_alert_mails: boolean;
                 } | null;
             };
             locale: string;

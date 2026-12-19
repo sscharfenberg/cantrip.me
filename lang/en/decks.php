@@ -20,6 +20,16 @@ return [
         ],
     ],
 
+    'deck_alerts' => [
+        'attributes' => [
+            'ids' => 'notes',
+            'id' => 'note',
+        ],
+        'flash' => [
+            'saved' => 'Your mail setting for deck alerts was saved.',
+        ],
+    ],
+
     'category_created' => 'Created new group ":group" for the deck ":deck".',
 
     'deck_created' => 'Deck ":name" has been created.',

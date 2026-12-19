@@ -48,6 +48,7 @@ use App\Services\BracketSuggestionService;
 use App\Services\CardStackClaimService;
 use App\Services\CardStackService;
 use App\Services\CommandZoneService;
+use App\Services\DeckAlertService;
 use App\Services\DeckBulkAddCollectionService;
 use App\Services\DeckCardCopiesService;
 use App\Services\DeckCollectionModeService;
@@ -95,6 +96,7 @@ class DecksController extends Controller
                 ->where('state', DeckState::Archived->value)
                 ->exists(),
             'stats' => StatsService::forUserDecks($request->user()),
+            'deckAlerts' => DeckAlertService::forUser($request->user()),
         ]);
     }
 
@@ -751,6 +753,8 @@ class DecksController extends Controller
             'hasUnclaimedCards' => $hasUnclaimedCards,
             'containers' => $containers,
             'tokens' => $tokens,
+            // What the nightly Scryfall update changed under the deck — owner only.
+            'alerts' => $request->user()?->id === $deck->user_id ? DeckAlertService::forDeck($deck) : [],
         ]);
 
         // Per-page OpenGraph metadata for public decks. Scrapers don't

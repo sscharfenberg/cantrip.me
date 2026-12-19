@@ -528,6 +528,14 @@
                     "explanation": "Are you sure you want to delete your user account permanently?",
                     "submit": "Delete"
                 }
+            },
+            "deck_alert_mails": {
+                "link": "Deck alert mails",
+                "headline": "Mails about changes to your decks",
+                "intro": "When the nightly card data update bans a card in one of your finished decks, lifts a ban or adds or removes a Game Changer, the decks page and the deck show it.",
+                "toggle_label": "Also send me a mail",
+                "help": "At most one mail a night, listing every deck that changed.",
+                "submit": "Save"
             }
         },
         "about": {
@@ -2214,6 +2222,23 @@
                     "announcement": "Commander Brackets Beta Update – December 14, 2026",
                     "infographic": "infographic (PDF)"
                 }
+            }
+        },
+        "deck_alerts": {
+            "title": "Changes to cards in your decks",
+            "intro": "The nightly card data update changed cards in your finished decks:",
+            "kinds": {
+                "banned": "{card} is now banned in {format}.",
+                "unbanned": "{card} is no longer banned in {format}.",
+                "game_changer": "{card} is now a Game Changer.",
+                "no_longer_game_changer": "{card} is no longer a Game Changer."
+            },
+            "dismiss": "Dismiss",
+            "dismiss_label": "Dismiss the note about {card}",
+            "dismiss_all": "Dismiss all",
+            "bracket": "The deck is set to bracket {bracket}; its cards now suggest bracket {suggested}.",
+            "errors": {
+                "dismiss": "The note could not be dismissed. Please try again."
             }
         }
     },

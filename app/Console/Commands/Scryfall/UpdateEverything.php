@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands\Scryfall;
 
+use App\Enums\CardFormat;
+use App\Enums\DeckAlertKind;
 use App\Models\OracleCard;
+use App\Services\DeckAlertService;
 use App\Services\FormatService;
 use App\Services\Scryfall\GameChangerListCheck;
 use App\Services\Scryfall\ImageDownloadService;
@@ -320,7 +323,9 @@ class UpdateEverything extends Command
      *      Includes user-data FKs (deck_cards, card_stacks) — Scryfall
      *      removing a card any user references aborts here.
      *   7. Validate row counts: no shadow table may come out empty or
-     *      implausibly small (`--allow-shrink` overrides).
+     *      implausibly small (`--allow-shrink` overrides). Then read the deck
+     *      alerts — bans and Game Changers that change under built decks,
+     *      live against shadow ({@see DeckAlertService}; warns only).
      *   8. Swap ({@see ShadowSwapper}), in one transaction: drop every FK
      *      into the swap tables, check that no live table changed shape
      *      since its shadow was created, rename (old → __retired, shadows →
@@ -328,6 +333,8 @@ class UpdateEverything extends Command
      *   9. Delete the image versions and set icons the swap superseded —
      *      kept until now because the old live rows pointed at them — and
      *      scan for orphaned image files (reported, never deleted here).
+     *      Then store the deck alerts and mail the owners who asked (warns
+     *      only).
      *  10. Refresh welcome-page Scryfall stats cache from the new live data.
      *
      * No maintenance mode. The DB churn is invisible to users — they
@@ -502,6 +509,11 @@ class UpdateEverything extends Command
         $this->runOrchestratorStep('validateRowCounts', fn () => $this->validateRowCountsOrAbort());
         $this->info('shadow validation: passed (no table emptied or implausibly shrunk).');
 
+        // 7b. Read what the build changes under built decks — bans and Game
+        //     Changers, live against shadow — while both still exist. Stored
+        //     only once the swap committed (9b). Housekeeping.
+        $deckAlerts = $this->collectDeckAlerts();
+
         // 8. Swap the shadow build live, in one transaction. Every FK that
         //    references a swap table (internal scryfall FKs AND user-data
         //    FKs from deck_cards / card_stacks / etc.) is dropped first,
@@ -537,6 +549,9 @@ class UpdateEverything extends Command
             $this->error("post-swap cleanup failed: {$e->getMessage()}");
             $this->alert->warn('orchestrator:pruneSuperseded', "the swap succeeded, but deleting superseded files failed: {$e->getMessage()}");
         }
+
+        // 9b. Store the deck alerts and mail the owners who asked for them.
+        $this->recordDeckAlerts($deckAlerts);
 
         // 10. Refresh the welcome-page Scryfall stats cache against the
         //     now-live data so the next visitor doesn't pay the
@@ -594,6 +609,56 @@ class UpdateEverything extends Command
         Log::channel('scryfall')->warning("scryfall:images $message");
         $this->warn("scryfall:images $message");
         $this->alert->warn('scryfall:images', $message);
+    }
+
+    /**
+     * The changes this build brings to built decks ({@see DeckAlertService::pendingChanges()}),
+     * read before the swap while the live tables and the build sit side by side. Housekeeping:
+     * a failure alerts and the run carries on, with no deck alerts tonight.
+     *
+     * @return list<array{deck_id: string, oracle_card_id: string, kind: DeckAlertKind, format: CardFormat}>
+     */
+    protected function collectDeckAlerts(): array
+    {
+        try {
+            $changes = DeckAlertService::pendingChanges(
+                ShadowTableRegistry::shadow('legalities'),
+                ShadowTableRegistry::shadow('oracle_cards'),
+            );
+        } catch (Throwable $e) {
+            $this->warnAboutDeckAlerts("reading the deck alerts failed: {$e->getMessage()}");
+
+            return [];
+        }
+        $this->pushSummary('Deck alerts', 'changes under built decks', $this->fmtCount(count($changes)));
+
+        return $changes;
+    }
+
+    /**
+     * Store the deck alerts the build brought and mail the owners who asked for them — after the
+     * swap, so nobody hears of data that never went live. Housekeeping, like
+     * {@see collectDeckAlerts()}.
+     *
+     * @param  list<array{deck_id: string, oracle_card_id: string, kind: DeckAlertKind, format: CardFormat}>  $changes
+     */
+    protected function recordDeckAlerts(array $changes): void
+    {
+        try {
+            $mailed = DeckAlertService::record($changes);
+        } catch (Throwable $e) {
+            $this->warnAboutDeckAlerts("the swap succeeded, but the deck alerts failed: {$e->getMessage()}");
+
+            return;
+        }
+        $this->pushSummary('Deck alerts', 'owners mailed', $this->fmtCount($mailed));
+    }
+
+    private function warnAboutDeckAlerts(string $message): void
+    {
+        Log::channel('scryfall')->warning("deck alerts: $message");
+        $this->warn("deck alerts: $message");
+        $this->alert->warn('orchestrator:deckAlerts', $message);
     }
 
     /**

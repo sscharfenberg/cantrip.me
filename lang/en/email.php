@@ -53,6 +53,20 @@ return [
         'action' => 'Choose a new password',
     ],
 
+    'deck_alerts' => [
+        'subject' => 'Changes to cards in your decks',
+        'intro' => 'Last night’s card data update changed cards in your decks:',
+        'deck' => 'In your deck “:deck”:',
+        'kinds' => [
+            'banned' => ':card is now banned in :format.',
+            'unbanned' => ':card is no longer banned in :format.',
+            'game_changer' => ':card is now a Game Changer.',
+            'no_longer_game_changer' => ':card is no longer a Game Changer.',
+        ],
+        'action' => 'Show my decks',
+        'opt_out' => 'You get this mail because you turned it on in your dashboard, where you can turn it off again.',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall update failed: :command',
         'intro' => 'A scryfall update step failed on :site (server :host).',

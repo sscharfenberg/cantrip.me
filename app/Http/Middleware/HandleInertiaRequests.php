@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                         'deck_view_default' => $request->user()->deck_view_default->value,
                         'deck_sort_default' => $request->user()->deck_sort_default->value,
                         'collection_integration_enabled' => $request->user()->collection_integration_enabled,
+                        'deck_alert_mails' => $request->user()->deck_alert_mails,
                     ]
                     : null,
             ],

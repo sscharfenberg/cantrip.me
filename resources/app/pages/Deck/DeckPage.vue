@@ -9,6 +9,7 @@ import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 import { provideDeckHighlight } from "Composables/useDeckHighlight.ts";
 import { useDeckSort } from "Composables/useDeckSort.ts";
 import { useDeckView } from "Composables/useDeckView.ts";
+import type { DeckAlert } from "Types/deckAlerts.ts";
 import type {
     DeckCardRow,
     DeckCategoryRow,
@@ -47,6 +48,8 @@ const props = defineProps<{
     categoryNameMax: number;
     /** Legality violations computed on the server — drives the legality panel. */
     violations: DeckViolation[];
+    /** What the nightly card update changed under the deck — owner-only, empty for everyone else. */
+    alerts: DeckAlert[];
     /**
      * Effective collection-integration mode for this user/deck. Mode A is
      * also returned to non-owners so the deck view stays silent for them.
@@ -176,6 +179,7 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
         :has-unclaimed-cards="hasUnclaimedCards"
         :unavailable-cards="unavailableCards"
         :containers="containers"
+        :alerts="alerts"
     />
     <deck-navigation
         :deck="deck"

@@ -63,6 +63,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'deck_view_default',
         'deck_sort_default',
         'collection_integration_enabled',
+        'deck_alert_mails',
         'password',
     ];
 
@@ -94,6 +95,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'deck_view_default' => DeckView::class,
             'deck_sort_default' => DeckSort::class,
             'collection_integration_enabled' => 'boolean',
+            'deck_alert_mails' => 'boolean',
         ];
     }
 

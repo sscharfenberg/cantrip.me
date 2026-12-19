@@ -1,5 +1,7 @@
 import { shallowMount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { setTestMessages } from "@/test/i18n.ts";
+import type { DeckAlert, DeckAlertKind } from "Types/deckAlerts.ts";
 import type { DeckMeta } from "Types/deckPage.ts";
 import DeckHeader from "../DeckHeader.vue";
 
@@ -165,5 +167,50 @@ describe("DeckHeader — the bracket badge", () => {
         const wrapper = render("built", { deck: { ...deck("built"), uses_game_changer_list: false } });
 
         expect(bracketBadge(wrapper).exists()).toBe(false);
+    });
+});
+
+describe("DeckHeader — the deck alerts", () => {
+    const alert = (kind: DeckAlertKind): DeckAlert => ({
+        id: `alert-${kind}`,
+        kind,
+        format: "commander",
+        card: { oracle_card_id: "oracle-1", name: "Some Card", image: null },
+        created_at: null
+    });
+    const suggested = (minimum: number) => ({ minimum, reason: "game_changers" as const, game_changers: 1, fast_mana: 0, mld: 0 });
+    /** The header with its alert box rendered for real, so the box's `after` slot shows. */
+    const withAlerts = (alerts: DeckAlert[], bracket: number | null, minimum: number | null) =>
+        shallowMount(DeckHeader, {
+            props: {
+                ...render("built").props(),
+                deck: { ...deck("built"), bracket, suggested_bracket: minimum === null ? null : suggested(minimum) },
+                alerts
+            },
+            global: { stubs: { DeckAlertsBox: false } }
+        });
+
+    it("shows the box only while there are alerts", () => {
+        expect(withAlerts([], 3, 3).find(".deck-alerts").exists()).toBe(false);
+        expect(withAlerts([alert("banned")], 3, 3).find(".deck-alerts").exists()).toBe(true);
+    });
+
+    it("names the bracket the cards now suggest when a Game Changer change moved it", () => {
+        setTestMessages({ de: { pages: { deck_alerts: { bracket: "Bracket {bracket}, nahegelegt {suggested}." } } } });
+
+        expect(withAlerts([alert("game_changer")], 3, 4).find(".deck-alerts-bracket").text()).toBe(
+            "Bracket 3, nahegelegt 4."
+        );
+        expect(withAlerts([alert("no_longer_game_changer")], 2, 3).find(".deck-alerts-bracket").exists()).toBe(true);
+    });
+
+    it.each([
+        ["a ban alone", [alert("banned")], 3, 4],
+        ["a suggestion equal to the bracket", [alert("game_changer")], 4, 4],
+        ["a suggestion below the bracket the owner chose", [alert("game_changer")], 4, 3],
+        ["no bracket set", [alert("game_changer")], null, 4],
+        ["no suggestion", [alert("game_changer")], 3, null]
+    ])("leaves the bracket out for %s", (_case, alerts, bracket, minimum) => {
+        expect(withAlerts(alerts, bracket, minimum).find(".deck-alerts-bracket").exists()).toBe(false);
     });
 });

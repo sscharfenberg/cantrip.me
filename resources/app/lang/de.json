@@ -528,6 +528,14 @@
                     "explanation": "Bist du sicher das du dein Benutzerkonto permanent löschen willst?",
                     "submit": "Löschen"
                 }
+            },
+            "deck_alert_mails": {
+                "link": "Deck-Mails",
+                "headline": "Mails über Änderungen an deinen Decks",
+                "intro": "Wenn das nächtliche Update der Kartendaten eine Karte in einem deiner fertigen Decks bannt, einen Bann aufhebt oder einen Game Changer hinzufügt oder entfernt, zeigen es die Deck-Übersicht und das Deck an.",
+                "toggle_label": "Mir zusätzlich eine Mail schicken",
+                "help": "Höchstens eine Mail pro Nacht, mit allen geänderten Decks.",
+                "submit": "Speichern"
             }
         },
         "about": {
@@ -2214,6 +2222,23 @@
                     "announcement": "Commander Brackets Beta Update – December 14, 2026",
                     "infographic": "Infografik (PDF)"
                 }
+            }
+        },
+        "deck_alerts": {
+            "title": "Änderungen an Karten in deinen Decks",
+            "intro": "Das nächtliche Update der Kartendaten hat Karten in deinen fertigen Decks geändert:",
+            "kinds": {
+                "banned": "{card} ist jetzt in {format} gebannt.",
+                "unbanned": "{card} ist in {format} nicht mehr gebannt.",
+                "game_changer": "{card} ist jetzt ein Game Changer.",
+                "no_longer_game_changer": "{card} ist kein Game Changer mehr."
+            },
+            "dismiss": "Ausblenden",
+            "dismiss_label": "Den Hinweis zu {card} ausblenden",
+            "dismiss_all": "Alle ausblenden",
+            "bracket": "Das Deck steht auf Bracket {bracket}; seine Karten legen jetzt Bracket {suggested} nahe.",
+            "errors": {
+                "dismiss": "Der Hinweis konnte nicht ausgeblendet werden. Bitte versuche es noch einmal."
             }
         }
     },

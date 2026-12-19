@@ -5,10 +5,13 @@ import { useI18n } from "vue-i18n";
 import DeckFormatFolder from "@/pages/Decks/DeckFormatFolder.vue";
 import DecksPageStats, { type DecksStats } from "@/pages/Decks/DecksPageStats.vue";
 import { replaceUrlHash } from "@/utils/urlHash.ts";
+import DeckAlertsBox from "Components/Deck/Alerts/DeckAlertsBox.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
+import { useDeckAlerts } from "Composables/useDeckAlerts.ts";
+import type { DeckAlertGroup } from "Types/deckAlerts.ts";
 import type { DeckCardCount } from "Types/deckPage.ts";
 import { totalDeckCardCount } from "Types/deckPage.ts";
 export interface DeckRow {
@@ -37,7 +40,10 @@ const props = defineProps<{
     hasArchived: boolean;
     /** Aggregate stats over every deck the user owns (active + archived). */
     stats: DecksStats;
+    /** What the nightly card update changed under the user's finished decks, not yet dismissed. */
+    deckAlerts: DeckAlertGroup[];
 }>();
+const alerts = useDeckAlerts(() => props.deckAlerts);
 const { t } = useI18n();
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([{ labelKey: "pages.decks.link" }]);
@@ -111,6 +117,13 @@ function onFolderToggle(format: string, isOpen: boolean): void {
         <icon name="deck" :size="3" />
         {{ $t("pages.decks.title") }}
     </headline>
+    <deck-alerts-box
+        :groups="alerts.groups.value"
+        :busy="alerts.busy.value"
+        link-decks
+        @dismiss="alerts.dismiss"
+        @dismiss-all="alerts.dismissAll()"
+    />
     <decks-page-stats v-if="stats.totalDecks > 0" :stats="stats" />
     <div class="deck-actions">
         <Link class="btn-primary" href="/decks/add">

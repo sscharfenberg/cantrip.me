@@ -20,6 +20,16 @@ return [
         ],
     ],
 
+    'deck_alerts' => [
+        'attributes' => [
+            'ids' => 'Hinweise',
+            'id' => 'Hinweis',
+        ],
+        'flash' => [
+            'saved' => 'Deine Mail-Einstellung für Deck-Hinweise wurde gespeichert.',
+        ],
+    ],
+
     'category_created' => 'Neue Gruppe ":group" für das Deck ":deck" erstellt.',
 
     'deck_created' => 'Deck ":name" wurde erstellt.',

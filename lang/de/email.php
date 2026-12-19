@@ -53,6 +53,20 @@ return [
         'action' => 'Neues Passwort vergeben',
     ],
 
+    'deck_alerts' => [
+        'subject' => 'Änderungen an Karten in deinen Decks',
+        'intro' => 'Das nächtliche Update der Kartendaten hat Karten in deinen Decks geändert:',
+        'deck' => 'In deinem Deck „:deck“:',
+        'kinds' => [
+            'banned' => ':card ist jetzt in :format gebannt.',
+            'unbanned' => ':card ist in :format nicht mehr gebannt.',
+            'game_changer' => ':card ist jetzt ein Game Changer.',
+            'no_longer_game_changer' => ':card ist kein Game Changer mehr.',
+        ],
+        'action' => 'Meine Decks anzeigen',
+        'opt_out' => 'Du bekommst diese Mail, weil du sie in deinem Dashboard eingeschaltet hast. Dort kannst du sie auch wieder ausschalten.',
+    ],
+
     'scryfall_failure' => [
         'subject' => '[:site] Scryfall-Update fehlgeschlagen: :command',
         'intro' => 'Ein Scryfall-Update-Schritt ist auf :site (Server :host) fehlgeschlagen.',

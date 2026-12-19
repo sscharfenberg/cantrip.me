@@ -42,6 +42,23 @@ enum CardFormat: string
     case Future = 'future';
 
     /**
+     * The format's name, for text the server writes (the deck alert mail). The same in every
+     * language the app speaks — the frontend's `enums.card_formats` names them alike.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::StandardBrawl => 'Standard Brawl',
+            self::PauperCommander => 'Pauper Commander',
+            self::Penny => 'Penny Dreadful',
+            self::Duel => 'Duel Commander',
+            self::Predh => 'PreDH',
+            self::Oldschool => 'Old School',
+            default => ucfirst($this->value),
+        };
+    }
+
+    /**
      * The construction-rules profile for this format.
      *
      * Card-pool differences (legality/banned lists) live in the `legalities`

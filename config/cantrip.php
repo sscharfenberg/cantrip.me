@@ -77,6 +77,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Deck alerts
+    |--------------------------------------------------------------------------
+    |
+    | Whether the nightly Scryfall update mails deck owners who turned the
+    | alert mails on (DeckAlertService). Production only by default: staging
+    | runs the same update on a copy of production's users and must never
+    | mail them. The alerts are stored and shown everywhere.
+    |
+    */
+    'deck_alerts' => [
+        'mail' => (bool) env('DECK_ALERT_MAILS', env('APP_ENV') === 'production'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Database backup settings
     |--------------------------------------------------------------------------
     |

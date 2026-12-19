@@ -291,6 +291,7 @@ return [
         'deck_view_default' => 'Standardansicht',
         'deck_sort_default' => 'Standardsortierung',
         'collection_integration_enabled' => 'Sammlungsintegration',
+        'deck_alert_mails' => 'Mails über Änderungen an deinen Decks',
         'container' => 'Container',
         'container_id' => 'Container',
         'container_name' => 'Containername',

@@ -13,6 +13,7 @@ use App\Http\Controllers\Collection\ExportController;
 use App\Http\Controllers\Collection\ImportController;
 use App\Http\Controllers\Collection\SetCompletionController;
 use App\Http\Controllers\CurrencyController;
+use App\Http\Controllers\Decks\DeckAlertController;
 use App\Http\Controllers\Decks\DeckCardController;
 use App\Http\Controllers\Decks\DeckCardSearchController;
 use App\Http\Controllers\Decks\DeckCategoryController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\User\CollectionIntegrationController;
 use App\Http\Controllers\User\DashboardController;
+use App\Http\Controllers\User\DeckAlertMailsController;
 use App\Http\Controllers\User\DeckSortController;
 use App\Http\Controllers\User\DeckViewController;
 use App\Http\Controllers\WelcomeController;
@@ -71,6 +73,8 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
         ->name('deck_sort_default.update');
     Route::post('/collection-integration', [CollectionIntegrationController::class, 'update'])
         ->name('collection_integration.update');
+    Route::post('/deck-alert-mails', [DeckAlertMailsController::class, 'update'])
+        ->name('deck_alert_mails.update');
 
     // collection
     Route::get('/collection', [CollectionController::class, 'list'])
@@ -159,6 +163,11 @@ Route::middleware(array_filter(['auth', Features::enabled(Features::emailVerific
     // decks
     Route::get('/decks', [DecksController::class, 'list'])
         ->name('decks');
+    Route::delete('/api/deck-alerts', [DeckAlertController::class, 'destroyAll'])
+        ->name('api.deck-alerts.destroy-all');
+    Route::delete('/api/deck-alerts/{deckAlert}', [DeckAlertController::class, 'destroy'])
+        ->whereUuid('deckAlert')
+        ->name('api.deck-alerts.destroy');
     Route::get('/decks/archived', [DecksController::class, 'archived'])
         ->name('decks.archived');
     Route::get('/decks/add', [DecksController::class, 'create'])

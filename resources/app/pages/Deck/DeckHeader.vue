@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { UnavailableCard } from "@/utils/unavailableCards.ts";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
+import DeckAlertsBox from "Components/Deck/Alerts/DeckAlertsBox.vue";
 import BracketBadge from "Components/Deck/BracketBadge.vue";
 import CollectionModeBadge from "Components/Deck/CollectionModeBadge.vue";
 import DeckCardCount from "Components/Deck/DeckCardCount.vue";
@@ -12,7 +13,9 @@ import Badge from "Components/UI/Badge.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
 import VisibilityBadge from "Components/UI/VisibilityBadge.vue";
+import { useDeckAlerts } from "Composables/useDeckAlerts.ts";
 import { useFormatting } from "Composables/useFormatting.ts";
+import type { DeckAlert } from "Types/deckAlerts.ts";
 import type {
     DeckCardRow,
     DeckCategoryRow,
@@ -83,7 +86,27 @@ const props = defineProps<{
      * modal — empty for non-owners.
      */
     containers: DeckActionsContainer[];
+    /** What the nightly card update changed under this deck — owner-only, empty for everyone else. */
+    alerts?: DeckAlert[];
 }>();
+const deckAlerts = useDeckAlerts(() => [
+    { deck: { id: props.deck.id, name: props.deck.name }, alerts: props.alerts ?? [] }
+]);
+/**
+ * The bracket the cards suggest now, beside a Game Changer change, when it is above the bracket
+ * the deck is set to — null otherwise. Never one below: a bracket set higher than the cards need
+ * is the owner's choice. The suggestion is owner-only, as the alerts are.
+ */
+const bracketToReview = computed<number | null>(() => {
+    const alerts = deckAlerts.groups.value[0]?.alerts ?? [];
+    const suggested = props.deck.suggested_bracket?.minimum ?? null;
+    const gameChangersMoved = alerts.some(
+        alert => alert.kind === "game_changer" || alert.kind === "no_longer_game_changer"
+    );
+    return gameChangersMoved && suggested !== null && props.deck.bracket !== null && suggested > props.deck.bracket
+        ? suggested
+        : null;
+});
 /**
  * Whether the state badge spells out what the per-card badges of this
  * state mean. Owner-only, and only while the collection master switch
@@ -186,6 +209,18 @@ const { formatPrice } = useFormatting();
             :commanders="commanders"
             :companion="companion"
         />
+        <deck-alerts-box
+            :groups="deckAlerts.groups.value"
+            :busy="deckAlerts.busy.value"
+            @dismiss="deckAlerts.dismiss"
+            @dismiss-all="deckAlerts.dismissAll(deck.id)"
+        >
+            <template v-if="bracketToReview !== null" #after>
+                <p class="deck-alerts-bracket">
+                    {{ $t("pages.deck_alerts.bracket", { bracket: deck.bracket, suggested: bracketToReview }) }}
+                </p>
+            </template>
+        </deck-alerts-box>
     </section>
 </template>
 
