@@ -1487,11 +1487,12 @@
                     "group": "Cards to count",
                     "play": "On the play",
                     "draw": "On the draw",
+                    "multiplayer": "In a multiplayer game every player draws on their first turn, whoever starts.",
                     "summary": "{group}: {count} of the {library} cards in your library",
                     "turn": "Turn",
                     "seen": "Cards seen",
-                    "at_least": "at least {count}",
-                    "explanation": "The chance to have drawn at least 1, 2 or 3 of these cards by each turn, after its draw — on the play there is no draw on turn 1. The library is the main deck: the command zone and the companion start outside it.",
+                    "at_least": "At least {count}",
+                    "explanation": "The chance to have drawn at least 1, 2 or 3 of these cards by each turn, after its draw. The library is the main deck: the command zone and the companion start outside it.",
                     "empty": "The main deck has no cards yet."
                 }
             },
@@ -1738,7 +1739,7 @@
             "sample_hand": {
                 "open": "Sample hand",
                 "title": "Sample hand",
-                "free_mulligan": "Free first mulligan (multiplayer Commander)",
+                "free_mulligan": "The first mulligan is free in this format: it puts no card on the bottom.",
                 "deciding": "Keep this hand or take a mulligan. | Keep this hand or take another mulligan (1 taken so far). | Keep this hand or take another mulligan ({count} taken so far).",
                 "bottom": "Choose the card to put on the bottom of your library ({chosen} of {count} chosen). | Choose the card to put on the bottom of your library ({chosen} of {count} chosen). | Choose {count} cards to put on the bottom of your library ({chosen} of {count} chosen).",
                 "playing": "{library} cards in your library, {drawn} drawn since keeping.",
@@ -1751,11 +1752,11 @@
                 "empty": "The main deck has no cards to draw."
             },
             "history": {
-                "open": "History",
-                "title": "History of “{name}”",
+                "title": "History",
                 "empty": "No changes yet.",
                 "failed": "The history could not be loaded.",
                 "more": "Older changes",
+                "change": "{card}: {from} → {to}",
                 "unknown_card": "a card",
                 "unknown_printing": "an unknown printing",
                 "proxy": "proxy",

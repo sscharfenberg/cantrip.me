@@ -69,6 +69,13 @@ const icon = computed<string>(() =>
         flex: 1 1 auto;
     }
 
+    // the card's name runs on inside the sentence, not as a block of its own
+    &__text :deep(.card-preview__trigger) {
+        display: inline;
+
+        padding: 0;
+    }
+
     &__dismiss {
         flex: 0 0 auto;
     }

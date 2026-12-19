@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { combineCI } from "@/utils/colorIdentity.ts";
 import { collectUnavailableCards } from "@/utils/unavailableCards.ts";
 import DeckStatsSection from "Components/Deck/DeckStats/DeckStatsSection.vue";
+import DeckHistorySection from "Components/Deck/History/DeckHistorySection.vue";
 import Icon from "Components/UI/Icon.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 import { provideDeckHighlight } from "Composables/useDeckHighlight.ts";
@@ -184,7 +185,6 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
     <deck-navigation
         :deck="deck"
         :is-owner="canEdit"
-        :owns-deck="isOwner"
         :cards="cards"
         :companion="companion"
         :companion-roster="companionRoster"
@@ -224,7 +224,10 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
         :is-singleton="deck.is_singleton"
         :collection-mode="collectionMode"
     />
-    <div v-if="tokens.length || cards.length || commanders.length || companion || categories.length" class="deck-stats">
+    <div
+        v-if="isOwner || tokens.length || cards.length || commanders.length || companion || categories.length"
+        class="deck-stats"
+    >
         <deck-tokens-panel
             v-if="tokens.length"
             :tokens="tokens"
@@ -238,6 +241,8 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
             :categories="categories"
             :deck="deck"
         />
+        <!-- The history is the owner's alone, archived deck or not. -->
+        <deck-history-section v-if="isOwner" :deck="deck" />
     </div>
 </template>
 

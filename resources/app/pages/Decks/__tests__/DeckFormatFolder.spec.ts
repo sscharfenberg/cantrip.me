@@ -138,24 +138,24 @@ describe("DeckFormatFolder — pages", () => {
         wrapper.findAllComponents({ name: "DeckListDetailsLink" }).map(link => link.props("deck").id);
     const pagination = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "DataTablePagination" });
 
-    it("lists five decks a page, offering 5, 10 and 20", () => {
-        const wrapper = render({ decks: many(12), initialOpen: true });
+    it("lists ten decks a page, offering 5, 10 and 20", () => {
+        const wrapper = render({ decks: many(25), initialOpen: true });
 
-        expect(listed(wrapper)).toEqual(["1", "2", "3", "4", "5"]);
-        expect(pagination(wrapper).props()).toMatchObject({ page: 1, pageSize: 5, total: 12, pageSizes: [5, 10, 20] });
+        expect(listed(wrapper)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+        expect(pagination(wrapper).props()).toMatchObject({ page: 1, pageSize: 10, total: 25, pageSizes: [5, 10, 20] });
     });
 
     it("turns the page and changes the size", async () => {
-        const wrapper = render({ decks: many(12), initialOpen: true });
+        const wrapper = render({ decks: many(25), initialOpen: true });
 
         pagination(wrapper).vm.$emit("navigate", 3);
         await wrapper.vm.$nextTick();
-        expect(listed(wrapper)).toEqual(["11", "12"]);
+        expect(listed(wrapper)).toEqual(["21", "22", "23", "24", "25"]);
 
-        pagination(wrapper).vm.$emit("pageSizeChange", 10);
+        pagination(wrapper).vm.$emit("pageSizeChange", 20);
         await wrapper.vm.$nextTick();
-        expect(listed(wrapper)).toHaveLength(10);
-        expect(localStorage.getItem("cantrip:decks:page-size:commander")).toBe("10");
+        expect(listed(wrapper)).toHaveLength(20);
+        expect(localStorage.getItem("cantrip:decks:page-size:commander")).toBe("20");
     });
 
     it("needs no pages for five decks or fewer", () => {
@@ -163,7 +163,7 @@ describe("DeckFormatFolder — pages", () => {
     });
 
     it("pages the filtered decks, back on the first page when the filters change", async () => {
-        const decks = [...many(8), ...Array.from({ length: 7 }, (_, index) => deck(`p${index + 1}`, "planned"))];
+        const decks = [...many(8), ...Array.from({ length: 12 }, (_, index) => deck(`p${index + 1}`, "planned"))];
         const wrapper = render({ decks, initialOpen: true });
         pagination(wrapper).vm.$emit("navigate", 2);
         await wrapper.vm.$nextTick();
@@ -173,8 +173,8 @@ describe("DeckFormatFolder — pages", () => {
             .find(button => button.text() === "enums.deck_state.planned")!
             .trigger("click");
 
-        expect(listed(wrapper)).toEqual(["p1", "p2", "p3", "p4", "p5"]);
-        expect(pagination(wrapper).props()).toMatchObject({ page: 1, total: 7 });
+        expect(listed(wrapper)).toEqual(["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"]);
+        expect(pagination(wrapper).props()).toMatchObject({ page: 1, total: 12 });
     });
 });
 

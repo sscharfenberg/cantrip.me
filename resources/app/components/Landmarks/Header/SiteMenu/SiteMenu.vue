@@ -3,7 +3,10 @@
  * SiteMenu
  * The site's two main areas, Collection and Decks, as two primary buttons
  * joined in the middle (landscape and wider; the portrait header has
- * SiteMenuPopover instead). The button of the area the page belongs to is
+ * SiteMenuPopover instead), a gap between them. They share one rainbow: the
+ * two are as wide as each other, and each button's gradient spans both and
+ * the gap, the first showing its left half, the second its right half; both
+ * run the same animation in step. The button of the area the page belongs to is
  * `aria-current`: "page" on the area's own page, "true" on a page within it.
  * The button styles light either with a halo.
  *****************************************************************************/
@@ -52,6 +55,8 @@ const links = [
 @use "Abstracts/mixins" as m;
 @use "Abstracts/sizes" as s;
 
+$gap: map.get(s.$components, "header", "sitelink-gap");
+
 .site-menus {
     display: none;
 
@@ -61,24 +66,49 @@ const links = [
     list-style: none;
 
     @include m.mq("landscape") {
-        display: flex;
-        flex-direction: row;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
 
         margin-left: auto;
-        gap: map.get(s.$components, "header", "sitelink-gap");
+        gap: $gap;
     }
 
     > li {
         display: flex;
     }
 
+    // one rainbow over both buttons and the gap: the fill stays the button's
+    // own, each of the four gradient layers is as wide as the pair
+    > li > .btn-primary {
+        width: 100%;
+
+        background-size:
+            100% 100%,
+            calc(200% + #{$gap}) 100%,
+            calc(200% + #{$gap}) 100%,
+            calc(200% + #{$gap}) 100%,
+            calc(200% + #{$gap}) 100%;
+    }
+
     // joined in the middle: only the outer edges stay round
     > li:first-child > .btn-primary {
+        background-position:
+            center,
+            left,
+            left,
+            left,
+            left;
         border-start-end-radius: 0;
         border-end-end-radius: 0;
     }
 
     > li:last-child > .btn-primary {
+        background-position:
+            center,
+            right,
+            right,
+            right,
+            right;
         border-start-start-radius: 0;
         border-end-start-radius: 0;
     }

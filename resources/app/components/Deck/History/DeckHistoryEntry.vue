@@ -87,15 +87,44 @@ const sentence = computed<string>(() => {
 <template>
     <span class="history-entry">
         <template v-if="change">
-            <strong>{{ card }}</strong>: {{ change.from }} → {{ change.to }}
-            <span v-if="count > 1" class="history-entry__count">×{{ count }}</span>
+            <i18n-t keypath="pages.deck.history.change" scope="global" tag="span">
+                <template #card
+                    ><strong>{{ card }}</strong></template
+                >
+                <template #from
+                    ><span class="history-entry__value">{{ change.from }}</span></template
+                >
+                <template #to
+                    ><span class="history-entry__value">{{ change.to }}</span></template
+                >
+            </i18n-t>
+            <span v-if="count > 1" class="history-entry__count"> ×{{ count }}</span>
         </template>
         <template v-else>{{ sentence }}</template>
     </span>
 </template>
 
 <style lang="scss" scoped>
+@use "sass:map";
+@use "Abstracts/colors" as c;
+@use "Abstracts/sizes" as s;
+
 .history-entry {
+    // the two sides of a move or switch, set off from the sentence around them
+    &__value {
+        padding: map.get(s.$components, "deck-history", "value", "padding");
+        border: map.get(s.$components, "deck-history", "value", "border") solid
+            map.get(c.$components, "deck-history", "value", "border");
+
+        background-color: map.get(c.$components, "deck-history", "value", "background");
+        color: map.get(c.$components, "deck-history", "value", "surface");
+        border-radius: map.get(s.$components, "deck-history", "value", "radius");
+
+        white-space: nowrap;
+
+        box-decoration-break: clone;
+    }
+
     &__count {
         opacity: 0.8;
     }

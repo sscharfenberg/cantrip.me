@@ -19,7 +19,8 @@ const cards = [
     makeDeckCard({ type_line: "Instant", quantity: 9, zone: "maybe" })
 ];
 
-const render = (rows = cards) => mount(DeckStatsDrawOdds, { props: { cards: rows, categories: [ramp] } });
+const render = (rows = cards, format = "modern") =>
+    mount(DeckStatsDrawOdds, { props: { cards: rows, categories: [ramp], format } });
 
 const select = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "MonoSelect" });
 /** The table's rows as [turn, seen, ≥1, ≥2, ≥3]; German puts a no-break space before "%". */
@@ -51,6 +52,22 @@ describe("DeckStatsDrawOdds", () => {
         await wrapper.find('input[value="draw"]').setValue(true);
 
         expect(table(wrapper).map(row => row[1])).toEqual(["8", "9", "10", "11", "12", "13", "14", "15"]);
+    });
+
+    it("sees eight on turn 1 of a Commander game, where everyone draws, and asks neither play nor draw", () => {
+        const wrapper = render(cards, "commander");
+
+        expect(table(wrapper).map(row => row[1])).toEqual(["8", "9", "10", "11", "12", "13", "14", "15"]);
+        expect(wrapper.find('input[value="draw"]').exists()).toBe(false);
+        expect(wrapper.find(".draw-odds__multiplayer").text()).toBe("pages.deck.stats.draw_odds.multiplayer");
+    });
+
+    it("asks play or draw in Duel Commander, played one against one", () => {
+        const wrapper = render(cards, "duel");
+
+        expect(table(wrapper)[0][1]).toBe("7");
+        expect(wrapper.find('input[value="draw"]').exists()).toBe(true);
+        expect(wrapper.find(".draw-odds__multiplayer").exists()).toBe(false);
     });
 
     it("counts the group picked", async () => {

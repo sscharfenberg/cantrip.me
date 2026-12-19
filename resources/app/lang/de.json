@@ -1487,11 +1487,12 @@
                     "group": "Gezählte Karten",
                     "play": "Du beginnst",
                     "draw": "Gegner beginnt",
+                    "multiplayer": "Im Spiel mit mehreren Spielern zieht jeder im ersten Zug eine Karte, auch wer beginnt.",
                     "summary": "{group}: {count} der {library} Karten deiner Bibliothek",
                     "turn": "Zug",
                     "seen": "Gesehene Karten",
-                    "at_least": "mindestens {count}",
-                    "explanation": "Die Wahrscheinlichkeit, bis zu jedem Zug (nach dessen Ziehen) mindestens 1, 2 oder 3 dieser Karten gezogen zu haben – wer beginnt, zieht im ersten Zug keine Karte. Die Bibliothek ist das Hauptdeck: Kommandozone und Begleiter liegen außerhalb.",
+                    "at_least": "Mindestens {count}",
+                    "explanation": "Die Wahrscheinlichkeit, bis zu jedem Zug (nach dessen Ziehen) mindestens 1, 2 oder 3 dieser Karten gezogen zu haben. Die Bibliothek ist das Hauptdeck: Kommandozone und Begleiter liegen außerhalb.",
                     "empty": "Das Hauptdeck hat noch keine Karten."
                 }
             },
@@ -1738,7 +1739,7 @@
             "sample_hand": {
                 "open": "Starthand",
                 "title": "Starthand",
-                "free_mulligan": "Erster Mulligan frei (Commander mit mehreren Spielern)",
+                "free_mulligan": "Der erste Mulligan ist in diesem Format frei: Er legt keine Karte unter die Bibliothek.",
                 "deciding": "Behalte diese Hand oder nimm einen Mulligan. | Behalte diese Hand oder nimm noch einen Mulligan (bisher 1). | Behalte diese Hand oder nimm noch einen Mulligan (bisher {count}).",
                 "bottom": "Wähle die Karte, die unter deine Bibliothek kommt ({chosen} von {count} gewählt). | Wähle die Karte, die unter deine Bibliothek kommt ({chosen} von {count} gewählt). | Wähle {count} Karten, die unter deine Bibliothek kommen ({chosen} von {count} gewählt).",
                 "playing": "{library} Karten in deiner Bibliothek, {drawn} gezogen, seit du die Hand behalten hast.",
@@ -1751,11 +1752,11 @@
                 "empty": "Das Hauptdeck hat keine Karten zum Ziehen."
             },
             "history": {
-                "open": "Verlauf",
-                "title": "Verlauf von „{name}“",
+                "title": "Verlauf",
                 "empty": "Noch keine Änderungen.",
                 "failed": "Der Verlauf konnte nicht geladen werden.",
                 "more": "Ältere Änderungen",
+                "change": "{card}: {from} → {to}",
                 "unknown_card": "eine Karte",
                 "unknown_printing": "ein unbekannter Druck",
                 "proxy": "Proxy",

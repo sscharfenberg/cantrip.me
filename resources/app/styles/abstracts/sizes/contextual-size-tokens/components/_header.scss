@@ -16,5 +16,5 @@ $header: (
         "landscape": map.get(s.$radius, "featured") * 2,
         "desktop": map.get(s.$radius, "featured") * 4
     ),
-    "sitelink-gap": 2px
+    "sitelink-gap": 0.375rem
 );

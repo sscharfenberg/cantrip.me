@@ -2,15 +2,15 @@
 /******************************************************************************
  * DeckSampleHandModal
  * Draw a sample hand from the deck (`useSampleHand`): seven cards, the
- * London mulligan with picking the cards for the bottom, Commander's free
- * first mulligan as a switch, then a card at a time; "New hand" shuffles
+ * London mulligan with picking the cards for the bottom, the first one free
+ * where the format gives a free mulligan (`hasFreeMulligan`), then a card at a time; "New hand" shuffles
  * and starts over. The library is the main deck — the command zone and the
  * companion start outside it, the sideboard and maybeboard never count.
  *****************************************************************************/
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import FaceImageLazy from "@/pages/Deck/Cards/FaceImageLazy.vue";
-import Switch from "Components/Form/Switch.vue";
+import { hasFreeMulligan } from "@/utils/formatGame.ts";
 import Modal from "Components/Modal/Modal.vue";
 import Badge from "Components/UI/Badge.vue";
 import Icon from "Components/UI/Icon.vue";
@@ -27,18 +27,12 @@ const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
 
 const library = computed(() => props.cards.filter(card => card.zone === "main"));
-/** On for the formats with a command zone, as their multiplayer games play it. */
-const freeMulligan = ref(props.deck.requires_commander);
+/** Whether the deck's format gives a free first mulligan. */
+const freeMulligan = computed(() => hasFreeMulligan(props.deck.format));
 
 const game = useSampleHand(library, freeMulligan, props.random);
 const { hand, phase, mulligans, drawn, toBottom, chosen, canMulligan, canConfirmBottom, canDraw } = game;
 onMounted(game.newGame);
-
-/** Switching the free mulligan changes the deal's rules: start over. */
-const onFreeMulliganChange = (value: boolean): void => {
-    freeMulligan.value = value;
-    game.newGame();
-};
 
 const isChosen = (key: string): boolean => chosen.value.includes(key);
 
@@ -60,11 +54,7 @@ const status = computed(() => {
         <div class="sample-hand">
             <p v-if="library.length === 0">{{ t("pages.deck.sample_hand.empty") }}</p>
             <template v-else>
-                <Switch
-                    :label="t('pages.deck.sample_hand.free_mulligan')"
-                    :checked-initially="freeMulligan"
-                    @change="onFreeMulliganChange"
-                />
+                <p v-if="freeMulligan" class="sample-hand__rule">{{ t("pages.deck.sample_hand.free_mulligan") }}</p>
                 <p class="sample-hand__status" aria-live="polite">{{ status }}</p>
                 <ul class="image-card-group__list sample-hand__hand">
                     <face-image-lazy
@@ -122,8 +112,13 @@ const status = computed(() => {
 
     gap: 0.75rem;
 
+    &__rule,
     &__status {
         margin: 0;
+    }
+
+    &__rule {
+        font-size: 0.9rem;
     }
 
     // a card chosen for the bottom: faded and badged

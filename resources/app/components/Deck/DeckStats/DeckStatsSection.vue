@@ -224,7 +224,7 @@ const onPickerSelect = (oracleId: string | null): void => {
                     :categories="categoryCounts"
                     :subtype-breakdowns="subtypeBreakdowns"
                 />
-                <deck-stats-draw-odds :cards="cards" :categories="categories" />
+                <deck-stats-draw-odds :cards="cards" :categories="categories" :format="deck.format" />
             </div>
         </template>
     </accordion>

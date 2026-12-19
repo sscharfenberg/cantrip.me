@@ -4,7 +4,7 @@ import { setTestMessages } from "@/test/i18n.ts";
 import type { DeckHistoryEvent, DeckHistoryKind } from "Types/deckHistory.ts";
 import DeckHistoryEntry from "../DeckHistoryEntry.vue";
 
-const entry = (
+const mountEntry = (
     kind: DeckHistoryKind,
     quantity: number | null,
     details: Record<string, unknown>,
@@ -22,7 +22,12 @@ const entry = (
                 created_at: null
             } satisfies DeckHistoryEvent
         }
-    }).text();
+    });
+const entry = (...args: Parameters<typeof mountEntry>): string => mountEntry(...args).text();
+
+/** The sentence a change reads as — `i18n-t` puts the card and its two sides into it. */
+const withChangeSentence = (): void =>
+    setTestMessages({ de: { pages: { deck: { history: { change: "{card}: {from} → {to}" } } } } });
 
 describe("DeckHistoryEntry", () => {
     it("tells copies added and removed, naming a zone other than the main deck", () => {
@@ -41,6 +46,7 @@ describe("DeckHistoryEntry", () => {
     });
 
     it("tells a move, a printing switch and a group change as card: from → to, with the count past one", () => {
+        withChangeSentence();
         expect(entry("zone", 2, { from: "main", to: "side" })).toBe(
             "Sol Ring: pages.deck.history.zones.main → pages.deck.history.zones.side ×2"
         );
@@ -52,7 +58,19 @@ describe("DeckHistoryEntry", () => {
         );
     });
 
+    it("sets both sides of a change off as values", () => {
+        withChangeSentence();
+        const wrapper = mountEntry("zone", 1, { from: "main", to: "side" });
+
+        expect(wrapper.findAll(".history-entry__value").map(value => value.text())).toEqual([
+            "pages.deck.history.zones.main",
+            "pages.deck.history.zones.side"
+        ]);
+        expect(mountEntry("quantity", 1, { zone: "main" }).find(".history-entry__value").exists()).toBe(false);
+    });
+
     it("spells a plan out, the proxy only when it is one", () => {
+        withChangeSentence();
         expect(
             entry("plan", 1, {
                 from: { finish: "nonfoil", language: "en", proxy: false },

@@ -30,6 +30,7 @@ describe("DeckAlertsBox", () => {
         const wrapper = render({ linkDecks: true });
 
         expect(wrapper.findAll("li")).toHaveLength(3);
+        expect(wrapper.findAllComponents({ name: "LabelledLink" }).map(link => link.props("icon"))).toEqual(["deck", "deck"]);
         expect(wrapper.findAll("a").map(link => [link.attributes("href"), link.text()])).toEqual([
             ["/decks/deck-a", "Alpha"],
             ["/decks/deck-b", "Beta"]
@@ -38,6 +39,13 @@ describe("DeckAlertsBox", () => {
 
     it("names no deck on the deck's own page", () => {
         expect(render().findAll("a")).toHaveLength(0);
+    });
+
+    it("starts open in a collapsible, counting the alerts in its head", () => {
+        const wrapper = render();
+
+        expect(wrapper.find(".collapsible__head").attributes("aria-expanded")).toBe("true");
+        expect(wrapper.find(".deck-alerts__count").text()).toBe("3");
     });
 
     it("hands a row's dismissal and the dismiss-all button up", async () => {
@@ -52,7 +60,7 @@ describe("DeckAlertsBox", () => {
 
     it("disables every button while a dismissal is on its way", () => {
         const disabled = render({ busy: true })
-            .findAll("button")
+            .findAll(".deck-alerts__body button")
             .map(button => button.attributes("disabled") !== undefined);
 
         expect(disabled).toEqual([true, true, true, true]);

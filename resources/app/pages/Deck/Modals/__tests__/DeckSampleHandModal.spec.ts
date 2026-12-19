@@ -63,11 +63,29 @@ describe("DeckSampleHandModal", () => {
         expect(status()).toBe("pages.deck.sample_hand.deciding");
     });
 
-    it("offers the free first mulligan on for a deck with a command zone, off otherwise", () => {
-        const switchOf = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "Switch" });
+    it("gives a Commander deck its free first mulligan: no card goes to the bottom", async () => {
+        const wrapper = render(cards, true);
+        expect(document.querySelector(".sample-hand__rule")?.textContent).toBe("pages.deck.sample_hand.free_mulligan");
 
-        expect(switchOf(render(cards, true)).props("checkedInitially")).toBe(true);
-        expect(switchOf(render(cards, false)).props("checkedInitially")).toBe(false);
+        button("pages.deck.sample_hand.mulligan")!.click();
+        await wrapper.vm.$nextTick();
+        button("pages.deck.sample_hand.keep")!.click();
+        await wrapper.vm.$nextTick();
+
+        expect(button("pages.deck.sample_hand.confirm_bottom")).toBeUndefined();
+        expect(hand(wrapper)).toHaveLength(7);
+    });
+
+    it("gives a Modern deck no free mulligan, and says nothing about one", async () => {
+        const wrapper = render(cards, false);
+        expect(document.querySelector(".sample-hand__rule")).toBeNull();
+
+        button("pages.deck.sample_hand.mulligan")!.click();
+        await wrapper.vm.$nextTick();
+        button("pages.deck.sample_hand.keep")!.click();
+        await wrapper.vm.$nextTick();
+
+        expect(button("pages.deck.sample_hand.confirm_bottom")).toBeDefined();
     });
 
     it("keeps after a mulligan by choosing a card for the bottom, then draws", async () => {

@@ -165,6 +165,7 @@ const ariaFor = (from: number, decks: DeckManaValue[]): string =>
         border: 0;
 
         background: transparent;
+        outline: 0;
 
         cursor: help;
     }
@@ -183,6 +184,13 @@ const ariaFor = (from: number, decks: DeckManaValue[]): string =>
         .decks-mana-values__column:focus-visible & {
             background: map.get(c.$components, "mana-curve", "hover", "background");
             border-color: map.get(c.$components, "mana-curve", "hover", "border");
+        }
+
+        // the focus ring round the bar itself, not the column's whole height
+        .decks-mana-values__column:focus-visible & {
+            outline: map.get(s.$components, "mana-curve", "border") solid
+                map.get(c.$components, "mana-curve", "hover", "border");
+            outline-offset: map.get(s.$components, "mana-curve", "border");
         }
     }
 }

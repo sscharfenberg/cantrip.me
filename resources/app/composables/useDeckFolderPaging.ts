@@ -4,7 +4,7 @@ import { computed, ref, toValue } from "vue";
 /** The page sizes a format folder offers. */
 export const DECKS_PER_PAGE_OPTIONS: readonly number[] = [5, 10, 20];
 /** A folder's page size until the user picks one. */
-export const DEFAULT_DECKS_PER_PAGE = 5;
+export const DEFAULT_DECKS_PER_PAGE = 10;
 
 /** Each folder keeps its own size, by format. */
 export const pageSizeKey = (format: string): string => `cantrip:decks:page-size:${format}`;

@@ -179,7 +179,7 @@ describe("DeckHeader — the deck alerts", () => {
         created_at: null
     });
     const suggested = (minimum: number) => ({ minimum, reason: "game_changers" as const, game_changers: 1, fast_mana: 0, mld: 0 });
-    /** The header with its alert box rendered for real, so the box's `after` slot shows. */
+    /** The header with its alert box and the box's accordion rendered for real, so the `after` slot shows. */
     const withAlerts = (alerts: DeckAlert[], bracket: number | null, minimum: number | null) =>
         shallowMount(DeckHeader, {
             props: {
@@ -187,7 +187,7 @@ describe("DeckHeader — the deck alerts", () => {
                 deck: { ...deck("built"), bracket, suggested_bracket: minimum === null ? null : suggested(minimum) },
                 alerts
             },
-            global: { stubs: { DeckAlertsBox: false } }
+            global: { stubs: { DeckAlertsBox: false, Accordion: false } }
         });
 
     it("shows the box only while there are alerts", () => {

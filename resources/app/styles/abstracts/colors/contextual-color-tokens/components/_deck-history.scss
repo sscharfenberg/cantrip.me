@@ -1,0 +1,31 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+// a deck's history (components/Deck/History): each change framed, the frames alternating like a
+// data table's rows, and the two sides of a move or switch set off from the text around them
+$deck-history: (
+    "batch": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.5),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.4)
+            ),
+        "background": (
+            "odd": light-dark(map.get(c.$grey, "astral"), color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.25)),
+            "even": light-dark(#fff, color.adjust(map.get(c.$grey, "abbey"), $alpha: -0.55))
+        )
+    ),
+    "time": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron")),
+    "date-icon": light-dark(map.get(c.$brand, "light1", "color"), map.get(c.$brand, "light1", "color")),
+    "value": (
+        "background": light-dark(
+                color.adjust(map.get(c.$grey, "iron"), $alpha: -0.65),
+                color.adjust(map.get(c.$grey, "asher"), $alpha: -0.35)
+            ),
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.6),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.5)
+            ),
+        "surface": light-dark(map.get(c.$grey, "black"), map.get(c.$grey, "white"))
+    )
+);

@@ -50,4 +50,10 @@ describe("DecksPageStats — the decks' cards", () => {
     it("hands the decks' average mana values to the chart", () => {
         expect(render().findComponent({ name: "DecksManaValueChart" }).props("decks")).toEqual(stats.manaValues);
     });
+
+    it("ends with the average deck worth", () => {
+        const tiles = render().find(".stats, ul, ol").element.children;
+
+        expect(tiles[tiles.length - 1].textContent).toContain("pages.decks.stats.avgWorth.title");
+    });
 });

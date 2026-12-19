@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DeckCardRow, DeckCompanion, DeckMeta } from "Types/deckPage.ts";
 import DeckNavigationAdd from "./DeckNavigationAdd.vue";
-import DeckNavigationHistory from "./DeckNavigationHistory.vue";
 import DeckNavigationSampleHand from "./DeckNavigationSampleHand.vue";
 import DeckNavigationSort from "./DeckNavigationSort.vue";
 import DeckNavigationView from "./DeckNavigationView.vue";
@@ -14,8 +13,6 @@ defineProps<{
      * personal preferences and stay available for everyone.
      */
     isOwner: boolean;
-    /** True when the request user owns the deck, archived or not — the history is theirs alone. */
-    ownsDeck: boolean;
     /** All cards in the deck — forwarded for zone capacity checks. */
     cards: DeckCardRow[];
     /** Currently-set companion card, or null. */
@@ -38,8 +35,6 @@ defineProps<{
             :commander-color-identity="commanderColorIdentity"
         />
         <deck-navigation-sample-hand :deck="deck" :cards="cards" />
-        <!-- The history is the owner's alone. -->
-        <deck-navigation-history v-if="ownsDeck" :deck="deck" />
         <deck-navigation-view :deck="deck" />
         <deck-navigation-sort :deck="deck" />
     </div>

@@ -147,6 +147,10 @@ const colorSegments = computed<StatsDonutSegment[]>(() =>
                 </stats-item>
                 <stats-donut :title="$t('pages.decks.stats.formats.title')" :segments="formatSegments" />
                 <stats-donut :title="$t('pages.decks.stats.colors.title')" :segments="colorSegments" />
+                <stats-donut :title="$t('pages.decks.stats.states.title')" :segments="stateSegments" />
+                <stats-donut :title="$t('pages.decks.stats.modes.title')" :segments="modeSegments" />
+                <decks-mana-value-chart :decks="stats.manaValues" />
+                <stats-donut :title="$t('pages.decks.stats.types.title')" :segments="typeSegments" />
                 <stats-item>
                     <template #title>{{ $t("pages.decks.stats.avgWorth.title") }}</template>
                     <template #value>{{ formatPrice(stats.avgWorth) }}</template>
@@ -155,10 +159,6 @@ const colorSegments = computed<StatsDonutSegment[]>(() =>
                     </template>
                     <template #explanation>{{ $t("pages.decks.stats.avgWorth.explanation") }}</template>
                 </stats-item>
-                <stats-donut :title="$t('pages.decks.stats.states.title')" :segments="stateSegments" />
-                <stats-donut :title="$t('pages.decks.stats.modes.title')" :segments="modeSegments" />
-                <decks-mana-value-chart :decks="stats.manaValues" />
-                <stats-donut :title="$t('pages.decks.stats.types.title')" :segments="typeSegments" />
             </stats>
         </template>
     </accordion>

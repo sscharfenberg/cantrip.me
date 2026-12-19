@@ -2,7 +2,9 @@
 /******************************************************************************
  * DeckStatsDrawOdds
  * How likely the deck is to have drawn at least 1, 2 or 3 cards of a group
- * by each of its first eight turns, on the play or on the draw. A group is
+ * by each of its first eight turns, on the play or on the draw — in a
+ * multiplayer format every player draws on turn 1, so it asks neither
+ * (`playsMultiplayer`). A group is
  * one of the deck view's groups (card types or the user's own groups) or
  * all lands, wherever they are grouped. The library is the main deck: the
  * command zone and the companion start outside it, the sideboard and
@@ -11,6 +13,7 @@
 import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import { DRAW_ODDS_AT_LEAST, drawOddsTable } from "@/utils/drawOdds.ts";
+import { playsMultiplayer } from "@/utils/formatGame.ts";
 import RadioButtonGroup from "Components/Form/Radio/RadioButtonGroup.vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Headline from "Components/UI/Headline.vue";
@@ -20,6 +23,8 @@ import type { DeckCardRow, DeckCategoryRow } from "Types/deckPage.ts";
 const props = defineProps<{
     cards: DeckCardRow[];
     categories: DeckCategoryRow[];
+    /** The deck's format: whether its games are multiplayer. */
+    format: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -61,6 +66,8 @@ const selected = ref(LANDS);
 const choice = computed(() => choices.value.find(c => c.value === selected.value) ?? choices.value[0]);
 const options = computed(() => choices.value.map(c => ({ value: c.value, label: `${c.label} (${c.count})` })));
 
+/** Every player draws on turn 1 of a multiplayer game, as on the draw. */
+const multiplayer = computed(() => playsMultiplayer(props.format));
 const onThePlay = ref(true);
 const playName = useId();
 const playOptions = computed(() => [
@@ -71,7 +78,7 @@ const onPlayChange = (event: Event): void => {
     onThePlay.value = (event.target as HTMLInputElement).value === "play";
 };
 
-const rows = computed(() => drawOddsTable(library.value, choice.value.count, onThePlay.value));
+const rows = computed(() => drawOddsTable(library.value, choice.value.count, onThePlay.value && !multiplayer.value));
 
 /** A chance as a whole percentage, never rounding a possible draw to 0 % or an uncertain one to 100 %. */
 const formatChance = (chance: number): string => {
@@ -98,13 +105,20 @@ const formatChance = (chance: number): string => {
                     :clearable="false"
                     @change="(value: string) => (selected = value)"
                 />
-                <radio-button-group :name="playName" :radio-buttons="playOptions" layout="row" @change="onPlayChange" />
+                <radio-button-group
+                    v-if="!multiplayer"
+                    :name="playName"
+                    :radio-buttons="playOptions"
+                    layout="row"
+                    @change="onPlayChange"
+                />
+                <p v-else class="draw-odds__multiplayer">{{ t("pages.deck.stats.draw_odds.multiplayer") }}</p>
             </div>
-            <table class="draw-odds__table">
+            <table class="dt__table draw-odds__table">
                 <caption class="draw-odds__caption">
                     {{ t("pages.deck.stats.draw_odds.summary", { count: choice.count, library, group: choice.label }) }}
                 </caption>
-                <thead>
+                <thead class="dt-head">
                     <tr>
                         <th scope="col">{{ t("pages.deck.stats.draw_odds.turn") }}</th>
                         <th scope="col">{{ t("pages.deck.stats.draw_odds.seen") }}</th>
@@ -113,7 +127,7 @@ const formatChance = (chance: number): string => {
                         </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="dt-body">
                     <tr v-for="row in rows" :key="row.turn">
                         <th scope="row">{{ row.turn }}</th>
                         <td>{{ row.seen }}</td>
@@ -129,6 +143,10 @@ const formatChance = (chance: number): string => {
 <style scoped lang="scss">
 @use "sass:map";
 @use "Abstracts/colors" as c;
+@use "Abstracts/sizes" as s;
+
+$radius: map.get(s.$components, "code-block", "radius");
+$inner-radius: calc(#{$radius} - #{map.get(s.$components, "datatable", "border")});
 
 .draw-odds {
     &__controls {
@@ -144,24 +162,71 @@ const formatChance = (chance: number): string => {
         min-width: 14rem;
     }
 
+    &__multiplayer {
+        margin: 0;
+
+        font-size: 0.9rem;
+    }
+
+    // a data table's look, rounded like the help pages' tables; shown at every
+    // width (the data table hides itself in a narrow container for its cards)
     &__table {
+        display: table;
+
         width: 100%;
         max-width: 36rem;
 
-        font-variant-numeric: tabular-nums;
+        border-radius: $radius;
 
-        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
 
         th,
         td {
-            padding: 0.25rem 0.5rem;
-            border-bottom: 1px solid map.get(c.$components, "stats", "border");
-
             text-align: end;
         }
 
         th:first-child {
             text-align: start;
+        }
+
+        thead th:first-child {
+            border-top-left-radius: $inner-radius;
+        }
+
+        thead th:last-child {
+            border-top-right-radius: $inner-radius;
+        }
+
+        // the turn: a row header, styled as the row's other cells
+        tbody th {
+            padding: map.get(s.$components, "datatable", "padding", "td");
+            border-right: map.get(s.$components, "datatable", "border") solid
+                map.get(c.$components, "datatable", "border");
+
+            color: map.get(c.$components, "datatable", "td", "surface");
+
+            font-weight: 600;
+        }
+
+        tbody tr:nth-child(odd) th {
+            background-color: map.get(c.$components, "datatable", "td", "background", "odd");
+        }
+
+        tbody tr:nth-child(even) th {
+            background-color: map.get(c.$components, "datatable", "td", "background", "even");
+        }
+
+        tbody tr:not(:last-child) th {
+            border-bottom: map.get(s.$components, "datatable", "border") solid
+                map.get(c.$components, "datatable", "border");
+        }
+
+        tbody tr:last-child th {
+            border-bottom-left-radius: $inner-radius;
+        }
+
+        tbody tr:last-child td:last-child {
+            border-bottom-right-radius: $inner-radius;
         }
     }
 
