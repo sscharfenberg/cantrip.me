@@ -3,7 +3,7 @@ import { Head, Link } from "@inertiajs/vue3";
 import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import DeckFormatFolder from "@/pages/Decks/DeckFormatFolder.vue";
-import DecksPageStats from "@/pages/Decks/DecksPageStats.vue";
+import DecksPageStats, { type DecksStats } from "@/pages/Decks/DecksPageStats.vue";
 import { replaceUrlHash } from "@/utils/urlHash.ts";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
@@ -36,16 +36,7 @@ const props = defineProps<{
     /** True when the user has at least one archived deck — drives the "Archived decks" link visibility. */
     hasArchived: boolean;
     /** Aggregate stats over every deck the user owns (active + archived). */
-    stats: {
-        totalDecks: number;
-        totalWorth: number;
-        avgWorth: number;
-        medianWorth: number;
-        formats: Record<string, number>;
-        states: Record<string, number>;
-        modes: Record<string, number>;
-        colors: Record<"W" | "U" | "B" | "R" | "G", number>;
-    };
+    stats: DecksStats;
 }>();
 const { t } = useI18n();
 const { setBreadcrumbs } = useBreadcrumbs();

@@ -1156,6 +1156,14 @@
                 "colors": {
                     "title": "Colors played"
                 },
+                "manaValues": {
+                    "title": "Average mana value",
+                    "explanation": "Each deck's average mana value, lands left out, in steps of 0.5. A bar names its decks when you point at or tap it.",
+                    "bar_aria": "Average mana value {from} to {to}: no decks | Average mana value {from} to {to}: one deck, {decks} | Average mana value {from} to {to}: {count} decks, {decks}"
+                },
+                "types": {
+                    "title": "Card types"
+                },
                 "other": "Other"
             },
             "actions": {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import DecksManaValueChart from "@/pages/Decks/DecksManaValueChart.vue";
+import type { DeckManaValue } from "@/utils/manaValueBuckets.ts";
 import Accordion from "Components/UI/Accordion.vue";
 import Icon from "Components/UI/Icon.vue";
 import Stats from "Components/UI/Stats/Stats.vue";
@@ -18,22 +20,26 @@ const { initialOpen, onToggle } = usePersistedAccordion("decks-page-stats-accord
  */
 const OTHER_KEY = "other";
 
+/** Aggregate stats over every deck the user owns (active + archived), from `StatsService::forUserDecks`. */
+export interface DecksStats {
+    totalDecks: number;
+    totalWorth: number;
+    avgWorth: number;
+    medianWorth: number;
+    formats: Record<string, number>;
+    states: Record<string, number>;
+    modes: Record<string, number>;
+    /** Color presence across the user's decks (WUBRG). */
+    colors: Record<"W" | "U" | "B" | "R" | "G", number>;
+    /** Each deck's average mana value (spells of the main deck and command zone), lowest first. */
+    manaValues: DeckManaValue[];
+    /** Copies of each card type across every deck; a card of two types counts in both. */
+    types: Record<string, number>;
+}
+
 const props = defineProps<{
-    /**
-     * Aggregate stats over every deck the user owns (active + archived).
-     * Shipped by DecksController::list via StatsService::forUserDecks.
-     */
-    stats: {
-        totalDecks: number;
-        totalWorth: number;
-        avgWorth: number;
-        medianWorth: number;
-        formats: Record<string, number>;
-        states: Record<string, number>;
-        modes: Record<string, number>;
-        /** Color presence across the user's decks (WUBRG). */
-        colors: Record<"W" | "U" | "B" | "R" | "G", number>;
-    };
+    /** Shipped by DecksController::list via StatsService::forUserDecks. */
+    stats: DecksStats;
 }>();
 
 /**
@@ -94,6 +100,15 @@ const modeSegments = computed<StatsDonutSegment[]>(() =>
     }))
 );
 
+/** Card type segments, the most common type first. */
+const typeSegments = computed<StatsDonutSegment[]>(() =>
+    sortedEntries(props.stats.types).map(([type, count]) => ({
+        key: type,
+        label: t(`enums.card_types.${type}`),
+        count
+    }))
+);
+
 /**
  * Color identity segments in canonical WUBRG order. Each segment pins
  * its own color slot so the visual order around the donut stays stable
@@ -142,6 +157,8 @@ const colorSegments = computed<StatsDonutSegment[]>(() =>
                 </stats-item>
                 <stats-donut :title="$t('pages.decks.stats.states.title')" :segments="stateSegments" />
                 <stats-donut :title="$t('pages.decks.stats.modes.title')" :segments="modeSegments" />
+                <decks-mana-value-chart :decks="stats.manaValues" />
+                <stats-donut :title="$t('pages.decks.stats.types.title')" :segments="typeSegments" />
             </stats>
         </template>
     </accordion>

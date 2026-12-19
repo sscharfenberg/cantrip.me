@@ -1156,6 +1156,14 @@
                 "colors": {
                     "title": "Gespielte Farben"
                 },
+                "manaValues": {
+                    "title": "Durchschnittlicher Manawert",
+                    "explanation": "Der durchschnittliche Manawert jedes Decks, ohne Länder, in Schritten von 0,5. Ein Balken nennt seine Decks, wenn du darauf zeigst oder tippst.",
+                    "bar_aria": "Durchschnittlicher Manawert {from} bis {to}: keine Decks | Durchschnittlicher Manawert {from} bis {to}: ein Deck, {decks} | Durchschnittlicher Manawert {from} bis {to}: {count} Decks, {decks}"
+                },
+                "types": {
+                    "title": "Kartentypen"
+                },
                 "other": "Sonstige"
             },
             "actions": {

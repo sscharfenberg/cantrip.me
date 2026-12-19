@@ -4,14 +4,17 @@ namespace App\Services;
 
 use App\Enums\Currency;
 use App\Enums\DeckState;
+use App\Enums\DeckZone;
 use App\Enums\Locale;
 use App\Enums\Scryfall\ScryfallRarity;
 use App\Formats\FormatProfile;
 use App\Models\CardStack;
 use App\Models\Container;
 use App\Models\Deck;
+use App\Models\DeckCard;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * Aggregates overview stats for "stats donut" tiles.
@@ -60,6 +63,9 @@ class StatsService
      */
     private const MAX_SLICES = 10;
 
+    /** The card types the decks page's type donut counts, as the deck page's type breakdown names them. */
+    public const CARD_TYPES = ['Creature', 'Planeswalker', 'Battle', 'Artifact', 'Enchantment', 'Instant', 'Sorcery', 'Land'];
+
     /**
      * Stats payload for the decks-list-page header (scoped to one
      * user, all of their decks active + archived).
@@ -73,15 +79,98 @@ class StatsService
      *     states: array<string, int>,
      *     modes: array<string, int>,
      *     colors: array<string, int>,
+     *     manaValues: list<array{id: string, name: string, colors: string|null, average: float}>,
+     *     types: array<string, int>,
      * }
      */
     public static function forUserDecks(User $user): array
     {
         $decks = Deck::query()
             ->where('user_id', $user->id)
-            ->get(['id', 'format', 'state', 'collection_mode', 'colors']);
+            ->get(['id', 'name', 'format', 'state', 'collection_mode', 'colors']);
 
-        return self::aggregateDeckStats($decks, $user);
+        return [...self::aggregateDeckStats($decks, $user), ...self::deckCardStats($decks)];
+    }
+
+    /**
+     * The two stats read from the decks' cards, in one query over their
+     * main deck, command zone and companion (no sideboard, no maybeboard):
+     *
+     * - `manaValues`: each deck's average mana value as the deck page's
+     *   mana curve reads it — lands left out (the front face's type line),
+     *   copies counted, the companion left out — over its main deck and
+     *   command zone, rounded to two decimals, lowest first. A deck
+     *   without a spell is left out.
+     * - `types`: copies of each card type ({@see CARD_TYPES}) across every
+     *   deck, archived ones too; a card of two types (an Artifact Creature)
+     *   counts in both, as the deck page's type breakdown counts it.
+     *
+     * @param  EloquentCollection<int, Deck>  $decks
+     * @return array{
+     *     manaValues: list<array{id: string, name: string, colors: string|null, average: float}>,
+     *     types: array<string, int>,
+     * }
+     */
+    private static function deckCardStats(EloquentCollection $decks): array
+    {
+        $rows = DeckCard::query()
+            ->whereIn('deck_cards.deck_id', $decks->modelKeys())
+            ->whereIn('deck_cards.zone', [DeckZone::Main->value, DeckZone::Command->value, DeckZone::Companion->value])
+            ->join('oracle_cards', 'oracle_cards.id', '=', 'deck_cards.oracle_card_id')
+            ->leftJoin('oracle_card_faces as front_face', function (JoinClause $join): void {
+                $join->on('front_face.oracle_card_id', '=', 'deck_cards.oracle_card_id')
+                    ->where('front_face.face_index', 0);
+            })
+            ->toBase()
+            ->get(['deck_cards.deck_id', 'deck_cards.zone', 'deck_cards.quantity', 'oracle_cards.cmc', 'front_face.type_line']);
+
+        $types = array_fill_keys(self::CARD_TYPES, 0);
+        /** @var array<string, array{sum: float, copies: int}> $spells */
+        $spells = [];
+
+        foreach ($rows as $row) {
+            $typeLine = (string) ($row->type_line ?? '');
+            $quantity = (int) $row->quantity;
+
+            foreach (self::cardTypesOf($typeLine) as $type) {
+                $types[$type] += $quantity;
+            }
+
+            if ($row->zone === DeckZone::Companion->value || str_contains($typeLine, 'Land')) {
+                continue;
+            }
+
+            $spells[$row->deck_id] ??= ['sum' => 0.0, 'copies' => 0];
+            $spells[$row->deck_id]['sum'] += (float) $row->cmc * (float) $quantity;
+            $spells[$row->deck_id]['copies'] += $quantity;
+        }
+
+        $manaValues = $decks
+            ->filter(fn (Deck $deck): bool => ($spells[$deck->id]['copies'] ?? 0) > 0)
+            ->map(fn (Deck $deck): array => [
+                'id' => (string) $deck->id,
+                'name' => (string) $deck->name,
+                'colors' => $deck->colors,
+                'average' => round($spells[$deck->id]['sum'] / (float) $spells[$deck->id]['copies'], 2),
+            ])
+            ->sortBy('average')
+            ->values()
+            ->all();
+
+        return ['manaValues' => $manaValues, 'types' => $types];
+    }
+
+    /**
+     * The card types ({@see CARD_TYPES}) a type line names left of its
+     * dash: "Legendary Artifact Creature — Golem" → Artifact, Creature.
+     *
+     * @return list<string>
+     */
+    private static function cardTypesOf(string $typeLine): array
+    {
+        $types = explode('—', $typeLine, 2)[0];
+
+        return array_values(array_intersect(self::CARD_TYPES, preg_split('/\s+/', trim($types)) ?: []));
     }
 
     /**
