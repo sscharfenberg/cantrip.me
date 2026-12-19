@@ -31,6 +31,18 @@ import type { VNode } from "vue";
 export const pageProps: Record<string, any> = reactive({});
 
 /**
+ * The rest of the page object `usePage()` hands out: the URL of the page
+ * (path and query, as Inertia keeps it). Reactive like the props; set it
+ * with {@link setPageUrl}, reset to `/` before every test.
+ */
+export const pageState = reactive({ url: "/" });
+
+/** Set the URL `usePage().url` reports. */
+export function setPageUrl(url: string): void {
+    pageState.url = url;
+}
+
+/**
  * Stand-in for Inertia's `router`. Every method is a bare spy: assert on the
  * call, don't expect a visit to happen. `clearMocks` in `vitest.config.ts`
  * clears the call history between tests — `restoreMocks` would not, since these
@@ -156,7 +168,12 @@ export function clearFormMocks(): void {
  */
 export function inertiaModuleMock() {
     return {
-        usePage: () => ({ props: pageProps }),
+        usePage: () => ({
+            props: pageProps,
+            get url() {
+                return pageState.url;
+            }
+        }),
         router: routerMock,
 
         Head: {

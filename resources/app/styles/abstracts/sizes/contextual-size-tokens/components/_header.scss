@@ -1,4 +1,3 @@
-@use "sass:math"; // https://sass-lang.com/documentation/modules/math/
 @use "sass:map"; // https://sass-lang.com/documentation/modules/map
 @use "../../global-size-tokens" as s;
 
@@ -17,6 +16,5 @@ $header: (
         "landscape": map.get(s.$radius, "featured") * 2,
         "desktop": map.get(s.$radius, "featured") * 4
     ),
-    "sitelink-divider": math.round(map.get(s.$border, "base") * 1.5),
-    "sitelink-divider-radius": math.round(map.get(s.$radius, "base") * 0.5)
+    "sitelink-gap": 2px
 );

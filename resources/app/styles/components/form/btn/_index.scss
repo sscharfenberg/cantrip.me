@@ -67,6 +67,14 @@
         --button-fill: #{map.get(c.$components, "button", "background")};
     }
 
+    // the button of the page or area you are in (`aria-current`, as the
+    // header's site menu sets it): a halo in the border's rainbow colours
+    &[aria-current]:not([aria-current="false"]) {
+        box-shadow:
+            -0.25em 0 1em -0.1em map.get(c.$rainbow, "100"),
+            0.25em 0 1em -0.1em map.get(c.$rainbow, "300");
+    }
+
     &[disabled] {
         background: map.get(c.$components, "button", "background-disabled");
         color: map.get(c.$components, "button", "surface-disabled");

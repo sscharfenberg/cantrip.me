@@ -217,7 +217,7 @@ The shared test kit in `resources/app/test/`:
 | Module | Use it for |
 | --- | --- |
 | `i18n.ts` | Key echo by default. `setTestMessages({ de: {...} })` registers real messages on the instance the test already has; `setTestLocale("en")` switches locale. `createTestI18n()` is for `withSetup`, which builds its own app. |
-| `inertia.ts` | Doubles for `usePage`, `router`, `Head`, `Link`, `Form`, `useForm`. `setPageProps({...})` sets the shared props; `routerMock` / `formMocks` are the assertion surface. Both `pageProps` and the form doubles are **reactive**, because the real ones are. |
+| `inertia.ts` | Doubles for `usePage`, `router`, `Head`, `Link`, `Form`, `useForm`. `setPageProps({...})` sets the shared props, `setPageUrl("/decks")` the page's `url`; `routerMock` / `formMocks` are the assertion surface. `pageProps`, the URL and the form doubles are **reactive**, because the real ones are. |
 | `http.ts` | `installFetchMock()` — a `fetch` double returning real `Response` objects. Routes match a whole path (a query string may follow), newest registration wins, and `hang()` models abort semantics. |
 | `observers.ts` | Controllable `IntersectionObserver` / `ResizeObserver`; `resizeObservers.at(-1).trigger({ inlineSize })` drives the callback. `trigger()` throws on a disconnected or unobserved instance rather than firing into the void. |
 | `withSetup.ts` | Run a composable inside a component instance (needed for `provide`/`inject` and lifecycle hooks). Auto-unmounted after each test. |

@@ -2,7 +2,7 @@ import { config, enableAutoUnmount } from "@vue/test-utils";
 import { afterEach, beforeEach } from "vitest";
 import type { Directive } from "vue";
 import { createTestI18n } from "./i18n.ts";
-import { clearFormMocks, setPageProps } from "./inertia.ts";
+import { clearFormMocks, setPageProps, setPageUrl } from "./inertia.ts";
 import { FakeIntersectionObserver, FakeResizeObserver, clearRecordedObservers } from "./observers.ts";
 
 /******************************************************************************
@@ -298,5 +298,6 @@ beforeEach(() => {
     // forgets its own `setPageProps` silently inherits the previous test's
     // shared props — and passes for the wrong reason.
     setPageProps({});
+    setPageUrl("/");
     clearFormMocks();
 });
