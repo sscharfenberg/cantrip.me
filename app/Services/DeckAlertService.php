@@ -159,9 +159,9 @@ class DeckAlertService
     /**
      * One mail per owner who switched the mails on, listing every deck of theirs the run touched.
      *
-     * Only while `cantrip.deck_alerts.mail` is on — production; staging runs the same update on a
-     * copy of production's users and must never mail them. Each mail through `rescue()`: the
-     * alerts are stored and shown either way, so a refused mail is reported, not fatal.
+     * Only while `cantrip.deck_alerts.mail` is on — production by default, so staging's nightly
+     * update sends none. Each mail through `rescue()`: the alerts are stored and shown either way,
+     * so a refused mail is reported, not fatal.
      *
      * @param  Collection<int, DeckAlert>  $alerts
      */
