@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Notifications\Channels\DiscordChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Throwable;
@@ -19,7 +18,7 @@ class ScryfallUpdateFailedNotification extends Notification
      */
     public function via(mixed $notifiable): array
     {
-        return ['mail', DiscordChannel::class];
+        return ['mail'];
     }
 
     public function toMail(mixed $notifiable): MailMessage
@@ -50,52 +49,5 @@ class ScryfallUpdateFailedNotification extends Notification
         $url = (string) config('app.url');
 
         return parse_url($url, PHP_URL_HOST) ?: $url;
-    }
-
-    /**
-     * Build the Discord webhook payload (a single red-stripe embed).
-     *
-     * @return array<string, mixed>
-     */
-    public function toDiscord(mixed $notifiable): array
-    {
-        $host = gethostname() ?: 'unknown host';
-        $message = $this->exception->getMessage();
-        // Discord embed field values cap at 1024 chars; trim defensively.
-        if (mb_strlen($message) > 900) {
-            $message = mb_substr($message, 0, 900).'…';
-        }
-
-        return [
-            'username' => 'cantrip.me alerts',
-            'embeds' => [[
-                'title' => '🚨 '.$this->site().': Scryfall update failed: '.$this->commandName,
-                'description' => '`'.$this->exception::class.'`: '.$message,
-                'color' => 0xE74C3C,
-                'fields' => [
-                    [
-                        'name' => 'Site',
-                        'value' => $this->site(),
-                        'inline' => true,
-                    ],
-                    [
-                        'name' => 'Host',
-                        'value' => $host,
-                        'inline' => true,
-                    ],
-                    [
-                        'name' => 'Environment',
-                        'value' => app()->environment(),
-                        'inline' => true,
-                    ],
-                    [
-                        'name' => 'Location',
-                        'value' => '`'.basename($this->exception->getFile()).':'.$this->exception->getLine().'`',
-                        'inline' => false,
-                    ],
-                ],
-                'timestamp' => now()->toIso8601String(),
-            ]],
-        ];
     }
 }

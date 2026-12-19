@@ -72,7 +72,7 @@ Schedule::command('model:prune', ['--model' => [User::class]])->dailyAt('03:15')
 // works in the app timezone, so this shifts by an hour across DST. Doesn't
 // matter for a data sync, and it stays clear of db:backup and session-gc.
 //
-// The command alerts (mail + Discord) on every step that fails. What it
+// The command alerts by mail on every step that fails. What it
 // cannot report is its own death — a fatal error, an out-of-memory kill —
 // so onFailure alerts for a non-zero exit the run did not already alert
 // about; before() clears the previous run's marker first. A run that found

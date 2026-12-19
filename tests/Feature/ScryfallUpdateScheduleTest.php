@@ -102,7 +102,7 @@ class ScryfallUpdateScheduleTest extends TestCase
         $event->exitCode = 1;
         $event->callAfterCallbacks(app());
 
-        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 2);
+        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 1);
         Notification::assertNotSentTo(
             new AnonymousNotifiable,
             ScryfallUpdateFailedNotification::class,

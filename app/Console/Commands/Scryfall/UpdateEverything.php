@@ -165,7 +165,7 @@ class UpdateEverything extends Command
      * Run a sub-command and send a failure alert if it throws or exits non-zero.
      *
      * On failure: logs the exception to the scryfall channel, fires the
-     * ScryfallUpdateFailedNotification (mail + Discord, see
+     * ScryfallUpdateFailedNotification (by mail, see
      * {@see ScryfallFailureAlert}), then re-throws.
      * The orchestrator's outer flow does not bring the site down, so any
      * mid-flight failure leaves the live tables completely untouched —

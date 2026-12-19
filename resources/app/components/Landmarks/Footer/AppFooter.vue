@@ -22,9 +22,6 @@ const version = computed(() => page.props.version as string);
                 <labelled-link href="https://bsky.app/profile/cantrip.me" :aria-label="$t('footer.bluesky')" icon=""
                     ><icon name="bluesky"
                 /></labelled-link>
-                <labelled-link href="https://discord.gg/jCc5fmXyq" :aria-label="$t('footer.discord')" icon=""
-                    ><icon name="discord"
-                /></labelled-link>
                 <labelled-link
                     href="https://github.com/sscharfenberg/cantrip.me"
                     :aria-label="$t('footer.github')"

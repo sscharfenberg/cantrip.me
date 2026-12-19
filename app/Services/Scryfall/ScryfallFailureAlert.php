@@ -2,7 +2,6 @@
 
 namespace App\Services\Scryfall;
 
-use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\ScryfallUpdateFailedNotification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -11,8 +10,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Sends the "Scryfall update failed" alert — mail plus a Discord embed,
- * see {@see ScryfallUpdateFailedNotification}.
+ * Sends the "Scryfall update failed" alert by mail to APP_CONTACT, see
+ * {@see ScryfallUpdateFailedNotification}.
  *
  * Two senders use it. `scryfall:update` alerts on every step that fails,
  * naming the step and its exception. The schedule's `onFailure` hook
@@ -45,8 +44,8 @@ class ScryfallFailureAlert
 
     /**
      * Alert about a problem the run survives and carries on after. Same
-     * channels as {@see send()}, but the run does not count as having
-     * alerted about its own failure.
+     * mail as {@see send()}, but the run does not count as having alerted
+     * about its own failure.
      */
     public function warn(string $command, string $message): void
     {
@@ -54,28 +53,18 @@ class ScryfallFailureAlert
     }
 
     /**
-     * Send the alert on each channel separately.
-     *
-     * Laravel's notification sender rethrows a channel's exception and
-     * skips the channels after it, so with a single send a mail server
-     * that is down would also swallow the Discord message — and mail
-     * comes first. Each channel's failure is logged here and never
-     * rethrown: it must not mask the error being reported.
+     * Send the alert now, never throwing: a mail server that is down is
+     * logged and must not mask the error being reported.
      */
     private function deliver(ScryfallUpdateFailedNotification $notification): void
     {
-        $notifiable = Notification::route('mail', (string) config('app.contact'))
-            ->route(DiscordChannel::class, 'webhook');
-
-        foreach ($notification->via($notifiable) as $channel) {
-            try {
-                Notification::sendNow($notifiable, $notification, [$channel]);
-            } catch (Throwable $alertException) {
-                Log::channel('scryfall')->error("Failed to send the scryfall failure alert via $channel.", [
-                    'exception' => $alertException::class,
-                    'message' => $alertException->getMessage(),
-                ]);
-            }
+        try {
+            Notification::sendNow(Notification::route('mail', (string) config('app.contact')), $notification);
+        } catch (Throwable $alertException) {
+            Log::channel('scryfall')->error('Failed to send the scryfall failure alert.', [
+                'exception' => $alertException::class,
+                'message' => $alertException->getMessage(),
+            ]);
         }
     }
 

@@ -227,11 +227,11 @@ other when daylight saving time starts or ends.
 
 Everything the server reports goes through one script, `/usr/local/sbin/notify`, maintained in MixTape's repository
 (`docs/self-hosting/files/notify`, with its configuration template and the `notify-failure@.service` unit). cantrip's
-channels are its entry in `/etc/notify/apps.json`: the ntfy topic in `/etc/notify/secrets.env`, Discord through
-`DISCORD_WEBHOOK_URL` and mail to `APP_CONTACT` through cantrip's own SMTP account, both read from prod's `.env`.
+channels are its entry in `/etc/notify/apps.json`: the ntfy topic in `/etc/notify/secrets.env` and mail to
+`APP_CONTACT` through cantrip's own SMTP account, read from prod's `.env`.
 A unit belongs to cantrip by its name (`cantrip-*`), so `OnFailure=notify-failure@%n.service` on a `cantrip-*`
 unit reaches these channels and no others, and its healthchecks.io check is `HC_<UNIT>` in the secrets file
-(`HC_CANTRIP_BACKUP`). The Scryfall alerts stay in the app (`ScryfallFailureAlert`, mail and Discord): they report
+(`HC_CANTRIP_BACKUP`). The Scryfall alerts stay in the app (`ScryfallFailureAlert`, by mail): they report
 steps inside a run, which no unit sees.
 
 **Restore:** as root on the server (or any machine with restic, the B2 key and the password),

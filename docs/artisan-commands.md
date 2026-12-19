@@ -49,7 +49,7 @@ end-of-run summary      → row counts per table, oracle-tag classifications, FK
 
 **FK constraints around the swap.** Postgres DDL is transactional, so the drop, the renames and the re-add commit together or not at all: a failure anywhere — a schema change, a re-added constraint the new data violates, a killed process — leaves live and its constraints exactly as they were. Every statement in the swap waits at most 10 s for a lock (`lock_timeout`), so a long-running query cannot hold the site behind the swap's locks; the run fails with an alert instead and can be rerun. The failure alert is sent after the rollback, under the name of the step that failed.
 
-**Failure alerts.** Every step that fails sends `ScryfallUpdateFailedNotification` by mail and to Discord, each on its own, so a mail server that is down cannot swallow the Discord message. A scheduled run that exits non-zero without having alerted (a fatal error, a killed process) is alerted by the schedule's `onFailure` hook instead, and a 04:00 run that falls into maintenance mode (a deploy, a manual `php artisan down`) is skipped with an alert naming the command to run by hand once the site is up — Laravel would otherwise drop it without a trace. A step that cannot complete — a bulk type missing from Scryfall's catalog, for example — fails rather than logging and carrying on. One problem the run survives alerts too, without failing it: an oracle-tag column kept from the previous run.
+**Failure alerts.** Every step that fails sends `ScryfallUpdateFailedNotification` by mail to `APP_CONTACT`; a mail that cannot be sent is logged and never masks the failure being reported. A scheduled run that exits non-zero without having alerted (a fatal error, a killed process) is alerted by the schedule's `onFailure` hook instead, and a 04:00 run that falls into maintenance mode (a deploy, a manual `php artisan down`) is skipped with an alert naming the command to run by hand once the site is up — Laravel would otherwise drop it without a trace. A step that cannot complete — a bulk type missing from Scryfall's catalog, for example — fails rather than logging and carrying on. One problem the run survives alerts too, without failing it: an oracle-tag column kept from the previous run.
 
 The summary block is emitted at the very end of the run as a single formatted block (dividers + grouped sections) so the totals are visible at a glance without scrolling back through 232k+ image-resolution log lines. It's written **both** to the console and to the `scryfall` daily logfile as one multi-line entry; the scheduled run appends its console output to `storage/logs/cron-scryfall.log` as well. The **Images** sections break down card faces and art crops separately into processed / downloaded / skipped / failed (sourced from `ScryfallRunStats`, populated by `ImageDownloadService`).
 
@@ -177,12 +177,9 @@ Defaults to **dry-run** (reports counts, deletes nothing). Pass `--prune` to act
 
 ### `php artisan notifications:test-failure-alert`
 
-Dispatches a synthetic `ScryfallUpdateFailedNotification` (mail + Discord embed) to verify the alert pipeline in isolation. Options:
+Mails a synthetic `ScryfallUpdateFailedNotification` to `APP_CONTACT`, to verify the alert pipeline without breaking a real `scryfall:update` run. Option:
 
-* `--channel=mail|discord|both` (default `both`)
 * `--command=<name>` (default `scryfall:oracle`) — embedded in the alert as the failing command
-
-Used to verify mail+Discord wiring without breaking a real `scryfall:update` run.
 
 ## Database backups
 

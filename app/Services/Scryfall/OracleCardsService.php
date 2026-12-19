@@ -340,7 +340,7 @@ class OracleCardsService extends ScryfallService
                 Log::channel('scryfall')->error("$message Aborting before the bulk download.");
 
                 // Thrown, not returned. UpdateEverything::runStep() catches,
-                // raises the mail + Discord alert and rethrows, so this stops
+                // raises the mail alert and rethrows, so this stops
                 // the orchestrator here instead of letting it walk
                 // default_cards, rulings and images against an empty table for
                 // several minutes and then fail at the orphan validator —

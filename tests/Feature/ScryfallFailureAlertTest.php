@@ -4,20 +4,20 @@ namespace Tests\Feature;
 
 use App\Notifications\ScryfallUpdateFailedNotification;
 use App\Services\Scryfall\ScryfallFailureAlert;
-use Illuminate\Http\Client\Request;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Coverage for {@see ScryfallFailureAlert}: that a broken mail server
- * cannot silence the Discord alert, and that a scheduled run that failed
- * the ordinary way is reported once, not twice.
+ * Coverage for {@see ScryfallFailureAlert}: that the alert goes to
+ * APP_CONTACT by mail, that a broken mail server cannot mask the failure
+ * being reported, and that a scheduled run that failed the ordinary way
+ * is reported once, not twice.
  *
  * No database: the cache is the array store under test.
  */
@@ -28,14 +28,11 @@ class ScryfallFailureAlertTest extends TestCase
         parent::setUp();
 
         Log::shouldReceive('channel')->with('scryfall')->andReturnSelf();
-        Log::shouldReceive('error');
     }
 
     #[Test]
-    public function discord_is_alerted_even_when_mail_fails(): void
+    public function a_mail_server_that_is_down_does_not_mask_the_failure(): void
     {
-        config(['services.discord.webhook_url' => 'https://discord.test/webhook']);
-        Http::fake(['discord.test/*' => Http::response(null, 204)]);
         app(ChannelManager::class)->extend('mail', fn () => new class
         {
             public function send(): void
@@ -43,27 +40,28 @@ class ScryfallFailureAlertTest extends TestCase
                 throw new RuntimeException('mail server down');
             }
         });
+        Log::shouldReceive('error')->once()->with(
+            'Failed to send the scryfall failure alert.',
+            Mockery::on(fn (array $context): bool => $context['message'] === 'mail server down'),
+        );
 
         (new ScryfallFailureAlert)->send('scryfall:rulings', new RuntimeException('boom'));
-
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://discord.test/webhook'
-            && str_contains($request['embeds'][0]['title'], 'scryfall:rulings'));
     }
 
     #[Test]
-    public function the_alert_goes_out_by_mail_and_to_discord(): void
+    public function the_alert_goes_out_by_mail_to_the_contact_address(): void
     {
+        config(['app.contact' => 'alerts@cantrip.test']);
         Notification::fake();
 
         (new ScryfallFailureAlert)->send('scryfall:rulings', new RuntimeException('boom'));
 
+        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 1);
         Notification::assertSentOnDemand(
             ScryfallUpdateFailedNotification::class,
-            fn ($notification, array $channels): bool => $channels === ['mail'],
-        );
-        Notification::assertSentOnDemand(
-            ScryfallUpdateFailedNotification::class,
-            fn ($notification, array $channels): bool => $channels !== ['mail'] && $notification->commandName === 'scryfall:rulings',
+            fn ($notification, array $channels, AnonymousNotifiable $notifiable): bool => $channels === ['mail']
+                && $notifiable->routes['mail'] === 'alerts@cantrip.test'
+                && $notification->commandName === 'scryfall:rulings',
         );
     }
 
@@ -80,12 +78,9 @@ class ScryfallFailureAlertTest extends TestCase
         $notifiable = new AnonymousNotifiable;
 
         $mail = $notification->toMail($notifiable);
-        $discord = $notification->toDiscord($notifiable)['embeds'][0];
 
         $this->assertStringStartsWith('[cantrip.local] ', $mail->subject);
         $this->assertStringContainsString('cantrip.local', $mail->introLines[0]);
-        $this->assertStringContainsString('cantrip.local', $discord['title']);
-        $this->assertContains(['name' => 'Site', 'value' => 'cantrip.local', 'inline' => true], $discord['fields']);
     }
 
     #[Test]
@@ -97,7 +92,7 @@ class ScryfallFailureAlertTest extends TestCase
         $alert->send('scryfall:rulings', new RuntimeException('boom'));
         $alert->sendUnlessAlreadySent();
 
-        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 2);
+        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 1);
     }
 
     #[Test]
@@ -109,7 +104,7 @@ class ScryfallFailureAlertTest extends TestCase
         $alert->warn('scryfall:oracle-tags', 'kept the previous run\'s values for mld.');
         $alert->sendUnlessAlreadySent();
 
-        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 4);
+        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 2);
         Notification::assertSentOnDemand(
             ScryfallUpdateFailedNotification::class,
             fn ($notification): bool => $notification->commandName === 'scryfall:update',
@@ -126,7 +121,7 @@ class ScryfallFailureAlertTest extends TestCase
         $alert->forgetSent();
         $alert->sendUnlessAlreadySent();
 
-        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 4);
+        Notification::assertSentOnDemandTimes(ScryfallUpdateFailedNotification::class, 2);
         Notification::assertSentOnDemand(
             ScryfallUpdateFailedNotification::class,
             fn ($notification): bool => $notification->commandName === 'scryfall:update'
