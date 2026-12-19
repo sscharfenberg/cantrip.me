@@ -82,6 +82,15 @@
             content: "";
         }
 
+        // a planned deck, not built yet: its frame dashed
+        &--planned::before {
+            border: map.get(s.$pages, "decklist", "deck", "border") dashed
+                map.get(c.$pages, "decklist", "deck", "border-planned");
+
+            background: none;
+            mask: none;
+        }
+
         @include m.mq("landscape") {
             padding: map.get(s.$pages, "decklist", "deck", "padding");
             gap: 1ch;

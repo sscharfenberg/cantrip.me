@@ -19,7 +19,11 @@ const { formatDateTime, formatPrice } = useFormatting();
 </script>
 
 <template>
-    <Link class="decklist__link" :href="`/decks/${deck.id}`">
+    <Link
+        class="decklist__link"
+        :class="{ 'decklist__link--planned': deck.state === 'planned' }"
+        :href="`/decks/${deck.id}`"
+    >
         <color-identity :color-identity="deck.colors" />
         <span class="decklist__name">{{ deck.name }}</span>
         <deck-state :state="deck.state" />

@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import { defineComponent, h } from "vue";
 import DataTablePagination from "../DataTablePagination.vue";
 
 const render = (page: number, pageSize: number, total: number) =>
@@ -128,8 +129,8 @@ describe("DataTablePagination — jump to page", () => {
     it("navigates to the typed page on Enter", async () => {
         const wrapper = render(1, 25, 500);
 
-        await wrapper.find("#jumpToPage").setValue("12");
-        await wrapper.find("#jumpToPage").trigger("keydown.enter");
+        await wrapper.find(".dt-pagination__jump").setValue("12");
+        await wrapper.find(".dt-pagination__jump").trigger("keydown.enter");
 
         expect(wrapper.emitted("navigate")).toEqual([[12]]);
     });
@@ -137,8 +138,8 @@ describe("DataTablePagination — jump to page", () => {
     it("clamps a page number above the range", async () => {
         const wrapper = render(1, 25, 500);
 
-        await wrapper.find("#jumpToPage").setValue("999");
-        await wrapper.find("#jumpToPage").trigger("keydown.enter");
+        await wrapper.find(".dt-pagination__jump").setValue("999");
+        await wrapper.find(".dt-pagination__jump").trigger("keydown.enter");
 
         expect(wrapper.emitted("navigate")).toEqual([[20]]);
     });
@@ -146,8 +147,8 @@ describe("DataTablePagination — jump to page", () => {
     it("clamps a page number below the range", async () => {
         const wrapper = render(5, 25, 500);
 
-        await wrapper.find("#jumpToPage").setValue("0");
-        await wrapper.find("#jumpToPage").trigger("keydown.enter");
+        await wrapper.find(".dt-pagination__jump").setValue("0");
+        await wrapper.find(".dt-pagination__jump").trigger("keydown.enter");
 
         expect(wrapper.emitted("navigate")).toEqual([[1]]);
     });
@@ -157,20 +158,39 @@ describe("DataTablePagination — jump to page", () => {
         // clamp to NaN and navigate nowhere.
         const wrapper = render(7, 25, 500);
 
-        await wrapper.find("#jumpToPage").setValue("abc");
-        await wrapper.find("#jumpToPage").trigger("keydown.enter");
+        await wrapper.find(".dt-pagination__jump").setValue("abc");
+        await wrapper.find(".dt-pagination__jump").trigger("keydown.enter");
 
         expect(wrapper.emitted("navigate")).toEqual([[7]]);
-        expect((wrapper.find("#jumpToPage").element as HTMLInputElement).value).toBe("7");
+        expect((wrapper.find(".dt-pagination__jump").element as HTMLInputElement).value).toBe("7");
+    });
+
+    it("follows a page change made elsewhere", async () => {
+        const wrapper = render(1, 25, 500);
+
+        await wrapper.setProps({ page: 4 });
+
+        expect((wrapper.find(".dt-pagination__jump").element as HTMLInputElement).value).toBe("4");
+    });
+
+    it("gives each paginator's box its own id, its label pointing at it", () => {
+        // Two on one page, as the decks page has one per format folder.
+        const props = { page: 1, pageSize: 25, total: 500 };
+        const wrapper = mount(defineComponent(() => () => [h(DataTablePagination, props), h(DataTablePagination, props)]));
+        const ids = wrapper.findAll(".dt-pagination__jump").map(input => input.attributes("id"));
+        const labels = wrapper.findAll(".dt-pagination__col label").map(label => label.attributes("for"));
+
+        expect(new Set(ids).size).toBe(2);
+        expect(labels).toEqual(ids);
     });
 
     it("writes the clamped value back into the box", async () => {
         const wrapper = render(1, 25, 500);
 
-        await wrapper.find("#jumpToPage").setValue("999");
-        await wrapper.find("#jumpToPage").trigger("keydown.enter");
+        await wrapper.find(".dt-pagination__jump").setValue("999");
+        await wrapper.find(".dt-pagination__jump").trigger("keydown.enter");
 
-        expect((wrapper.find("#jumpToPage").element as HTMLInputElement).value).toBe("20");
+        expect((wrapper.find(".dt-pagination__jump").element as HTMLInputElement).value).toBe("20");
     });
 });
 
@@ -189,6 +209,14 @@ describe("DataTablePagination — page size", () => {
             { value: "100", label: "100" }
         ]);
         expect(select.props("sort")).toBe(false);
+    });
+
+    it("offers the sizes it is given instead", () => {
+        const select = mount(DataTablePagination, {
+            props: { page: 1, pageSize: 5, total: 30, pageSizes: [5, 10, 20] }
+        }).findComponent({ name: "MonoSelect" });
+
+        expect(select.props("options").map((option: { value: string }) => option.value)).toEqual(["5", "10", "20"]);
     });
 
     it("shows the active size as selected", () => {

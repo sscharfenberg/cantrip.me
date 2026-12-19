@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import MonoSelect from "Components/Form/Select/MonoSelect.vue";
 import Icon from "Components/UI/Icon.vue";
-const props = defineProps<{
-    /** Current page number (1-based). */
-    page: number;
-    /** Number of rows per page. */
-    pageSize: number;
-    /** Total number of rows across all pages. */
-    total: number;
-}>();
+const props = withDefaults(
+    defineProps<{
+        /** Current page number (1-based). */
+        page: number;
+        /** Number of rows per page. */
+        pageSize: number;
+        /** Total number of rows across all pages. */
+        total: number;
+        /** The page sizes the select offers. */
+        pageSizes?: number[];
+    }>(),
+    { pageSizes: () => [25, 50, 100] }
+);
 const emit = defineEmits<{
     /** Emitted when the user navigates to a different page. */
     navigate: [page: number];
@@ -41,8 +46,14 @@ const visiblePages = computed(() => {
     if (end < total) pages.push("...");
     return pages;
 });
-/** User-entered page number for the "jump to page" input. */
+/** User-entered page number for the "jump to page" input, following the page shown. */
 const jumpToPage = ref(props.page);
+watch(
+    () => props.page,
+    page => (jumpToPage.value = page)
+);
+/** The jump input's id: unique, as one page can hold several paginators. */
+const jumpId = useId();
 /**
  * Clamp user input to the valid range before navigating.
  *
@@ -57,7 +68,7 @@ function onJumpToPage() {
     jumpToPage.value = clamped;
     emit("navigate", clamped);
 }
-const pageSizeOptions = [25, 50, 100].map(s => ({ value: String(s), label: String(s) }));
+const pageSizeOptions = computed(() => props.pageSizes.map(s => ({ value: String(s), label: String(s) })));
 </script>
 
 <template>
@@ -109,13 +120,13 @@ const pageSizeOptions = [25, 50, 100].map(s => ({ value: String(s), label: Strin
             </button>
         </div>
         <div v-if="totalPages > 1" class="dt-pagination__col">
-            <label for="jumpToPage">{{ $t("components.datatable.jump_to_page") }}</label>
+            <label :for="jumpId">{{ $t("components.datatable.jump_to_page") }}</label>
             <input
                 type="text"
                 inputmode="numeric"
                 :min="1"
                 :max="totalPages"
-                id="jumpToPage"
+                :id="jumpId"
                 v-model.number="jumpToPage"
                 @keydown.enter="onJumpToPage"
                 class="form-input dt-pagination__jump"

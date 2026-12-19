@@ -43,3 +43,15 @@ describe("DeckListDetailsLink — the bracket badge", () => {
         expect(badge.attributes("data-tooltip")).toBe("form.fields.deck_bracket_unset");
     });
 });
+
+describe("DeckListDetailsLink — the frame", () => {
+    it.each([
+        ["planned", true],
+        ["built", false],
+        ["archived", false]
+    ])("marks a %s deck as planned: %s", (state, planned) => {
+        const wrapper = mount(DeckListDetailsLink, { props: { deck: { ...deck(null), state } } });
+
+        expect(wrapper.find(".decklist__link").classes("decklist__link--planned")).toBe(planned);
+    });
+});

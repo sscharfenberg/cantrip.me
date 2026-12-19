@@ -131,6 +131,53 @@ describe("DeckFormatFolder — the body", () => {
     });
 });
 
+describe("DeckFormatFolder — pages", () => {
+    /** Built decks 1…n, newest first as the page sorts them. */
+    const many = (count: number) => Array.from({ length: count }, (_, index) => deck(String(index + 1), "built"));
+    const listed = (wrapper: ReturnType<typeof render>) =>
+        wrapper.findAllComponents({ name: "DeckListDetailsLink" }).map(link => link.props("deck").id);
+    const pagination = (wrapper: ReturnType<typeof render>) => wrapper.findComponent({ name: "DataTablePagination" });
+
+    it("lists five decks a page, offering 5, 10 and 20", () => {
+        const wrapper = render({ decks: many(12), initialOpen: true });
+
+        expect(listed(wrapper)).toEqual(["1", "2", "3", "4", "5"]);
+        expect(pagination(wrapper).props()).toMatchObject({ page: 1, pageSize: 5, total: 12, pageSizes: [5, 10, 20] });
+    });
+
+    it("turns the page and changes the size", async () => {
+        const wrapper = render({ decks: many(12), initialOpen: true });
+
+        pagination(wrapper).vm.$emit("navigate", 3);
+        await wrapper.vm.$nextTick();
+        expect(listed(wrapper)).toEqual(["11", "12"]);
+
+        pagination(wrapper).vm.$emit("pageSizeChange", 10);
+        await wrapper.vm.$nextTick();
+        expect(listed(wrapper)).toHaveLength(10);
+        expect(localStorage.getItem("cantrip:decks:page-size:commander")).toBe("10");
+    });
+
+    it("needs no pages for five decks or fewer", () => {
+        expect(pagination(render({ decks: many(5), initialOpen: true })).exists()).toBe(false);
+    });
+
+    it("pages the filtered decks, back on the first page when the filters change", async () => {
+        const decks = [...many(8), ...Array.from({ length: 7 }, (_, index) => deck(`p${index + 1}`, "planned"))];
+        const wrapper = render({ decks, initialOpen: true });
+        pagination(wrapper).vm.$emit("navigate", 2);
+        await wrapper.vm.$nextTick();
+
+        await wrapper
+            .findAll(".deck-filters button")
+            .find(button => button.text() === "enums.deck_state.planned")!
+            .trigger("click");
+
+        expect(listed(wrapper)).toEqual(["p1", "p2", "p3", "p4", "p5"]);
+        expect(pagination(wrapper).props()).toMatchObject({ page: 1, total: 7 });
+    });
+});
+
 describe("DeckFormatFolder — toggling", () => {
     it("tells the parent which format was opened, so it can close the others", async () => {
         const wrapper = render();

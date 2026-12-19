@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DeckListDetailsLink from "@/pages/Decks/DeckListDetailsLink.vue";
 import DeckListFilters from "@/pages/Decks/DeckListFilters.vue";
 import type { DeckRow } from "@/pages/Decks/DecksPage.vue";
 import { type DeckFilters, emptyDeckFilters, filterDecks } from "@/utils/deckListFilters.ts";
+import DataTablePagination from "Components/DataTable/DataTablePagination.vue";
 import Accordion from "Components/UI/Accordion.vue";
 import Badge from "Components/UI/Badge.vue";
+import { DECKS_PER_PAGE_OPTIONS, useDeckFolderPaging } from "Composables/useDeckFolderPaging.ts";
 
 const props = defineProps<{
     /** Format value (e.g. "commander"). */
@@ -34,6 +36,14 @@ const builtCount = computed(() => props.decks.filter(d => d.state === "built").l
 const filters = ref<DeckFilters>(emptyDeckFilters());
 /** The decks the filters let through. The header counts above stay unfiltered. */
 const visibleDecks = computed(() => filterDecks(props.decks, filters.value));
+
+/** The filtered decks in pages, each folder remembering its own page size. */
+const { page, pageSize, pagedDecks, paginated, setPage, setPageSize } = useDeckFolderPaging(
+    () => props.format,
+    visibleDecks
+);
+/** Other filters, another list: back to its first page. */
+watch(filters, () => setPage(1), { deep: true });
 
 /**
  * Handle toggle from user click.
@@ -72,8 +82,17 @@ defineExpose({ close });
         <template #body>
             <deck-list-filters v-model="filters" :decks="decks" />
             <div class="decklist">
-                <deck-list-details-link v-for="deck in visibleDecks" :key="deck.id" :deck="deck" />
+                <deck-list-details-link v-for="deck in pagedDecks" :key="deck.id" :deck="deck" />
             </div>
+            <data-table-pagination
+                v-if="paginated"
+                :page="page"
+                :page-size="pageSize"
+                :page-sizes="[...DECKS_PER_PAGE_OPTIONS]"
+                :total="visibleDecks.length"
+                @navigate="setPage"
+                @page-size-change="setPageSize"
+            />
             <p v-if="visibleDecks.length === 0" class="decklist__no-match">{{ t("pages.decks.filters.no_match") }}</p>
         </template>
     </accordion>

@@ -20,6 +20,7 @@ $decklist: (
         ),
         "surface": light-dark(#000, #fff),
         "border-from": light-dark(map.get(c.$grey, "abbey"), map.get(c.$grey, "iron")),
-        "border-to": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "fog"))
+        "border-to": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "fog")),
+        "border-planned": light-dark(map.get(c.$grey, "abbey"), map.get(c.$grey, "iron"))
     )
 );
