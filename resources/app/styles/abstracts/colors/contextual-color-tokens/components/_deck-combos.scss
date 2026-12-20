@@ -3,14 +3,28 @@
 @use "../../global-color-tokens" as c;
 
 // a deck's combos (components/Deck/Combos): framed like the history's changes, the card a combo
-// misses marked in the warning colour, its results and requirements as chips
+// misses marked in the warning colour, its results and requirements as chips, its two lists as
+// tabs coloured like the banned & restricted page's
 $deck-combos: (
+    "tab": (
+        "background": light-dark(map.get(c.$grey, "mystic"), map.get(c.$grey, "bunker")),
+        "surface": light-dark(map.get(c.$grey, "black"), map.get(c.$grey, "white")),
+        "background-hover": light-dark(map.get(c.$grey, "infra"), map.get(c.$grey, "abbey")),
+        "surface-hover": light-dark(map.get(c.$grey, "black"), map.get(c.$grey, "white")),
+        "background-active": light-dark(map.get(c.$brand, "light2", "color"), map.get(c.$brand, "dark1", "contrast")),
+        "surface-active": light-dark(map.get(c.$brand, "light2", "contrast"), map.get(c.$brand, "dark1", "color"))
+    ),
     "combo": (
         "border": light-dark(
                 color.adjust(map.get(c.$grey, "slate"), $alpha: -0.5),
                 color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.4)
             ),
-        "background": light-dark(map.get(c.$grey, "astral"), color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.25))
+        "background": light-dark(map.get(c.$grey, "astral"), color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.25)),
+        // every other combo, so neighbours stay apart in a long list
+        "background-alternate": light-dark(
+                color.mix(map.get(c.$grey, "astral"), map.get(c.$grey, "iron"), 75%),
+                color.adjust(color.mix(map.get(c.$grey, "ebony"), map.get(c.$grey, "asher"), 75%), $alpha: -0.25)
+            )
     ),
     "missing": light-dark(map.get(c.$state, "light", "warning", "color"), map.get(c.$state, "dark", "warning", "color")),
     "chip": (

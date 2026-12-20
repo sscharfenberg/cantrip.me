@@ -1792,6 +1792,7 @@
             },
             "combos": {
                 "title": "Combos",
+                "source": "von {logo} Commander Spellbook",
                 "held": "In diesem Deck ({count})",
                 "one_away": "Eine Karte entfernt ({count})",
                 "empty": "Commander Spellbook kennt keine Combo in diesem Deck und keine, der nur eine Karte fehlt.",
@@ -1800,13 +1801,14 @@
                 "retry": "Erneut versuchen",
                 "missing": "Fehlt",
                 "add": "{name} zum Hauptdeck hinzufügen",
+                "add_button": "{name} hinzufügen",
                 "added": "{name} wurde zum Hauptdeck hinzugefügt.",
                 "add_failed": "Die Karte konnte nicht hinzugefügt werden.",
                 "produces": "Ergebnisse",
                 "link": "Auf Commander Spellbook",
-                "show_more": "{count} weitere anzeigen",
                 "more_known": "Commander Spellbook kennt mehr Combos für dieses Deck, als hier angezeigt werden.",
-                "credit": "Combos von {site}, auf Englisch beschrieben."
+                "credit": "Combos von {site}, auf Englisch beschrieben.",
+                "tabs": "Combo-Listen"
             },
             "edhrec": {
                 "link": "Commander auf EDHREC",

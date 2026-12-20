@@ -239,11 +239,6 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
         v-if="isOwner || tokens.length || cards.length || commanders.length || companion || categories.length"
         class="deck-stats"
     >
-        <deck-tokens-panel
-            v-if="tokens.length"
-            :tokens="tokens"
-            :card-name-by-default-card-id="cardNameByDefaultCardId"
-        />
         <deck-stats-section
             v-if="cards.length || commanders.length || companion || categories.length"
             :cards="cards"
@@ -251,6 +246,11 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
             :companion="companion"
             :categories="categories"
             :deck="deck"
+        />
+        <deck-tokens-panel
+            v-if="tokens.length"
+            :tokens="tokens"
+            :card-name-by-default-card-id="cardNameByDefaultCardId"
         />
         <!-- Combos are anyone's who sees the deck; asked of Commander Spellbook when the section opens. -->
         <deck-combos-section

@@ -1792,6 +1792,7 @@
             },
             "combos": {
                 "title": "Combos",
+                "source": "from {logo} Commander Spellbook",
                 "held": "In this deck ({count})",
                 "one_away": "One card away ({count})",
                 "empty": "Commander Spellbook knows no combo in this deck, and none it is one card short of.",
@@ -1800,13 +1801,14 @@
                 "retry": "Try again",
                 "missing": "Missing",
                 "add": "Add {name} to the main deck",
+                "add_button": "Add {name}",
                 "added": "{name} added to the main deck.",
                 "add_failed": "The card could not be added.",
                 "produces": "Results",
                 "link": "On Commander Spellbook",
-                "show_more": "Show {count} more",
                 "more_known": "Commander Spellbook knows more combos for this deck than are shown here.",
-                "credit": "Combos from {site}, described in English."
+                "credit": "Combos from {site}, described in English.",
+                "tabs": "Combo lists"
             },
             "edhrec": {
                 "link": "Commander on EDHREC",

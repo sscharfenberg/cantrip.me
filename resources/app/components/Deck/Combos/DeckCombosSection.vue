@@ -2,20 +2,23 @@
 /**
  * DeckCombosSection
  *
- * The deck's combos as a collapsible below the deck statistics: those Commander Spellbook finds in
- * the deck, then those it is one card short of, each most popular first. They are asked for the
- * first time the section opens, so a deck list goes to Commander Spellbook only when someone wants
- * its combos, and again when the cards that play change (`listKey`): at once while the section is
- * open, a moment after the last change, else the next time it opens. The owner adds a missing card to the main deck from here, under the format's limits,
- * as Quick Add adds it; its combos then count as held. Commander Spellbook asks for credit and a
- * link back, which the section's foot gives.
+ * The deck's combos as a collapsible below the deck statistics and tokens, its head naming Commander Spellbook
+ * as their source, and the credit and link back Commander Spellbook asks for heading its body. Two
+ * tabs, each only while it has combos: those Commander Spellbook finds in the deck, and those it is
+ * one card short of, each most popular first — ten of the latter at first, twenty more each time
+ * their end scrolls into view. They are asked for the first time the section opens, so a deck list
+ * goes to Commander Spellbook only when someone wants its combos, and again when the cards that
+ * play change (`listKey`): a moment after the last change while the section is open, else the next
+ * time it opens. The owner adds a missing card to the main deck from here, under the format's
+ * limits, as Quick Add adds it; its combos then count as held.
  */
 import { router, usePage } from "@inertiajs/vue3";
-import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { refusalMessageKey } from "@/utils/deckCardRefusal.ts";
 import Accordion from "Components/UI/Accordion.vue";
 import Icon from "Components/UI/Icon.vue";
+import LabelledLink from "Components/UI/LabelledLink.vue";
 import LoadingSpinner from "Components/UI/LoadingSpinner.vue";
 import { useDeckCombos } from "Composables/useDeckCombos.ts";
 import { markRecentlyAdded } from "Composables/useRecentlyAdded.ts";
@@ -32,13 +35,14 @@ const props = defineProps<{
     listKey: string;
 }>();
 
-/** Combos one card short that show before the rest is asked for. */
-const SHOWN = 10;
+/** Combos one card short shown at first, and how many more join each time the list's end comes into view. */
+const FIRST_SHOWN = 10;
+const PAGE_SIZE = 20;
 
 /** Quiet after the deck's last change before the combos are asked again, so a burst of edits asks once. */
 const RELOAD_DELAY_MS = 1500;
 
-/** Commander Spellbook, credited at the section's foot. */
+/** Commander Spellbook, credited at the head of the section's body. */
 const SPELLBOOK_URL = "https://commanderspellbook.com";
 
 const { t } = useI18n();
@@ -76,8 +80,59 @@ watch(
 );
 onBeforeUnmount(() => clearTimeout(reloadTimer));
 
-const showAllMissing = ref(false);
-const shownMissing = computed(() => (showAllMissing.value ? missing.value : missing.value.slice(0, SHOWN)));
+type ComboTab = "held" | "missing";
+/** The tab picked; while it has no combos, the first tab that has shows instead. */
+const pickedTab = ref<ComboTab>("held");
+const tabs = computed(() => [
+    ...(held.value.length
+        ? [{ key: "held" as const, label: t("pages.deck.combos.held", { count: held.value.length }) }]
+        : []),
+    ...(missing.value.length
+        ? [{ key: "missing" as const, label: t("pages.deck.combos.one_away", { count: missing.value.length }) }]
+        : [])
+]);
+const activeTab = computed<ComboTab | null>(
+    () => tabs.value.find(tab => tab.key === pickedTab.value)?.key ?? tabs.value[0]?.key ?? null
+);
+const uid = useId();
+const tabId = (tab: ComboTab): string => `${uid}-tab-${tab}`;
+const panelId = `${uid}-panel`;
+
+/** Arrow keys, Home and End move between the tabs, as the tablist pattern has it. */
+async function onTabKeydown(event: KeyboardEvent): Promise<void> {
+    if (event.altKey || event.ctrlKey || event.metaKey || activeTab.value === null) return;
+    const keys = tabs.value.map(tab => tab.key);
+    const index = keys.indexOf(activeTab.value);
+    const target = {
+        ArrowRight: keys[(index + 1) % keys.length],
+        ArrowLeft: keys[(index - 1 + keys.length) % keys.length],
+        Home: keys[0],
+        End: keys[keys.length - 1]
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    pickedTab.value = target;
+    await nextTick();
+    document.getElementById(tabId(target))?.focus();
+}
+
+const shownCount = ref(FIRST_SHOWN);
+const shownMissing = computed(() => missing.value.slice(0, shownCount.value));
+
+/** Below the shown combos while more wait: reaching it shows the next page. */
+const sentinel = ref<HTMLElement | null>(null);
+let observer: IntersectionObserver | null = null;
+watch(sentinel, element => {
+    observer?.disconnect();
+    if (!element) return;
+    observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+            shownCount.value = Math.min(shownCount.value + PAGE_SIZE, missing.value.length);
+        }
+    });
+    observer.observe(element);
+});
+onBeforeUnmount(() => observer?.disconnect());
 
 /** Oracle ids of the cards being added right now. */
 const adding = reactive(new Set<string>());
@@ -124,10 +179,23 @@ async function add(card: DeckComboCard): Promise<void> {
 <template>
     <accordion class="deck-combos" @toggle="onToggle">
         <template #head>
-            <span class="deck-combos__hdl"><icon name="spell" />{{ $t("pages.deck.combos.title") }}</span>
+            <span class="deck-combos__hdl">
+                <icon name="spell" />{{ $t("pages.deck.combos.title") }}
+                <i18n-t keypath="pages.deck.combos.source" tag="span" class="deck-combos__source" scope="global">
+                    <template #logo><icon name="commander-spellbook" :size="1" /></template>
+                </i18n-t>
+            </span>
         </template>
         <template #body>
             <div class="deck-combos__body">
+                <p class="deck-combos__hint">
+                    <i18n-t keypath="pages.deck.combos.credit" scope="global">
+                        <template #site>
+                            <labelled-link :href="SPELLBOOK_URL">Commander Spellbook</labelled-link>
+                        </template>
+                    </i18n-t>
+                </p>
+                <p v-if="loaded && more" class="deck-combos__hint">{{ $t("pages.deck.combos.more_known") }}</p>
                 <p v-if="failed" class="deck-combos__failed" role="alert">
                     <icon name="error" :size="1" />
                     {{ $t(throttled ? "pages.deck.combos.throttled" : "pages.deck.combos.failed") }}
@@ -139,46 +207,57 @@ async function add(card: DeckComboCard): Promise<void> {
                 <p v-if="loaded && !loading && held.length === 0 && missing.length === 0" class="deck-combos__empty">
                     {{ $t("pages.deck.combos.empty") }}
                 </p>
-                <section v-if="held.length" class="deck-combos__list">
-                    <h3 class="deck-combos__list-hdl">{{ $t("pages.deck.combos.held", { count: held.length }) }}</h3>
-                    <deck-combo-entry
-                        v-for="combo in held"
-                        :key="combo.id"
-                        :combo="combo"
-                        :can-add="canAdd"
-                        :adding="adding"
-                    />
-                </section>
-                <section v-if="missing.length" class="deck-combos__list">
-                    <h3 class="deck-combos__list-hdl">
-                        {{ $t("pages.deck.combos.one_away", { count: missing.length }) }}
-                    </h3>
-                    <deck-combo-entry
-                        v-for="combo in shownMissing"
-                        :key="combo.id"
-                        :combo="combo"
-                        :can-add="canAdd"
-                        :adding="adding"
-                        @add="add"
-                    />
+                <div
+                    v-if="tabs.length"
+                    class="deck-combos__tabs"
+                    role="tablist"
+                    :aria-label="$t('pages.deck.combos.tabs')"
+                >
                     <button
-                        v-if="!showAllMissing && missing.length > SHOWN"
+                        v-for="tab in tabs"
+                        :id="tabId(tab.key)"
+                        :key="tab.key"
                         type="button"
-                        class="btn-default deck-combos__more"
-                        @click="showAllMissing = true"
+                        role="tab"
+                        class="deck-combos__tab"
+                        :class="{ active: tab.key === activeTab }"
+                        :aria-selected="tab.key === activeTab"
+                        :aria-controls="panelId"
+                        :tabindex="tab.key === activeTab ? 0 : -1"
+                        @click="pickedTab = tab.key"
+                        @keydown="onTabKeydown"
                     >
-                        <icon name="chevron" />
-                        {{ $t("pages.deck.combos.show_more", { count: missing.length - SHOWN }) }}
+                        {{ tab.label }}
                     </button>
-                </section>
-                <p v-if="loaded && more" class="deck-combos__hint">{{ $t("pages.deck.combos.more_known") }}</p>
-                <p class="deck-combos__hint">
-                    <i18n-t keypath="pages.deck.combos.credit" scope="global">
-                        <template #site>
-                            <a :href="SPELLBOOK_URL" target="_blank" rel="noopener">Commander Spellbook</a>
-                        </template>
-                    </i18n-t>
-                </p>
+                </div>
+                <div
+                    v-if="activeTab"
+                    :id="panelId"
+                    role="tabpanel"
+                    :aria-labelledby="tabId(activeTab)"
+                    class="deck-combos__list"
+                >
+                    <template v-if="activeTab === 'held'">
+                        <deck-combo-entry
+                            v-for="combo in held"
+                            :key="combo.id"
+                            :combo="combo"
+                            :can-add="canAdd"
+                            :adding="adding"
+                        />
+                    </template>
+                    <template v-else>
+                        <deck-combo-entry
+                            v-for="combo in shownMissing"
+                            :key="combo.id"
+                            :combo="combo"
+                            :can-add="canAdd"
+                            :adding="adding"
+                            @add="add"
+                        />
+                        <div v-if="shownCount < missing.length" ref="sentinel" class="deck-combos__sentinel" />
+                    </template>
+                </div>
             </div>
         </template>
     </accordion>
@@ -188,6 +267,7 @@ async function add(card: DeckComboCard): Promise<void> {
 @use "sass:map";
 @use "Abstracts/colors" as c;
 @use "Abstracts/sizes" as s;
+@use "Abstracts/timings" as ti;
 
 .deck-combos {
     &__hdl {
@@ -224,14 +304,58 @@ async function add(card: DeckComboCard): Promise<void> {
         gap: map.get(s.$components, "deck-combos", "combo", "gap");
     }
 
-    &__list-hdl {
-        margin: 0;
+    // Styled like the banned & restricted page's format tabs.
+    &__tabs {
+        display: flex;
+        flex-wrap: wrap;
 
-        font-size: 1rem;
+        gap: map.get(s.$components, "deck-combos", "tabs", "gap");
     }
 
-    &__more {
-        align-self: flex-start;
+    &__tab {
+        padding: map.get(s.$components, "deck-combos", "tab", "padding");
+        border: 0;
+
+        background-color: map.get(c.$components, "deck-combos", "tab", "background");
+        color: map.get(c.$components, "deck-combos", "tab", "surface");
+        border-radius: map.get(s.$components, "deck-combos", "tab", "radius");
+
+        font: inherit;
+
+        cursor: pointer;
+
+        transition:
+            background-color map.get(ti.$timings, "fast") linear,
+            color map.get(ti.$timings, "fast") linear;
+
+        &:hover {
+            background-color: map.get(c.$components, "deck-combos", "tab", "background-hover");
+            color: map.get(c.$components, "deck-combos", "tab", "surface-hover");
+        }
+
+        &.active {
+            background-color: map.get(c.$components, "deck-combos", "tab", "background-active");
+            color: map.get(c.$components, "deck-combos", "tab", "surface-active");
+        }
+
+        &:focus-visible {
+            outline: 2px solid currentcolor;
+            outline-offset: 2px;
+        }
+    }
+
+    &__source {
+        display: inline-flex;
+        align-items: center;
+
+        gap: 0.5ch;
+
+        font-size: 0.85em;
+        font-weight: normal;
+    }
+
+    &__sentinel {
+        height: 1px;
     }
 
     &__hint {
