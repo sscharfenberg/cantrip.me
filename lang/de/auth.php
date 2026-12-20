@@ -36,7 +36,7 @@ return [
     'api_token_name_max' => 'Der Name darf nicht länger als :max Zeichen sein.',
     'api_token_name_invisible' => 'Der Name darf keine unsichtbaren Zeichen oder Steuerzeichen enthalten.',
     'api_token_limit' => 'Ein Konto kann :max API-Tokens haben. Lösche einen, um einen neuen zu erstellen.',
-    'api_token_suspended' => 'Der API-Zugang deines Kontos ist gesperrt, darum kann kein neuer Token erstellt werden.',
+    'api_token_suspended' => 'Dein Konto ist für die API gesperrt, darum kann kein neuer Token erstellt werden.',
     // Nach einer Anmeldung mit Passwort, solange das Konto keinen Passkey hat (OffersPasskey).
     'passkey_offer' => 'Willkommen zurück, :name! Wenn du möchtest, kannst du dich auch mit einem Passkey anmelden — per Fingerabdruck, Gesicht oder Geräte-PIN. Dein Passwort funktioniert weiterhin.',
     'passkey_offer_action' => 'Passkey einrichten',

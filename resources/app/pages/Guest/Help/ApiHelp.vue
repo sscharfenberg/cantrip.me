@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * /help/api — the public API's overview: what it reads, how a token is made
- * and sent, its limits and what happens past them, the status codes, caching
- * and the terms of use. Each endpoint has a page of its own (ApiDecksHelp,
+ * /help/api — the public API's overview: what it reads and why it exists, how
+ * a token is made and sent, its limits and the block past them, the status
+ * codes, caching and the terms of use. Each endpoint has a page of its own (ApiDecksHelp,
  * ApiContainersHelp, ApiStatsHelp). The same as docs/api.md in the
  * repository; change both together, and the API with them.
  */
@@ -14,6 +14,7 @@ import Icon from "Components/UI/Icon.vue";
 import LabelledLink from "Components/UI/LabelledLink.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
 import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
+import ApiHelpNav from "./ApiHelpNav.vue";
 const props = defineProps<{
     /** The API's base address on this server, e.g. https://cantrip.me/api/v1. */
     baseUrl: string;
@@ -33,11 +34,11 @@ const props = defineProps<{
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([{ labelKey: "pages.help.api.link" }]);
 
-/** Each endpoint: its key, its help page and the requests it answers. */
+/** Each endpoint: its key, its help page, that page's icon (as in ApiHelpNav) and the requests it answers. */
 const ENDPOINTS = [
-    ["decks", "/help/api/decks", ["/decks/{id}"]],
-    ["containers", "/help/api/containers", ["/containers/{id}"]],
-    ["stats", "/help/api/stats", ["/stats/account", "/stats/site"]]
+    ["decks", "/help/api/decks", "deck", ["/decks/{id}"]],
+    ["containers", "/help/api/containers", "storage", ["/containers/{id}"]],
+    ["stats", "/help/api/stats", "chart", ["/stats/account", "/stats/site"]]
 ] as const;
 /** The answers other than 200, and the key of what each means. */
 const STATUSES = [
@@ -76,6 +77,10 @@ const limited = computed(() =>
     </headline>
     <paragraph>{{ $t("pages.help.api.intro") }}</paragraph>
     <paragraph>{{ $t("pages.help.api.intro_scope") }}</paragraph>
+    <api-help-nav current="overview" />
+
+    <headline :size="3">{{ $t("pages.help.api.mission.title") }}</headline>
+    <paragraph>{{ $t("pages.help.api.mission.text") }}</paragraph>
 
     <headline :size="3">{{ $t("pages.help.api.endpoints.title") }}</headline>
     <table class="dt__table help-table">
@@ -86,7 +91,7 @@ const limited = computed(() =>
             </tr>
         </thead>
         <tbody class="dt-body">
-            <tr v-for="[endpoint, href, paths] in ENDPOINTS" :key="endpoint">
+            <tr v-for="[endpoint, href, icon, paths] in ENDPOINTS" :key="endpoint">
                 <td>
                     <template v-for="(path, index) in paths" :key="path">
                         <br v-if="index > 0" />
@@ -95,7 +100,7 @@ const limited = computed(() =>
                 </td>
                 <td>
                     {{ $t(`pages.help.api.endpoints.${endpoint}`) }}
-                    <labelled-link :href="href">{{ $t(`pages.help.api.nav.${endpoint}`) }}</labelled-link>
+                    <labelled-link :href="href" :icon="icon">{{ $t(`pages.help.api.nav.${endpoint}`) }}</labelled-link>
                 </td>
             </tr>
         </tbody>

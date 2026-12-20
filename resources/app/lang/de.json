@@ -541,9 +541,9 @@
                 "link": "API",
                 "headline": "API-Tokens",
                 "intro": "Mit einem API-Token liest ein Server von dir die öffentliche API von cantrip.me als JSON. Bewahre ihn auf diesem Server auf, in seiner Konfiguration – nie im Skript einer Seite, wo jeder Besucher ihn lesen könnte. Ein Token wird nur einmal angezeigt: wenn du ihn erstellst.",
-                "limits": "Alle deine Tokens zusammen dürfen {perMinute} Anfragen pro Minute und {perDay} pro Tag (UTC) senden. Ein Konto, das diese Grenzen an {days} Tagen innerhalb von {within} Tagen überschreitet, verliert seinen API-Zugang.",
+                "limits": "Alle deine Tokens zusammen dürfen {perMinute} Anfragen pro Minute und {perDay} pro Tag (UTC) senden. Ein Konto, das diese Grenzen an {days} Tagen innerhalb von {within} Tagen überschreitet, wird für die API gesperrt, bis wir die Sperre aufheben.",
                 "help": "So funktioniert die API",
-                "suspended": "Der API-Zugang deines Kontos ist seit {date} gesperrt: Es hat die Grenzen zu oft überschritten. Jede Anfrage wird abgelehnt, und du kannst kein neues Token erstellen. In der Mail, die wir dir geschickt haben, steht, wie die Sperre aufgehoben wird.",
+                "suspended": "Dein Konto ist seit {date} für die API gesperrt: Es hat die Grenzen zu oft überschritten. Jede Anfrage wird abgewiesen, und du kannst keinen neuen Token erstellen, bis wir die Sperre aufheben. In der Mail, die wir dir geschickt haben, steht, wie du darum bittest.",
                 "full": "Dein Konto hat {max} Tokens, mehr sind nicht möglich. Lösche einen, um einen neuen zu erstellen.",
                 "list_label": "Deine API-Tokens",
                 "hint": "cantrip_…{hint}",
@@ -684,7 +684,7 @@
             "registration_sessions_text": "Solange du angemeldet bist, speichern wir für jedes Gerät eine Sitzung: die IP-Adresse und die Browserkennung (User-Agent) der letzten Anfrage und deren Zeitpunkt. Wir zeigen sie nur dir, in deinem Dashboard, damit du deine Geräte erkennst und ein Gerät, das du nicht kennst, abmelden kannst. Eine Sitzung wird gelöscht, wenn du dich abmeldest, wenn du sie im Dashboard abmeldest, sonst läuft sie zwei Stunden nach ihrer letzten Anfrage ab und wird spätestens in der folgenden Nacht gelöscht;",
             "registration_sessions_legal": "Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b) DSGVO). Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f) DSGVO).",
             "registration_api_title": "API-Tokens:",
-            "registration_api_text": "Wenn du in deinem Dashboard API-Tokens erstellst, speichern wir zu jedem Token seinen Namen, einen Hash des Tokens – nie den Token selbst –, seine letzten vier Zeichen, wann er erstellt und wann er zuletzt genutzt wurde. Ein Server, der einen deiner Tokens hat, kann die Statistiken deines Kontos lesen; wer einen Token bekommt, entscheidest du. Um die Grenzen der API durchzusetzen, zählen wir die Anfragen deines Kontos pro Minute und pro Tag und vermerken die Tage, an denen Anfragen abgewiesen wurden, mit den Minuten, in denen das geschah – ohne Adresse, 90 Tage lang; wird der API-Zugang deines Kontos gesperrt, speichern wir, seit wann. Anfragen ohne gültigen Token zählen wir nach IP-Adresse, nur für eine Minute. Deine Tokens und diese Vermerke werden gelöscht, wenn du sie oder dein Konto löschst; jeden neuen Token kündigen wir dir per Mail an;",
+            "registration_api_text": "Wenn du in deinem Dashboard API-Tokens erstellst, speichern wir zu jedem Token seinen Namen, einen Hash des Tokens – nie den Token selbst –, seine letzten vier Zeichen, wann er erstellt und wann er zuletzt genutzt wurde. Ein Server, der einen deiner Tokens hat, kann die Statistiken deines Kontos lesen; wer einen Token bekommt, entscheidest du. Um die Grenzen der API durchzusetzen, zählen wir die Anfragen deines Kontos pro Minute und pro Tag und vermerken die Tage, an denen Anfragen abgewiesen wurden, mit den Minuten, in denen das geschah – ohne Adresse, 90 Tage lang; wird dein Konto für die API gesperrt, speichern wir, seit wann. Anfragen ohne gültigen Token zählen wir nach IP-Adresse, nur für eine Minute. Deine Tokens und diese Vermerke werden gelöscht, wenn du sie oder dein Konto löschst; jeden neuen Token kündigen wir dir per Mail an;",
             "registration_api_legal": "Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b) DSGVO). Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f) DSGVO).",
             "mailtrap_title": "Mailtrap:",
             "mailtrap_text": "Versand der E-Mails, die zum Nutzerkonto gehören: Bestätigung der E-Mail-Adresse, Link zum Zurücksetzen des Passworts, Erinnerung an den Benutzernamen. Mailtrap verarbeitet dabei die E-Mail-Adresse und den Inhalt der E-Mail, der den Benutzernamen enthalten kann. Railsware Products Studio LLC, die Betreiberin von Mailtrap, hat ihren Sitz in den USA; die Übermittlung in die USA geschieht auf Grundlage des EU-U.S. Data Privacy Framework sowie der Standardvertragsklauseln im Auftragsverarbeitungsvertrag;",
@@ -1988,6 +1988,10 @@
                 "title": "Öffentliche API",
                 "intro": "Der Server einer anderen Seite kann cantrip.me als JSON lesen: öffentliche Decks und Container, um sie zu zeigen, zu testen oder zu importieren, und Statistiken – die eines Kontos und die der ganzen Seite. Jede Anfrage sendet einen API-Token, den du in deinem Dashboard erstellst.",
                 "intro_scope": "Die API liest nur, ein Deck oder einen Container nach dem anderen über die ID in seiner Adresse; sie listet nichts auf und schreibt nichts. Ein Deck oder Container, das privat wird, antwortet ab diesem Moment mit 404.",
+                "mission": {
+                    "title": "Mission",
+                    "text": "Wir finden, eine Seite sollte ihre Nutzer nicht festhalten. Darum bieten wir diese API für Decks, Container und Statistiken an: Eine andere Seite kann sie über ihre Adresse importieren, statt dass du auf cantrip.me eine Datei exportierst und sie dort importierst. Wir bieten diesen Dienst weiter jeder Seite an, die dieses Vertrauen nicht missbraucht."
+                },
                 "overview_hint": "Tokens, Grenzen, Statuscodes und die Nutzungsbedingungen sind für jeden Endpunkt dieselben: Die API-Übersicht erklärt sie.",
                 "request": "Anfrage",
                 "answer": "Antwort",
@@ -2026,16 +2030,16 @@
                     "headers_example": "Die Grenz-Header einer Antwort"
                 },
                 "suspension": {
-                    "title": "Sperre",
-                    "text": "Abgewiesene Anfragen werden je Konto und Tag gezählt, ohne Adresse, und 90 Tage aufbewahrt. Ein Konto, das an {days} Tagen innerhalb von {within} Tagen abgewiesen wird, verliert seinen API-Zugang: Jede Anfrage mit einem seiner Tokens antwortet mit 403, und es kann keinen neuen Token erstellen. Sein Besitzer bekommt eine Mail, und das Dashboard zeigt die Sperre.",
-                    "lift": "Eine Sperre gilt, bis wir sie aufheben. Damit sie aufgehoben wird, schreib uns und erkläre, wofür die Anfragen waren:"
+                    "title": "Gesperrte Konten",
+                    "text": "Abgewiesene Anfragen werden je Konto und Tag gezählt, ohne Adresse, und 90 Tage aufbewahrt. Ein Konto, das an {days} Tagen innerhalb von {within} Tagen abgewiesen wird, wird für die API gesperrt: Jede Anfrage mit einem seiner Tokens, alt oder neu, antwortet mit 403, und es kann keinen neuen Token erstellen. Sein Besitzer bekommt eine Mail, und das Dashboard zeigt die Sperre.",
+                    "lift": "Eine Sperre endet nie von selbst: Sie gilt, bis wir sie aufheben. Damit sie aufgehoben wird, schreib uns und erkläre, wofür die Anfragen waren:"
                 },
                 "status": {
                     "title": "Statuscodes",
                     "code": "Status",
                     "not_modified": "Seit dem gesendeten ETag hat sich nichts geändert.",
                     "unauthorized": "Kein gültiger API-Token: Die Anfrage sendet keinen, einen fehlerhaften oder einen gelöschten.",
-                    "forbidden": "Der API-Zugang deines Kontos ist gesperrt: Seine Anfragen haben die Grenzen an zu vielen Tagen überschritten.",
+                    "forbidden": "Dein Konto ist für die API gesperrt: Seine Anfragen haben die Grenzen an zu vielen Tagen überschritten. Die Sperre gilt, bis wir sie aufheben.",
                     "not_found": "Nichts Öffentliches hat diese ID – das Deck oder der Container ist privat, gelöscht oder hat nie existiert – oder die Adresse ist kein Endpunkt.",
                     "not_allowed": "Die API liest nur: nur GET (und HEAD).",
                     "unprocessable": "Ein Wert der Anfrage liegt außerhalb des Erlaubten, etwa page oder per_page eines Containers; \"message\" nennt ihn.",
@@ -2058,7 +2062,7 @@
                     "account": "Die Statistiken eines Kontos gehören dem Konto des Tokens: Zeig sie nur so, wie sein Besitzer es möchte.",
                     "cards": "Die API nennt Karten mit Scryfalls IDs. Bilder und weitere Kartendaten kommen von Scryfall, nach dessen eigenen Richtlinien. Die API gibt keine Daten anderer Seiten weiter, etwa von EDHREC.",
                     "limits": "Bleib innerhalb der Grenzen: Bewahre Antworten eine Weile auf und prüfe sie mit ihrem ETag, statt sie wieder und wieder abzurufen. Verteile Anfragen nie auf mehrere Konten, um die Grenzen zu umgehen.",
-                    "breach": "Wir können den API-Zugang eines Kontos sperren, das gegen diese Bedingungen verstößt, und die Grenzen ändern, wenn die Seite es braucht."
+                    "breach": "Wir können ein Konto, das gegen diese Bedingungen verstößt, für die API sperren, und die Grenzen ändern, wenn die Seite es braucht."
                 },
                 "stability": {
                     "title": "Stabilität",

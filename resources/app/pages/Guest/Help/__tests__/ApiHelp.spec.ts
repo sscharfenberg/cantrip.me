@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { setTestMessages } from "@/test/i18n.ts";
+import Icon from "Components/UI/Icon.vue";
 import ApiHelp from "../ApiHelp.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
@@ -61,7 +62,36 @@ describe("ApiHelp", () => {
         );
     });
 
-    it("links every endpoint's page, the dashboard's tokens and the address that lifts a suspension", () => {
+    it("says why the API exists before what it reads", () => {
+        const headlines = render()
+            .findAll("h3")
+            .map(headline => headline.text());
+
+        expect(headlines.indexOf("pages.help.api.mission.title")).toBeGreaterThan(-1);
+        expect(headlines.indexOf("pages.help.api.mission.title")).toBeLessThan(
+            headlines.indexOf("pages.help.api.endpoints.title")
+        );
+        expect(render().text()).toContain("pages.help.api.mission.text");
+    });
+
+    it("links each endpoint's page by a button below the introduction, and in the table with its icon", () => {
+        const wrapper = render();
+
+        expect(wrapper.findAll("nav a").map(link => link.attributes("href"))).toEqual([
+            "/help/api/decks",
+            "/help/api/containers",
+            "/help/api/stats"
+        ]);
+        expect(
+            wrapper.findAll("tbody a").map(link => [link.attributes("href"), link.findComponent(Icon).props("name")])
+        ).toEqual([
+            ["/help/api/decks", "deck"],
+            ["/help/api/containers", "storage"],
+            ["/help/api/stats", "chart"]
+        ]);
+    });
+
+    it("links every endpoint's page, the dashboard's tokens and the address that lifts a block", () => {
         const hrefs = render()
             .findAll("a")
             .map(link => link.attributes("href"));

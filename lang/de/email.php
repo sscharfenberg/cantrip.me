@@ -54,8 +54,8 @@ return [
     ],
 
     'api_suspended' => [
-        'subject' => 'Der API-Zugang deines Kontos ist gesperrt',
-        'line1' => 'Anfragen mit den API-Tokens deines Kontos haben die Grenzen der API an :days Tagen innerhalb einer Woche überschritten. Darum ist der API-Zugang deines Kontos gesperrt: Jede Anfrage wird ab jetzt mit 403 beantwortet.',
+        'subject' => 'Dein Konto ist für die API gesperrt',
+        'line1' => 'Anfragen mit den API-Tokens deines Kontos haben die Grenzen der API an :days Tagen innerhalb einer Woche überschritten. Darum ist dein Konto für die API gesperrt: Jede Anfrage wird ab jetzt mit 403 beantwortet, bis wir die Sperre aufheben.',
         'line2' => 'Die Grenzen sind :per_minute Anfragen pro Minute und :per_day pro Tag, für alle Tokens eines Kontos zusammen.',
         'line3' => 'Damit die Sperre aufgehoben wird, schreib an :contact und erkläre, wofür die Anfragen waren.',
         'action' => 'Mehr über die Grenzen',

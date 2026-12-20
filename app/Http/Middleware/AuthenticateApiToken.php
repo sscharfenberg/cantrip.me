@@ -33,7 +33,7 @@ class AuthenticateApiToken
 
     public const string INVALID = 'This token is not valid.';
 
-    public const string SUSPENDED = 'This account\'s API access is suspended: its requests went over the limits again and again.';
+    public const string SUSPENDED = 'This account is blocked from the API: its requests went over the limits on too many days. It stays blocked until cantrip.me lifts the block.';
 
     public const string TOO_MANY_FAILURES = 'Too many refused requests from this address.';
 

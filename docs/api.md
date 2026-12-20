@@ -3,16 +3,20 @@
 Another site's server reads cantrip.me as JSON: public decks and containers, to show, playtest or import them, and
 statistics — its own account's and the whole site's. Every request sends an API token, which a cantrip.me account
 makes on its dashboard; the API is for servers, not for scripts in a page. The same documentation, for visitors, is on
-public pages: `/help/api`, the overview (tokens, limits, suspension, status codes, caching, terms of use), and a page
-for each endpoint, `/help/api/decks`, `/help/api/containers` and `/help/api/stats`
+public pages: `/help/api`, the overview (mission, tokens, limits, blocked accounts, status codes, caching, terms of
+use), and a page for each endpoint, `/help/api/decks`, `/help/api/containers` and `/help/api/stats`
 (`resources/app/pages/Guest/Help/Api*Help.vue`, their numbers from the code through `HelpController`). Change them,
-this file and the code together:
+this file and the code together.
+
+The API is there so that nobody is trapped on cantrip.me: another site imports decks, containers and statistics by
+their address instead of a file exported here and imported there. It stays open to every site that does not abuse
+that trust.
 
 | Part | File |
 |------|------|
 | Routes | `routes/api.php`, `prefix('v1')` |
 | Tokens | `app/Services/PublicApi/ApiTokens.php`, `app/Http/Middleware/AuthenticateApiToken.php` |
-| Limits, suspension | `app/Http/Middleware/ThrottlePublicApi.php`, `app/Services/PublicApi/ApiViolations.php`, `php artisan api:unsuspend` |
+| Limits, blocked accounts | `app/Http/Middleware/ThrottlePublicApi.php`, `app/Services/PublicApi/ApiViolations.php`, `php artisan api:unsuspend` |
 | Dashboard | `app/Http/Controllers/User/ApiTokenController.php` |
 | Headers, ETag | `app/Http/Middleware/PublicApiResponse.php` |
 | JSON errors | `bootstrap/app.php`, `shouldRenderJsonWhen` |
@@ -42,7 +46,7 @@ curl -H "Authorization: Bearer cantrip_…" https://cantrip.me/api/v1/decks/0193
 - **Server to server:** no CORS header is sent (`config/cors.php` covers no path), so a page on another site cannot
   read an answer. A token in a page's script would be every visitor's.
 - Without a valid token a request answers **401** with `WWW-Authenticate: Bearer realm="cantrip.me"`. An address
-  sending more than 10 refused requests a minute — without a valid token, or with a suspended account's — answers
+  sending more than 10 refused requests a minute — without a valid token, or with a blocked account's — answers
   **429** to them for the rest of the minute; a working token from the same address is never held up, since the
   address may be shared.
 
@@ -55,12 +59,13 @@ Per account, all of its tokens together — a second token buys no more:
 - Every answer carries `X-RateLimit-Limit` (the day's limit), `X-RateLimit-Remaining` (what is left of it) and
   `X-RateLimit-Reset` (the Unix time of the next UTC midnight). A request past either limit answers **429** with
   `Retry-After` in seconds.
-- **Suspension:** refused requests are recorded per account and day (`api_violations`: the day and in how many minutes
-  requests were refused — at most one write a minute, so a client that keeps sending costs no writes — no address,
-  deleted after 90 days). An account refused on 3 different days within 7 has its API access
-  suspended: every request answers **403**, its address gets a mail, and the dashboard says so. Only
-  `php artisan api:unsuspend <email>` lifts it (without an address it lists the suspended accounts), and forgets the
-  days that led to it. The account is suspended, not the token, so a new token is no way around it.
+- **Blocked accounts:** refused requests are recorded per account and day (`api_violations`: the day and in how many
+  minutes requests were refused — at most one write a minute, so a client that keeps sending costs no writes — no
+  address, deleted after 90 days). An account refused on 3 different days within 7 is blocked from the API
+  (`users.api_suspended_at`): every request with any of its tokens answers **403**, no new token can be made, its
+  address gets a mail, and the dashboard says so. The block never ends by itself: only
+  `php artisan api:unsuspend <email>` lifts it (without an address it lists the blocked accounts), and forgets the days
+  that led to it. The account is blocked, not the token, so a new token is no way around it.
 
 ## Decks
 
@@ -344,7 +349,7 @@ is folded into an "other" slice, as the pages' charts fold them.
 | 200 | The answer. |
 | 304 | Unchanged since the ETag sent in `If-None-Match`; no body. |
 | 401 | No token, or one that is malformed, unknown or deleted. |
-| 403 | The account's API access is suspended. |
+| 403 | The account is blocked from the API. |
 | 404 | Nothing public with this id, or an unknown path under `/api/v1`. |
 | 422 | A query value out of range (`page`, `per_page`); `message` names it. |
 | 405 | A method other than `GET` or `HEAD`. |
@@ -389,8 +394,8 @@ The overview page states them; whoever makes a token agrees to them for every se
   no data from other sites — no EDHREC rank, whose terms allow personal use only.
 - Within the limits: answers kept a while and checked by ETag, never spread over several accounts.
 
-An account that breaks them may have its API access suspended (`users.api_suspended_at`, set by hand), lifted like any
-other suspension by `php artisan api:unsuspend`.
+An account that breaks them may be blocked from the API (`users.api_suspended_at`, set by hand), lifted like any
+other block by `php artisan api:unsuspend`.
 
 ## Stability
 

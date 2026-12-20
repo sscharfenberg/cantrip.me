@@ -54,10 +54,10 @@ return [
     ],
 
     'api_suspended' => [
-        'subject' => 'Your account’s API access is suspended',
-        'line1' => 'Requests made with your account’s API tokens went over the API’s limits on :days days within a week, so your account’s API access is suspended: every request answers 403 from now on.',
+        'subject' => 'Your account is blocked from the API',
+        'line1' => 'Requests made with your account’s API tokens went over the API’s limits on :days days within a week, so your account is blocked from the API: every request answers 403 from now on, until we lift the block.',
         'line2' => 'The limits are :per_minute requests a minute and :per_day a day, for all of an account’s tokens together.',
-        'line3' => 'To have the suspension lifted, write to :contact and say what the requests were for.',
+        'line3' => 'To have the block lifted, write to :contact and say what the requests were for.',
         'action' => 'Read about the limits',
     ],
 
