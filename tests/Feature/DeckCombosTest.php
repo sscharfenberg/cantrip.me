@@ -16,10 +16,12 @@ use App\Models\Set;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Services\CommanderSpellbook\CommanderSpellbookClient;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -193,6 +195,62 @@ class DeckCombosTest extends TestCase
     }
 
     #[Test]
+    public function every_request_counts_against_one_limit_for_the_whole_app(): void
+    {
+        $page = fn (bool $next): array => [...$this->answer(), 'next' => $next ? 'https://backend.commanderspellbook.com/next' : null];
+        Http::fake([self::API => Http::sequence()->push($page(true))->push($page(true))->push($page(false))->push($page(false))]);
+
+        $this->actingAs($this->owner)->getJson("/api/decks/{$this->deck->id}/combos")->assertOk();
+        $this->assertSame(3, RateLimiter::attempts(CommanderSpellbookClient::RATE_LIMITER_KEY), 'each page is a request');
+
+        for ($i = 3; $i < CommanderSpellbookClient::REQUESTS_PER_MINUTE; $i++) {
+            RateLimiter::hit(CommanderSpellbookClient::RATE_LIMITER_KEY, 60);
+        }
+        $this->play('Dramatic Reversal', DeckZone::Main);
+
+        $this->actingAs(User::factory()->create())->getJson("/api/decks/{$this->deck->id}/combos")->assertNotFound();
+        $this->deck->update(['visibility' => 'public']);
+        $this->getJson("/api/decks/{$this->deck->id}/combos")->assertStatus(503);
+        Http::assertSentCount(3);
+
+        $this->travel(61)->seconds();
+        $this->getJson("/api/decks/{$this->deck->id}/combos")->assertOk();
+        Http::assertSentCount(4);
+    }
+
+    #[Test]
+    public function after_a_429_nothing_is_asked_until_commander_spellbook_said_to_ask_again(): void
+    {
+        Http::fake([self::API => Http::sequence()
+            ->push(['detail' => 'Request was throttled.'], 429, ['Retry-After' => '120'])
+            ->push($this->answer()),
+        ]);
+
+        $this->actingAs($this->owner)->getJson("/api/decks/{$this->deck->id}/combos")->assertStatus(503);
+        $this->travel(119)->seconds();
+        $this->actingAs($this->owner)->getJson("/api/decks/{$this->deck->id}/combos")->assertStatus(503);
+        Http::assertSentCount(1);
+
+        $this->travel(2)->seconds();
+        $this->actingAs($this->owner)->getJson("/api/decks/{$this->deck->id}/combos")->assertOk();
+        Http::assertSentCount(2);
+    }
+
+    #[Test]
+    public function the_pause_after_a_429_is_its_retry_after_held_to_bounds(): void
+    {
+        $answer = fn (array $headers): \Illuminate\Http\Client\Response => new \Illuminate\Http\Client\Response(new Response(429, $headers));
+        $this->freezeTime();
+
+        $this->assertSame(30, CommanderSpellbookClient::coolDownSeconds($answer(['Retry-After' => '30'])));
+        $this->assertSame(90, CommanderSpellbookClient::coolDownSeconds($answer(['Retry-After' => now()->addSeconds(90)->toRfc7231String()])));
+        $this->assertSame(CommanderSpellbookClient::COOL_DOWN_SECONDS, CommanderSpellbookClient::coolDownSeconds($answer([])));
+        $this->assertSame(CommanderSpellbookClient::COOL_DOWN_SECONDS, CommanderSpellbookClient::coolDownSeconds($answer(['Retry-After' => 'soon'])));
+        $this->assertSame(CommanderSpellbookClient::MAX_COOL_DOWN_SECONDS, CommanderSpellbookClient::coolDownSeconds($answer(['Retry-After' => '999999'])));
+        $this->assertSame(1, CommanderSpellbookClient::coolDownSeconds($answer(['Retry-After' => now()->subMinute()->toRfc7231String()])));
+    }
+
+    #[Test]
     public function the_owner_is_offered_the_printing_their_collection_has_free_and_a_visitor_the_newest(): void
     {
         $this->owner->update(['collection_integration_enabled' => true]);
@@ -242,7 +300,7 @@ class DeckCombosTest extends TestCase
     public function a_failure_answers_503_and_is_not_kept(): void
     {
         Http::fake([self::API => Http::sequence()
-            ->push(['detail' => 'Request was throttled.'], 429)
+            ->push(['detail' => 'Server error.'], 500)
             ->push(['unexpected' => true])
             ->push($this->answer()),
         ]);

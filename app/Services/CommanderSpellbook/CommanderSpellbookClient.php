@@ -3,18 +3,26 @@
 namespace App\Services\CommanderSpellbook;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Commander Spellbook's "find my combos" (`POST /find-my-combos`): the combos
  * a deck list holds, and those it is one card short of.
  *
  * Its API asks for sparse, unauthenticated requests naming the service in the
- * User-Agent (`cantrip.commander_spellbook.user_agent`), for a 429 to be
- * handled, and for credit with a link back — the deck page's combo section
- * gives both. So a deck list is asked once a day at most: the answer is cached
+ * User-Agent (`cantrip.commander_spellbook.user_agent`), names 80 requests a
+ * minute a safe rate, asks for a 429 to be handled, and for credit with a link
+ * back — the deck page's combo section gives both; its terms welcome building
+ * on the API used reasonably: caching what can be, no needless requests, no
+ * crawling. So a deck list is asked once a day at most: the answer is cached
  * by the list itself, the cards sorted, whoever asks; a failure is not cached.
+ * Every request counts against {@see REQUESTS_PER_MINUTE} for the whole app,
+ * whoever caused it, and after a 429 no request goes out until its
+ * `Retry-After` has passed ({@see coolDownSeconds()}); either refusal fails the
+ * lookup as Commander Spellbook not answering would.
  * The answer is paginated across all of its lists together; at most
  * {@see MAX_PAGES} pages of {@see PAGE_SIZE} are read, and `more` says whether
  * Commander Spellbook knows more combos than that.
@@ -38,6 +46,21 @@ class CommanderSpellbookClient
 
     /** How long an answer is kept for the same deck list. */
     public const CACHE_SECONDS = 86_400;
+
+    /** Requests to Commander Spellbook a minute from the whole app, every user's lookups together: below the 80 its API names safe. */
+    public const REQUESTS_PER_MINUTE = 60;
+
+    /** The rate limiter's key for those requests. */
+    public const RATE_LIMITER_KEY = 'commander-spellbook:requests';
+
+    /** How long no request goes out after a 429 without a usable `Retry-After`. */
+    public const COOL_DOWN_SECONDS = 60;
+
+    /** The longest `Retry-After` heeded, so a garbled header cannot switch the lookup off for days. */
+    public const MAX_COOL_DOWN_SECONDS = 900;
+
+    /** Until when (a Unix timestamp) no request goes out, after a 429. */
+    private const COOL_DOWN_KEY = 'commander-spellbook:cool-down-until';
 
     /** The API's own limits on a deck list. */
     public const MAX_COMMANDERS = 12;
@@ -135,6 +158,15 @@ class CommanderSpellbookClient
      */
     private function page(array $body, int $offset, ?bool &$more): array
     {
+        $coolDownUntil = Cache::get(self::COOL_DOWN_KEY);
+        if (is_int($coolDownUntil) && $coolDownUntil > now()->getTimestamp()) {
+            throw new CommanderSpellbookUnavailable('Commander Spellbook asked for a pause (429).');
+        }
+        if (RateLimiter::tooManyAttempts(self::RATE_LIMITER_KEY, self::REQUESTS_PER_MINUTE)) {
+            throw new CommanderSpellbookUnavailable('The lookups used up their requests to Commander Spellbook for this minute.');
+        }
+        RateLimiter::hit(self::RATE_LIMITER_KEY, 60);
+
         try {
             $response = Http::withHeaders([
                 'User-Agent' => (string) config('cantrip.commander_spellbook.user_agent'),
@@ -148,6 +180,12 @@ class CommanderSpellbookClient
             throw new CommanderSpellbookUnavailable('Commander Spellbook did not answer.');
         }
 
+        if ($response->status() === 429) {
+            $seconds = self::coolDownSeconds($response);
+            Cache::put(self::COOL_DOWN_KEY, now()->getTimestamp() + $seconds, $seconds);
+
+            throw new CommanderSpellbookUnavailable("Commander Spellbook answered 429; no request for {$seconds} s.");
+        }
         if (! $response->successful()) {
             throw new CommanderSpellbookUnavailable("Commander Spellbook answered {$response->status()}.");
         }
@@ -161,6 +199,25 @@ class CommanderSpellbookClient
         $more = ($data['next'] ?? null) !== null;
 
         return ['included' => $results['included'], 'almostIncluded' => $results['almostIncluded']];
+    }
+
+    /**
+     * How long to leave Commander Spellbook alone after a 429: its
+     * `Retry-After`, in seconds or as a date, held to
+     * {@see MAX_COOL_DOWN_SECONDS}; {@see COOL_DOWN_SECONDS} without one.
+     */
+    public static function coolDownSeconds(Response $response): int
+    {
+        $retryAfter = trim($response->header('Retry-After'));
+        if (ctype_digit($retryAfter)) {
+            $seconds = (int) $retryAfter;
+        } elseif ($retryAfter !== '' && ($date = strtotime($retryAfter)) !== false) {
+            $seconds = $date - now()->getTimestamp();
+        } else {
+            $seconds = self::COOL_DOWN_SECONDS;
+        }
+
+        return max(1, min(self::MAX_COOL_DOWN_SECONDS, $seconds));
     }
 
     /** @phpstan-assert-if-true list<mixed> $value */
