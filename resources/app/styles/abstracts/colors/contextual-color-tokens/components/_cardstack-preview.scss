@@ -1,0 +1,23 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+// the card details modal (components/Card/CardPreviewModal): the card's Oracle text framed like
+// a ruling, which the same modal lists underneath, the face a double-faced card shows tinted
+$cardstack-preview: (
+    "oracle": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.25),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.25)
+            ),
+        "background": light-dark(
+                color.adjust(map.get(c.$grey, "white"), $alpha: -0.5),
+                color.adjust(map.get(c.$grey, "black"), $alpha: -0.5)
+            ),
+        // the text of the face a double-faced card's image shows, tinted like the modal's header
+        "visible": light-dark(
+                color.adjust(map.get(c.$brand, "light1", "color"), $alpha: -0.8),
+                color.adjust(map.get(c.$brand, "light1", "color"), $alpha: -0.75)
+            )
+    )
+);

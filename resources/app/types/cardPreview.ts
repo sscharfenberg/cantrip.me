@@ -10,6 +10,20 @@ export interface CardLegality {
     legality: string;
 }
 
+/** One face's Oracle text; a card with one face has one. */
+export interface OracleTextFace {
+    /** The face's index: 0 the front, 1 the back, which names the side of a double-faced card's image. */
+    face: number;
+    name: string;
+    text: string;
+}
+
+/** A symbol the server knows: the SVG to draw and what it means ("tap this permanent"). */
+export interface CardSymbol {
+    path: string;
+    english: string;
+}
+
 /** A single ruling for a card. */
 export interface CardRuling {
     source: string;
@@ -58,7 +72,7 @@ export interface CollectionInfo {
  * Response shape from the card preview endpoints.
  *
  * Card-level fields (name, images, set, artist, collector_number, price,
- * scryfall_uri, EDHREC link and rank, legalities) are returned by both the stack endpoint and
+ * scryfall_uri, EDHREC link and rank, Oracle text and its symbols, legalities) are returned by both the stack endpoint and
  * the deck-card endpoint. Stack-only fields (`amount`, `condition`,
  * `finish`, `language`, `created_at`, `updated_at`, `total_price`,
  * `claims`) are present only on the stack endpoint and gated by `v-if`
@@ -106,6 +120,10 @@ export interface CardPreview {
     is_fast_mana: boolean;
     /** True when the card is tagged as mass land denial (Scryfall `otag:mass-land-denial`). Format-agnostic. */
     is_mld: boolean;
+    /** Each face's Oracle text, front first; a face without text is left out, so a vanilla creature has none. */
+    oracle_text: OracleTextFace[];
+    /** The symbols that text uses and the server knows, by notation ("{T}"); any other notation stays text. */
+    symbols: Record<string, CardSymbol>;
     legalities: CardLegality[];
     /** Rulings for this card, sorted by published_at descending (newest first). Empty when none. */
     rulings: CardRuling[];

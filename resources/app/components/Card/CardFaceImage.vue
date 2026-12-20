@@ -64,6 +64,8 @@ const ownedLines = computed(() => {
 const ownedTooltip = computed(() => [t("components.card_face_image.owned_title"), ...ownedLines.value].join("<br />"));
 /** The same for a screen reader, which gets nothing from bare digits beside icons. */
 const ownedLabel = computed(() => `${t("components.card_face_image.owned_title")} ${ownedLines.value.join(", ")}`);
+/** @emits flip — The face turned: true when the back now shows, false for the front. */
+const emit = defineEmits<{ flip: [flipped: boolean] }>();
 /** True when the back face is showing. */
 const flipped = ref(false);
 /** True while the flip animation is running (prevents rapid double-clicks). */
@@ -76,6 +78,7 @@ function onFlip() {
     if (animating.value) return;
     animating.value = true;
     flipped.value = !flipped.value;
+    emit("flip", flipped.value);
 }
 </script>
 

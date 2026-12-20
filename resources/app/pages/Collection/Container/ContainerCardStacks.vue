@@ -10,7 +10,7 @@ import UnclaimCardStackModal from "@/pages/Collection/common/UnclaimCardStackMod
 import { withReturn } from "@/utils/returnPath.ts";
 import ProxyBadge from "Components/Card/Badges/ProxyBadge.vue";
 import CardImagePreview from "Components/Card/CardImagePreview.vue";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import CardStackClaimBadge from "Components/Collection/CardStackClaimBadge.vue";
 import CardStackFilters from "Components/Collection/CardStackFilters.vue";
 import DataTable from "Components/DataTable/DataTable.vue";

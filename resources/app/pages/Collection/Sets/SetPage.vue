@@ -6,7 +6,7 @@ import SetCompletionProgress from "@/pages/Collection/Sets/SetCompletionProgress
 import SetCompletionViewSwitch from "@/pages/Collection/Sets/SetCompletionViewSwitch.vue";
 import SetPrintingImage from "@/pages/Collection/Sets/SetPrintingImage.vue";
 import { progressOf } from "@/utils/setCompletion.ts";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import RadioButtonGroup from "Components/Form/Radio/RadioButtonGroup.vue";
 import Badge from "Components/UI/Badge.vue";
 import Headline from "Components/UI/Headline.vue";

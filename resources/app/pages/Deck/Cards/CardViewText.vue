@@ -14,7 +14,7 @@ import DeckCompanionSection from "@/pages/Deck/Sections/DeckCompanionSection.vue
 import DeckGroupHeadline from "@/pages/Deck/Sections/DeckGroupHeadline.vue";
 import { edhrecDeckUrl } from "@/utils/edhrec.ts";
 import CardImagePreview from "Components/Card/CardImagePreview.vue";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
 import Icon from "Components/UI/Icon.vue";
 import InfoBox from "Components/UI/InfoBox.vue";

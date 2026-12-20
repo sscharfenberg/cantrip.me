@@ -12,7 +12,7 @@
  *****************************************************************************/
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
 import SearchTokensField from "Components/Card/SearchTokens/SearchTokensField.vue";

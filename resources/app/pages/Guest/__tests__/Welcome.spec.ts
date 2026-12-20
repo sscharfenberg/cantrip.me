@@ -52,4 +52,11 @@ describe("Welcome", () => {
             ["/help/brackets", "pages.welcome.brackets_link"]
         ]);
     });
+
+    it("marks the link to Scryfall with Scryfall's logo, not the external-link icon", () => {
+        const link = mountWelcome().find('a[href="https://scryfall.com"]');
+
+        expect(link.find("img.scryfall-logo").exists()).toBe(true);
+        expect(link.find("use").exists()).toBe(false);
+    });
 });

@@ -330,7 +330,9 @@ describe("CardPreviewModal — EDHREC", () => {
         [...document.querySelectorAll<HTMLAnchorElement>(".cardstack-preview__links a")].map(a => ({
             href: a.getAttribute("href"),
             text: a.textContent?.trim() ?? "",
-            icon: a.querySelector("use")?.getAttribute("xlink:href") ?? null
+            icon:
+                a.querySelector("use")?.getAttribute("xlink:href") ??
+                (a.querySelector("img.scryfall-logo") ? "scryfall-logo" : null)
         }));
 
     it("lists the card's EDHREC rank, grouped in the reader's language", async () => {
@@ -345,7 +347,7 @@ describe("CardPreviewModal — EDHREC", () => {
         expect(Object.keys(details())).not.toContain("components.card_preview.edhrec_rank");
     });
 
-    it("links the card on Scryfall and on EDHREC, the EDHREC link with EDHREC's logo", async () => {
+    it("links the card on Scryfall and on EDHREC, each with the site's logo", async () => {
         await open({
             ...payload(),
             scryfall_uri: "https://scryfall.com/card/ecl/145",
@@ -356,7 +358,7 @@ describe("CardPreviewModal — EDHREC", () => {
             {
                 href: "https://scryfall.com/card/ecl/145",
                 text: "components.card_preview.scryfall",
-                icon: expect.stringContaining("external-link")
+                icon: "scryfall-logo"
             },
             {
                 href: "https://edhrec.com/route/?cc=Hexing+Squelcher",
@@ -370,5 +372,128 @@ describe("CardPreviewModal — EDHREC", () => {
         await open({ ...payload(), scryfall_uri: null, edhrec_uri: null });
 
         expect(document.querySelector(".cardstack-preview__links")).toBeNull();
+    });
+});
+
+describe("CardPreviewModal — Oracle text", () => {
+    const TAP = { path: "/symbol/T.svg", english: "tap this permanent" };
+    const GREEN = { path: "/symbol/G.svg", english: "one green mana" };
+
+    /** The classes of a column's children, in order. */
+    const column = (selector: string): string[] =>
+        [...document.querySelector(selector)!.children].map(child => child.classList[0]);
+
+    it("shows the text under its headline beside the image, after the details, and the links below the image", async () => {
+        await open({
+            ...payload(),
+            scryfall_uri: "https://scryfall.com/card/ecl/145",
+            edhrec_uri: "https://edhrec.com/route/?cc=Hexing+Squelcher",
+            oracle_text: [{ face: 0, name: "Hexing Squelcher", text: "Ward {2}" }],
+            symbols: {}
+        });
+
+        expect(column(".cardstack-preview__card")).toEqual(["face-image", "cardstack-preview__links"]);
+        expect(document.querySelectorAll(".cardstack-preview__links a")).toHaveLength(2);
+        const last = document.querySelector(".cardstack-preview .col")!.lastElementChild!;
+        expect(last.querySelector("h4")?.textContent?.trim()).toBe("components.card_preview.oracle_text");
+        expect(last.querySelector(".cardstack-preview__oracle")?.textContent).toContain("Ward");
+    });
+
+    it("draws the symbols the server knows, keeps any other notation as text and sets reminder text in italics", async () => {
+        await open({
+            ...payload(),
+            oracle_text: [{ face: 0, name: "Llanowar Elves", text: "{T}: Add {G}.\nPay {Z}. (Reminder {T})" }],
+            symbols: { "{T}": TAP, "{G}": GREEN }
+        });
+
+        const lines = [...document.querySelectorAll(".cardstack-preview__oracle-line")];
+        expect(lines).toHaveLength(2);
+        expect(
+            [...lines[0].querySelectorAll("img")].map(img => [img.getAttribute("src"), img.getAttribute("alt")])
+        ).toEqual([
+            ["/symbol/T.svg", "tap this permanent"],
+            ["/symbol/G.svg", "one green mana"]
+        ]);
+        expect(lines[0].textContent).toBe(": Add .");
+        expect(lines[1].textContent).toBe("Pay {Z}. (Reminder )");
+        expect([...lines[1].querySelectorAll("em")].map(em => em.textContent)).toEqual(["(Reminder ", ")"]);
+        expect(lines[1].querySelector("em + img")?.getAttribute("src")).toBe("/symbol/T.svg");
+    });
+
+    it("names each face of a card with several, and not the face of a card with one", async () => {
+        await open({
+            ...payload(),
+            oracle_text: [
+                { face: 0, name: "Fire", text: "Fire deals 2 damage." },
+                { face: 1, name: "Ice", text: "Draw a card." }
+            ],
+            symbols: {}
+        });
+
+        expect(
+            [...document.querySelectorAll(".cardstack-preview__oracle-name")].map(name => name.textContent)
+        ).toEqual(["Fire", "Ice"]);
+
+        document.body.innerHTML = "";
+        await open({ ...payload(), oracle_text: [{ face: 0, name: "Hexing Squelcher", text: "Ward {2}" }], symbols: {} });
+
+        expect(document.querySelector(".cardstack-preview__oracle-name")).toBeNull();
+    });
+
+    it("shows no text for a card without any", async () => {
+        await open({ ...payload(), oracle_text: [], symbols: {} });
+
+        expect(document.querySelector(".cardstack-preview__oracle")).toBeNull();
+    });
+    describe("on a double-faced card", () => {
+        const delver = (): CardPreview => ({
+            ...payload(),
+            card_image_1: "/card-images/isd/delver--1.jpg",
+            oracle_text: [
+                { face: 0, name: "Delver of Secrets", text: "At the beginning of your upkeep, look at the top card." },
+                { face: 1, name: "Insectile Aberration", text: "Flying" }
+            ],
+            symbols: {}
+        });
+        /** The names of the faces whose text is tinted as the one shown. */
+        const tinted = (): (string | null | undefined)[] =>
+            [...document.querySelectorAll(".cardstack-preview__oracle-face--visible")].map(
+                face => face.querySelector(".cardstack-preview__oracle-name")?.textContent
+            );
+
+        it("tints the text of the face the image shows, and moves the tint when the image turns", async () => {
+            await open(delver());
+
+            expect(tinted()).toEqual(["Delver of Secrets"]);
+
+            (document.querySelector(".face-image__flip") as HTMLButtonElement).click();
+            await flushPromises();
+            expect(tinted()).toEqual(["Insectile Aberration"]);
+
+            document.querySelector(".face-image")!.dispatchEvent(new Event("transitionend"));
+            (document.querySelector(".face-image__flip") as HTMLButtonElement).click();
+            await flushPromises();
+            expect(tinted()).toEqual(["Delver of Secrets"]);
+        });
+
+        it("tints the shown face by its index, not by its place in the list", async () => {
+            await open({ ...delver(), oracle_text: [...delver().oracle_text].reverse() });
+
+            expect(tinted()).toEqual(["Delver of Secrets"]);
+        });
+
+        it("tints no face of a card whose image has one side, such as a split card", async () => {
+            await open({
+                ...payload(),
+                oracle_text: [
+                    { face: 0, name: "Fire", text: "Fire deals 2 damage." },
+                    { face: 1, name: "Ice", text: "Draw a card." }
+                ],
+                symbols: {}
+            });
+
+            expect(document.querySelector(".cardstack-preview__oracle-face--turnable")).toBeNull();
+            expect(document.querySelector(".cardstack-preview__oracle-face--visible")).toBeNull();
+        });
     });
 });

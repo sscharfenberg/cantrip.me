@@ -16,7 +16,7 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import LabelledLink from "Components/UI/LabelledLink.vue";

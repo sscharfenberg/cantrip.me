@@ -6,11 +6,11 @@ import WelcomeOracleLookup from "@/pages/Guest/WelcomeOracleLookup.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
+import ScryfallLogo from "Components/UI/ScryfallLogo.vue";
 import Stats from "Components/UI/Stats/Stats.vue";
 import StatsItem from "Components/UI/Stats/StatsItem.vue";
 import { useFormatting } from "Composables/useFormatting.ts";
 const { formatDecimals, formatBytes } = useFormatting();
-const scryfallLogo = new URL("../../assets/images/scryfall.svg", import.meta.url).href;
 defineProps<{
     scryfallStats: {
         oracleCards: { num: number; size: number };
@@ -129,11 +129,11 @@ defineProps<{
         <stats-item>
             <template #title>{{ $t("pages.welcome.scryfall_stats.scryfall.title") }}</template>
             <template #icon>
-                <img :src="scryfallLogo" alt="Scryfall" class="icon medium" />
+                <scryfall-logo alt="Scryfall" />
             </template>
             <template #detail>
                 <a href="https://scryfall.com" target="_blank" rel="noopener" class="btn-primary"
-                    ><icon name="external-link" />scryfall</a
+                    ><scryfall-logo />scryfall</a
                 >
             </template>
             <template #explanation>{{ $t("pages.welcome.scryfall_stats.scryfall.explanation") }}</template>

@@ -124,3 +124,15 @@ describe("CardFaceImage — ownership tooltip", () => {
     // asserted: the shared v-tooltip stub records only the resolved content,
     // and the set-icon tooltip directly above uses the same expression.
 });
+
+describe("CardFaceImage — turning a double-faced card", () => {
+    it("tells which face shows each time it turns, the back as true", async () => {
+        const wrapper = render({ card_image_1: "/card-images/isd/delver--1.jpg" });
+
+        await wrapper.find(".face-image__flip").trigger("click");
+        await wrapper.find(".face-image").trigger("transitionend");
+        await wrapper.find(".face-image__flip").trigger("click");
+
+        expect(wrapper.emitted("flip")).toEqual([[true], [false]]);
+    });
+});

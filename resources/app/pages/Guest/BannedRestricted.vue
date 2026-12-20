@@ -14,7 +14,7 @@ import { Head } from "@inertiajs/vue3";
 import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import BannedRestrictedList from "@/pages/Guest/BannedRestrictedList.vue";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import Headline from "Components/UI/Headline.vue";
 import Icon from "Components/UI/Icon.vue";
 import Paragraph from "Components/UI/Paragraph.vue";

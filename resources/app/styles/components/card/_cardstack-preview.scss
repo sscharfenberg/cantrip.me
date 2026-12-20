@@ -2,6 +2,7 @@
 @use "Abstracts/colors" as c;
 @use "Abstracts/sizes" as s;
 @use "Abstracts/mixins" as m;
+@use "Abstracts/timings" as ti;
 
 .cardstack-preview {
     display: flex;
@@ -99,6 +100,8 @@
 
     .col {
         flex-grow: 1;
+
+        min-width: 0;
     }
 
     &__copies {
@@ -160,12 +163,84 @@
         gap: 1rem;
     }
 
-    // The links to the card on other sites (Scryfall, EDHREC).
+    // The card image with its links below, one column as wide as the image;
+    // beside the details on a landscape screen.
+    &__card {
+        display: flex;
+        flex-direction: column;
+
+        width: 100%;
+        max-width: map.get(s.$components, "face-image", "card-image-max");
+        gap: 1rem;
+
+        // never narrower than the image from the landscape breakpoint on, so
+        // the links below it keep their room; the details take what is left
+        @include m.mq("landscape") {
+            flex: 0 0 map.get(s.$components, "face-image", "card-image-max");
+        }
+    }
+
+    // The card's Oracle text, framed like a ruling, below its headline: a
+    // paragraph per line, each face named where the card has several, its
+    // symbols at the height of the text, and reminder text in italics (`em`).
+    &__oracle {
+        display: flex;
+        flex-direction: column;
+
+        padding: map.get(s.$components, "cardstack-preview", "oracle", "padding");
+        border: map.get(s.$components, "cardstack-preview", "oracle", "border") solid
+            map.get(c.$components, "cardstack-preview", "oracle", "border");
+        gap: 0.75rem;
+
+        background-color: map.get(c.$components, "cardstack-preview", "oracle", "background");
+        border-radius: map.get(s.$components, "cardstack-preview", "oracle", "radius");
+    }
+
+    &__oracle-face {
+        display: flex;
+        flex-direction: column;
+
+        gap: 0.5rem;
+
+        // a double-faced card: each face framed, the one its image shows
+        // tinted, the tint following the image when it turns
+        &--turnable {
+            padding: map.get(s.$components, "cardstack-preview", "oracle", "face-padding");
+
+            border-radius: map.get(s.$components, "cardstack-preview", "oracle", "face-radius");
+
+            transition: background-color map.get(ti.$timings, "fast") linear;
+        }
+
+        &--visible {
+            background-color: map.get(c.$components, "cardstack-preview", "oracle", "visible");
+        }
+    }
+
+    &__oracle-name,
+    &__oracle-line {
+        margin: 0;
+    }
+
+    &__oracle-name {
+        font-weight: 600;
+    }
+
+    &__oracle-symbol {
+        width: 1em;
+        height: 1em;
+        margin: 0 0.0625em;
+
+        vertical-align: -0.125em;
+    }
+
+    // The links to the card on other sites (Scryfall, EDHREC), below the card,
+    // one under the other, each as wide as its label.
     &__links {
         display: flex;
-        flex-wrap: wrap;
+        align-items: flex-start;
+        flex-direction: column;
 
-        margin: 1lh 0 0;
         gap: 0.5rem;
     }
 }

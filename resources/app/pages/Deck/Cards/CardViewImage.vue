@@ -13,7 +13,7 @@ import DeckCompanionSection from "@/pages/Deck/Sections/DeckCompanionSection.vue
 import DeckGroupHeadline from "@/pages/Deck/Sections/DeckGroupHeadline.vue";
 import type { DeckCardGroup } from "@/utils/deckGrouping.ts";
 import { edhrecDeckUrl } from "@/utils/edhrec.ts";
-import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
+import CardPreviewModal from "Components/Card/CardPreviewModal/CardPreviewModal.vue";
 import Icon from "Components/UI/Icon.vue";
 import InfoBox from "Components/UI/InfoBox.vue";
 import Paragraph from "Components/UI/Paragraph.vue";
