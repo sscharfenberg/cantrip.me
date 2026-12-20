@@ -45,16 +45,20 @@ class DeckWorthService
      * roundtrip to the database entirely).
      *
      * @param  array<int, string>  $deckIds
+     * @param  bool  $countClaims  false prices every copy by its plan whoever asks, the user
+     *                             naming only the currency — for figures kept for everyone
+     *                             of that currency (the site statistics), which no one's
+     *                             claims may shape.
      * @return Collection<string, float>
      */
-    public static function perDeckTotals(?User $user, array $deckIds): Collection
+    public static function perDeckTotals(?User $user, array $deckIds, bool $countClaims = true): Collection
     {
         if ($deckIds === []) {
             return collect();
         }
 
         $currency = self::resolveCurrency($user);
-        $countsClaims = $user !== null && $user->collection_integration_enabled;
+        $countsClaims = $countClaims && $user !== null && $user->collection_integration_enabled;
         $claimedPrice = 'COALESCE('.ContainerService::unitPriceSql($currency).', 0)';
         $plannedPrice = 'COALESCE('.ContainerService::unitPriceSql($currency, 'deck_cards').', 0)';
 

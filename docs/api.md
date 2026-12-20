@@ -1,7 +1,7 @@
 # Public API
 
-Another site's server reads cantrip.me as JSON: public decks, to show, playtest or import them. Every request sends an
-API token, which a cantrip.me account makes on its dashboard; the API is for servers, not for scripts in a page. The
+Another site's server reads cantrip.me as JSON: public decks and containers, to show, playtest or import them, and
+statistics — its own account's and the whole site's. Every request sends an API token, which a cantrip.me account makes on its dashboard; the API is for servers, not for scripts in a page. The
 same documentation, for visitors, is the public page `/help/api` (`resources/app/pages/Guest/Help/ApiHelp.vue`).
 Change it, this file and the code together:
 
@@ -14,6 +14,8 @@ Change it, this file and the code together:
 | Headers, ETag | `app/Http/Middleware/PublicApiResponse.php` |
 | JSON errors | `bootstrap/app.php`, `shouldRenderJsonWhen` |
 | Decks | `app/Http/Controllers/Api/PublicDeckController.php`, `app/Http/Resources/PublicApi/PublicDeckResource.php` |
+| Containers | `app/Http/Controllers/Api/PublicContainerController.php`, `app/Http/Resources/PublicApi/PublicContainerResource.php` |
+| Statistics | `app/Http/Controllers/Api/PublicStatsController.php`, `app/Services/PublicApi/PublicStats.php`, `app/Services/StatsService.php` |
 | Tests | `tests/Feature/PublicApi/`, `tests/Feature/PublicDeckApiTest.php` |
 
 ## Tokens
@@ -23,7 +25,8 @@ it), then the password, unless confirmed in the last hours. The token is shown o
 afterwards by name, its last four characters, when it was made and when it was last used, and deletes it. An account
 holds at most 5 tokens, and its address gets a mail for every new one.
 
-A token reads what anyone may see — public decks — and nothing private, its own account's included.
+A token reads what anyone may see — public decks and containers, the site's statistics — and its own account's
+statistics; nothing else private, its own account's decks and containers included.
 
 ```bash
 curl -H "Authorization: Bearer cantrip_…" https://cantrip.me/api/v1/decks/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f
@@ -174,6 +177,162 @@ Every card, in the command zone as in the lists, has the same fields.
 | `proxy` | boolean | `true` when the deck plans the card as a proxy. |
 | `category` | string \| null | The deck's own group the card is in. |
 
+## Containers
+
+### Request
+
+```http
+GET /api/v1/containers/{id}?page=1&per_page=100
+```
+
+`{id}` is the container's id, the last part of its page's address on cantrip.me
+(`https://cantrip.me/containers/{id}`). The cards come a page at a time: `page` from 1 (default 1), `per_page` card
+stacks from 1 to 500 (default 100). Anything else answers 422 with its reason. A page past the last answers 200 with
+no cards.
+
+```bash
+curl -H "Authorization: Bearer cantrip_…" "https://cantrip.me/api/v1/containers/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f?per_page=500"
+```
+
+### Who sees what
+
+- **Public containers only, the same for every token.** `PublicContainerController` looks the container up itself
+  rather than through the `{container}` route binding, so a private container, a deleted one, an unknown id and a
+  malformed one all answer 404 — the owner's own token included.
+- **Nothing about the owner, their decks or prices:** no user name or id, no claims (they would name the decks, private
+  ones too, that hold a card), no deckbox, no prices or worth.
+
+### Answer
+
+The container under `data`, the page under `meta`. Cards are card stacks — copies of one printing with the same
+finish, language, condition and proxy flag — ordered by name, set, collector number and id, so a page holds the same
+cards while the container does.
+
+```json
+{
+    "data": {
+        "id": "0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f",
+        "name": "Trade binder",
+        "type": "binder",
+        "custom_type": null,
+        "description": "Everything here is for trade.",
+        "url": "https://cantrip.me/containers/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f",
+        "updated_at": "2026-12-20T10:15:00Z",
+        "card_count": 32,
+        "cards": [
+            {
+                "name": "Sol Ring",
+                "quantity": 2,
+                "scryfall_oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+                "scryfall_card_id": "8d3c1b8c-1a3e-4bd8-9aef-1d6d0f6b2b1c",
+                "set": "cmd",
+                "collector_number": "263",
+                "finish": "foil",
+                "language": "de",
+                "condition": "light_played",
+                "proxy": false
+            }
+        ]
+    },
+    "meta": {
+        "page": 1,
+        "per_page": 100,
+        "total": 1,
+        "last_page": 1
+    }
+}
+```
+
+### Container fields
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `id` | string | The container's id. |
+| `name` | string | The container's name. |
+| `type` | string | `binder`, `deckbox`, `display`, `box`, `cube`, `tin`, `Toploader` or `other`. |
+| `custom_type` | string \| null | The owner's own word for an `other` container. |
+| `description` | string \| null | The container's description. |
+| `url` | string | The container's page on cantrip.me. |
+| `updated_at` | string | When the container or one of the cards in it last changed, ISO 8601 in UTC. A card taken out moves no timestamp: compare ETags to notice every change (`card_count` and `total` change with it). |
+| `card_count` | integer | Copies in the container, on every page together. |
+| `cards` | array | This page's cards. |
+
+### Container card fields
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `name` | string | The printing's name; a double-faced card's faces joined with ` // `. |
+| `quantity` | integer | How many copies. |
+| `scryfall_oracle_id` | string | Scryfall's `oracle_id`: the card, whatever its printing. |
+| `scryfall_card_id` | string | Scryfall's `id` of the printing. |
+| `set` | string | The printing's set code, lower case. |
+| `collector_number` | string | The printing's collector number. |
+| `finish` | string | `nonfoil`, `foil` or `etched`. |
+| `language` | string | The copies' language: `en`, `de`, `fr`, `it`, `es`, `pt`, `ja`, `ko`, `zhs`, `zht`, `ru` or `ph`. |
+| `condition` | string \| null | `mint`, `near_mint`, `excellent`, `good`, `light_played`, `played` or `poor`; null where the owner named none. |
+| `proxy` | boolean | Whether the copies are proxies. |
+
+### Page fields
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `page` | integer | This page. |
+| `per_page` | integer | Card stacks a page holds. |
+| `total` | integer | Card stacks in the container. |
+| `last_page` | integer | The last page that holds cards (1 for an empty container). |
+
+## Statistics
+
+### Request
+
+```http
+GET /api/v1/stats/account
+GET /api/v1/stats/site
+```
+
+- **`account`:** the token's own account — its decks, private ones included, and its collection, as its decks and
+  collection pages count them. The one answer about a single account, and only ever the token's own.
+- **`site`:** every deck and collection on cantrip.me together, as the welcome page counts them. Kept 5 minutes per
+  currency, so it changes at most that often.
+
+Worth is in the token owner's currency (`currency`), as cantrip.me shows it to them: a proxy is worth nothing, a card
+without a price neither. `account` prices a deck's claimed copies by the collection's cards, as the decks page does;
+`site` prices every deck by its plan, nobody's claims counted, so it is the same for everyone of a currency. No count
+is folded into an "other" slice, as the pages' charts fold them.
+
+### Statistics fields
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `currency` | string | `eur` or `usd`: the currency of every worth and price. |
+| `decks` | object | The decks, below. |
+| `collection` | object | The collection, below. |
+
+### Deck statistics
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `total` | integer | Decks, archived ones included. |
+| `worth` | object | `total`, `average` and `median` of the decks' worth. |
+| `formats` | object | Decks per format, most first. |
+| `states` | object | Decks per state: `planned`, `built`, `archived`. |
+| `colors` | object | Decks with each colour (`W`, `U`, `B`, `R`, `G`) in their colour identity. |
+| `card_types` | object | `account` only: copies of each card type in the decks' main decks, command zones and companions, a card of two types counting in both. |
+
+### Collection statistics
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `cards` | integer | Copies. |
+| `unique_cards` | integer | Printings. |
+| `containers` | integer | Containers. |
+| `worth` | number | What the copies are worth. |
+| `container_types` | object | Containers per type, most first. |
+| `rarities` | object | Copies per rarity: `common`, `uncommon`, `rare`, `mythic`. |
+| `top_sets` | array | The five sets with the most copies: `code`, `name` and `cards`. |
+| `most_valuable_card` | object \| null | The card with the highest price of one copy: `name`, `price` and `printings_owned`. |
+| `most_owned_card` | object \| null | The card with the most copies, basic lands left out: `name`, `copies` and `printings_owned`. |
+
 ## Status codes
 
 | Status | Meaning |
@@ -183,6 +342,7 @@ Every card, in the command zone as in the lists, has the same fields.
 | 401 | No token, or one that is malformed, unknown or deleted. |
 | 403 | The account's API access is suspended. |
 | 404 | Nothing public with this id, or an unknown path under `/api/v1`. |
+| 422 | A query value out of range (`page`, `per_page`); `message` names it. |
 | 405 | A method other than `GET` or `HEAD`. |
 | 429 | Past a limit; `Retry-After` says when to ask again. |
 

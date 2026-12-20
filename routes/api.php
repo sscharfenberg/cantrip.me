@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\PublicContainerController;
 use App\Http\Controllers\Api\PublicDeckController;
+use App\Http\Controllers\Api\PublicStatsController;
 use App\Http\Controllers\Auth\EntropyController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Middleware\AuthenticateApiToken;
@@ -34,4 +36,10 @@ Route::prefix('v1')
     ->group(function () {
         Route::get('/decks/{id}', PublicDeckController::class)
             ->name('api.v1.decks.show');
+        Route::get('/containers/{id}', PublicContainerController::class)
+            ->name('api.v1.containers.show');
+        Route::get('/stats/account', [PublicStatsController::class, 'account'])
+            ->name('api.v1.stats.account');
+        Route::get('/stats/site', [PublicStatsController::class, 'site'])
+            ->name('api.v1.stats.site');
     });

@@ -70,6 +70,9 @@ class StatsService
      * Stats payload for the decks-list-page header (scoped to one
      * user, all of their decks active + archived).
      *
+     *
+     * @param  bool  $collapse  Fold the distributions into at most MAX_SLICES slices, as the pages'
+     *                          donuts show them; the public API asks for every key with its own count.
      * @return array{
      *     totalDecks: int,
      *     totalWorth: float,
@@ -83,13 +86,13 @@ class StatsService
      *     types: array<string, int>,
      * }
      */
-    public static function forUserDecks(User $user): array
+    public static function forUserDecks(User $user, bool $collapse = true): array
     {
         $decks = Deck::query()
             ->where('user_id', $user->id)
             ->get(['id', 'name', 'format', 'state', 'collection_mode', 'colors']);
 
-        return [...self::aggregateDeckStats($decks, $user), ...self::deckCardStats($decks)];
+        return [...self::aggregateDeckStats($decks, $user, $collapse, countClaims: true), ...self::deckCardStats($decks)];
     }
 
     /**
@@ -175,10 +178,11 @@ class StatsService
 
     /**
      * Stats payload for the welcome-page "cantrip.me decks" section
-     * (every deck in the database, regardless of owner). The viewer is
-     * passed straight through to {@see DeckWorthService::perDeckTotals}
-     * to pick the currency for worth-denominated tiles — null when a
-     * guest visits.
+     * (every deck in the database, regardless of owner). The viewer only
+     * picks the currency for worth-denominated tiles — null when a guest
+     * visits: every deck is priced by its plan, the viewer's own claims
+     * not counted, so the figures depend on the currency alone and can be
+     * kept per currency (the welcome page, the public API).
      *
      * @return array{
      *     totalDecks: int,
@@ -191,19 +195,21 @@ class StatsService
      *     colors: array<string, int>,
      * }
      */
-    public static function forSiteDecks(?User $viewer): array
+    public static function forSiteDecks(?User $viewer, bool $collapse = true): array
     {
         $decks = Deck::query()
             ->get(['id', 'format', 'state', 'collection_mode', 'colors']);
 
-        return self::aggregateDeckStats($decks, $viewer);
+        return self::aggregateDeckStats($decks, $viewer, $collapse, countClaims: false);
     }
 
     /**
      * Shared deck aggregation — counts the distribution buckets and
      * calls into {@see DeckWorthService} for the worth tiles. The
      * `worthViewer` parameter is nullable so guest visitors on the
-     * welcome page fall back to the locale's default currency.
+     * welcome page fall back to the locale's default currency;
+     * `countClaims` prices the viewer's own claimed copies by their
+     * stacks (the user's own decks) or every copy by its plan (the site).
      *
      * `colors` counts how many decks have each WUBRG letter in their
      * color identity — a 5-color deck contributes 1 to every color, a
@@ -226,7 +232,7 @@ class StatsService
      *     colors: array<string, int>,
      * }
      */
-    private static function aggregateDeckStats(EloquentCollection $decks, ?User $worthViewer): array
+    private static function aggregateDeckStats(EloquentCollection $decks, ?User $worthViewer, bool $collapse, bool $countClaims): array
     {
         // Seed states/modes with every enum value so the legend can
         // render a complete list even when one bucket sees zero
@@ -259,16 +265,16 @@ class StatsService
             }
         }
 
-        $perDeckTotals = DeckWorthService::perDeckTotals($worthViewer, $decks->pluck('id')->all());
+        $perDeckTotals = DeckWorthService::perDeckTotals($worthViewer, $decks->pluck('id')->all(), $countClaims);
 
         return [
             'totalDecks' => $decks->count(),
             'totalWorth' => round($perDeckTotals->sum(), 2),
             'avgWorth' => self::averageWorth($perDeckTotals->all()),
             'medianWorth' => self::medianWorth($perDeckTotals->all()),
-            'formats' => self::collapseToTopWithOther($formats),
-            'states' => self::collapseToTopWithOther($states),
-            'modes' => self::collapseToTopWithOther($modes),
+            'formats' => self::collapseIf($collapse, $formats),
+            'states' => self::collapseIf($collapse, $states),
+            'modes' => self::collapseIf($collapse, $modes),
             'colors' => $colors,
         ];
     }
@@ -323,9 +329,9 @@ class StatsService
      * viewer parameter picks the currency for worth-denominated values;
      * nullable because guests visit the welcome page.
      */
-    public static function forSiteCollection(?User $viewer): array
+    public static function forSiteCollection(?User $viewer, bool $collapse = true): array
     {
-        return self::aggregateCollectionStats(null, $viewer);
+        return self::aggregateCollectionStats(null, $viewer, $collapse);
     }
 
     /**
@@ -333,9 +339,9 @@ class StatsService
      * {@see self::forSiteCollection}; queries are scoped to this
      * user's `card_stacks` and `containers` only.
      */
-    public static function forUserCollection(User $user): array
+    public static function forUserCollection(User $user, bool $collapse = true): array
     {
-        return self::aggregateCollectionStats($user, $user);
+        return self::aggregateCollectionStats($user, $user, $collapse);
     }
 
     /**
@@ -357,7 +363,7 @@ class StatsService
      *     mostOwnedCard: array{name: string, owned: int, printingsOwned: int}|null,
      * }
      */
-    private static function aggregateCollectionStats(?User $scope, ?User $viewer): array
+    private static function aggregateCollectionStats(?User $scope, ?User $viewer, bool $collapse): array
     {
         $userId = $scope?->id;
         $currency = $viewer?->currency
@@ -402,7 +408,7 @@ class StatsService
             // (currently 8 cases), so the collapse rule is effectively
             // a no-op here — applied for consistency with the donut
             // payload contract.
-            'containerTypes' => self::collapseToTopWithOther($containerTypes),
+            'containerTypes' => self::collapseIf($collapse, $containerTypes),
             'rarities' => [
                 ScryfallRarity::Common->value => (int) $totals->commons,
                 ScryfallRarity::Uncommon->value => (int) $totals->uncommons,
@@ -548,6 +554,17 @@ class StatsService
             'owned' => (int) $row->owned,
             'printingsOwned' => (int) $row->printings_owned,
         ];
+    }
+
+    /**
+     * {@see collapseToTopWithOther} where `$collapse` asks for it, the counts unchanged otherwise.
+     *
+     * @param  array<string, int>  $counts
+     * @return array<string, int>
+     */
+    private static function collapseIf(bool $collapse, array $counts): array
+    {
+        return $collapse ? self::collapseToTopWithOther($counts) : $counts;
     }
 
     /**
