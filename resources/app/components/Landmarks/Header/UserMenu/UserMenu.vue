@@ -6,6 +6,8 @@ import PopOver from "Components/UI/PopOver.vue";
 import CurrencySwitch from "./CurrencySwitch/CurrencySwitch.vue";
 import LanguageSwitch from "./LanguageSwitch/LanguageSwitch.vue";
 import ThemeSwitch from "./ThemeSwitch/ThemeSwitch.vue";
+/** The release notes on GitHub, linked as "What's new". */
+const RELEASES_URL = "https://github.com/sscharfenberg/cantrip.me/releases";
 const page = usePage();
 /** The authenticated user object, or `null`/`undefined` when logged out — controls which menu items are visible. */
 const user = computed(() => page.props.auth.user);
@@ -66,6 +68,18 @@ const buttonClassList = computed(() => {
                     <icon name="logout" :size="1" />
                     {{ $t("header.user.logout") }}
                 </Link>
+            </li>
+            <li>
+                <a
+                    class="popover-list-item"
+                    :href="RELEASES_URL"
+                    target="_blank"
+                    rel="noopener"
+                    @click="closePopover"
+                >
+                    <icon name="release-alert" :size="1" />
+                    {{ $t("header.user.whats_new") }}
+                </a>
             </li>
             <li><theme-switch /></li>
             <li><language-switch @close="closePopover" /></li>

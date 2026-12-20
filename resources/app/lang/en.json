@@ -142,7 +142,8 @@
         "user": {
             "label": "Navigation related to your user account",
             "logout": "Logout",
-            "settings": "Settings"
+            "settings": "Settings",
+            "whats_new": "What's new"
         },
         "theme": {
             "label": "Change app theme",

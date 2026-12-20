@@ -142,7 +142,8 @@
         "user": {
             "label": "Benutzer Navigation",
             "logout": "Abmelden",
-            "settings": "Einstellungen"
+            "settings": "Einstellungen",
+            "whats_new": "Neuigkeiten"
         },
         "theme": {
             "label": "Erscheinungsbild ändern",
