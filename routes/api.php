@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\PublicDeckController;
 use App\Http\Controllers\Auth\EntropyController;
 use App\Http\Controllers\CspReportController;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\PublicApiResponse;
+use App\Http\Middleware\ThrottlePublicApi;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,12 +24,13 @@ Route::post('/csp-report', CspReportController::class)
 
 /*
  * The public API, documented in docs/api.md and on /help/api. Versioned, so
- * a later shape can live beside this one. PublicApiResponse wraps the
- * throttle (its place in the priority list, bootstrap/app.php), so a 429
- * carries its headers too.
+ * a later shape can live beside this one. Every request names an API token
+ * (AuthenticateApiToken) and counts against its account's limits
+ * (ThrottlePublicApi); PublicApiResponse wraps both, so their 401, 403 and
+ * 429 carry its headers too.
  */
 Route::prefix('v1')
-    ->middleware([PublicApiResponse::class, 'throttle:public-api'])
+    ->middleware([PublicApiResponse::class, AuthenticateApiToken::class, ThrottlePublicApi::class])
     ->group(function () {
         Route::get('/decks/{id}', PublicDeckController::class)
             ->name('api.v1.decks.show');

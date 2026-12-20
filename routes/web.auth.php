@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ForgotController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\ResendVerificationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\User\ApiTokenController;
 use App\Http\Controllers\User\ConfirmPasswordController;
 use App\Http\Controllers\User\DeleteAccountController;
 use App\Http\Controllers\User\PasskeyController;
@@ -178,6 +179,25 @@ Route::middleware(array_filter(['auth:web', Features::enabled(Features::emailVer
     Route::delete('/user/sessions', [SessionController::class, 'destroyOthers'])
         ->middleware('throttle:10,1,session-destroy-others')
         ->name('user-sessions.destroy-others');
+});
+
+/******************************************************************************
+ * API tokens — the dashboard's tokens for the public API (/api/v1, ApiTokens)
+ *
+ * Making one sits behind `password.confirm`, like adding a passkey: a token
+ * reads the account's statistics without the password, so a session left open
+ * must not be able to mint one. A JSON request answers 423 until the password
+ * is confirmed, which the section turns into a password prompt. Deleting one
+ * only takes access away and asks for nothing. Named throttle buckets.
+ *****************************************************************************/
+Route::middleware(array_filter(['auth:web', Features::enabled(Features::emailVerification()) ? 'verified' : null]))->group(function () {
+    Route::post('/user/api-tokens', [ApiTokenController::class, 'store'])
+        ->middleware(['password.confirm', 'throttle:10,1,api-token-create'])
+        ->name('api-tokens.store');
+    Route::delete('/user/api-tokens/{apiToken}', [ApiTokenController::class, 'destroy'])
+        ->whereUuid('apiToken')
+        ->middleware('throttle:30,1,api-token-delete')
+        ->name('api-tokens.destroy');
 });
 
 /******************************************************************************

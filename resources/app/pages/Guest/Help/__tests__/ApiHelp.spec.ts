@@ -5,7 +5,16 @@ import ApiHelp from "../ApiHelp.vue";
 
 vi.mock("@inertiajs/vue3", async () => (await import("@/test/inertia.ts")).inertiaModuleMock());
 
-const render = () => mount(ApiHelp, { props: { baseUrl: "https://cantrip.example/api/v1", perMinute: 60 } });
+const render = () =>
+    mount(ApiHelp, {
+        props: {
+            baseUrl: "https://cantrip.example/api/v1",
+            perMinute: 61,
+            perDay: 121,
+            suspendAfterDays: 4,
+            withinDays: 8
+        }
+    });
 
 /** The first column of each table, which names the fields. */
 const tableFields = (wrapper: ReturnType<typeof render>, index: number): string[] =>
@@ -33,9 +42,34 @@ describe("ApiHelp", () => {
         expect(example.data.url).toBe(`https://cantrip.example/decks/${example.data.id}`);
     });
 
-    it("states the rate limit it was given", () => {
-        setTestMessages({ de: { pages: { help: { api: { limits: { rate: "{count} Anfragen pro Minute" } } } } } });
+    it("states the limits it was given", () => {
+        setTestMessages({
+            de: {
+                pages: {
+                    help: {
+                        api: {
+                            limits: {
+                                rate: "{perMinute} pro Minute, {perDay} pro Tag",
+                                suspension: "{days} Tage in {within}"
+                            }
+                        }
+                    }
+                }
+            }
+        });
 
-        expect(render().text()).toContain("60 Anfragen pro Minute");
+        const text = render().text();
+        expect(text).toContain("61 pro Minute, 121 pro Tag");
+        expect(text).toContain("4 Tage in 8");
+    });
+
+    it("sends the token in every example request", () => {
+        const blocks = render()
+            .findAll("pre")
+            .map(block => block.text());
+
+        const requests = blocks.filter(block => block.startsWith("curl"));
+        expect(requests.length).toBeGreaterThan(1);
+        requests.forEach(block => expect(block).toContain('-H "Authorization: Bearer cantrip_…"'));
     });
 });

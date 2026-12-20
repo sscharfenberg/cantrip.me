@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ThrottlePublicApi;
+use App\Models\ApiToken;
 use App\Models\Passkey;
 use App\Models\User;
+use App\Services\PublicApi\ApiTokens;
+use App\Services\PublicApi\ApiViolations;
 use App\Services\UserSessions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,6 +33,10 @@ class DashboardController extends Controller
      * and with its address and browser string — the user's own, shown back to
      * them so they recognise each device.
      *
+     * The API section (Dashboard/ApiTokens) gets the user's tokens — names, last characters and
+     * dates, never a token — and `apiAccess`: whether the account's API access is suspended, and
+     * the limits the section names.
+     *
      * `passwordConfirmSeconds` — how long one password confirmation lets the
      * guarded actions of both sections through: the value `password.confirm`
      * reads (`auth.password_timeout`), so the prompt can say "for the next 3
@@ -41,6 +49,20 @@ class DashboardController extends Controller
             ...$this->passkeyProps($request->user()),
             'request' => $request,
             'sessions' => UserSessions::listFor($request->user(), $request->session()->getId()),
+            'apiTokens' => $request->user()->apiTokens()
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (ApiToken $token): array => ApiTokenController::row($token))
+                ->all(),
+            'apiAccess' => [
+                'suspendedAt' => $request->user()->api_suspended_at?->toIso8601String(),
+                'perMinute' => ThrottlePublicApi::PER_MINUTE,
+                'perDay' => ThrottlePublicApi::PER_DAY,
+                'maxTokens' => ApiTokens::MAX_PER_USER,
+                'suspendAfterDays' => ApiViolations::SUSPEND_AFTER_DAYS,
+                'withinDays' => ApiViolations::WITHIN_DAYS,
+            ],
             'passwordConfirmSeconds' => (int) config('auth.password_timeout', 10800),
             'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
             'requiresConfirmation' => Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm'),

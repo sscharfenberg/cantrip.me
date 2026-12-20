@@ -11,12 +11,13 @@ use App\Enums\DeckImportSource;
 use App\Enums\DeckSite;
 use App\Enums\Finish;
 use App\Enums\ImportSource;
+use App\Http\Middleware\ThrottlePublicApi;
 use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Models\OracleCard;
-use App\Providers\AppServiceProvider;
 use App\Services\BracketSuggestionService;
 use App\Services\DeckCsvMappers\CantripDeckMapper;
 use App\Services\FirstPrintingService;
+use App\Services\PublicApi\ApiViolations;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,7 +34,10 @@ class HelpController extends Controller
     {
         return Inertia::render('Guest/Help/ApiHelp', [
             'baseUrl' => url('/api/v1'),
-            'perMinute' => AppServiceProvider::PUBLIC_API_PER_MINUTE,
+            'perMinute' => ThrottlePublicApi::PER_MINUTE,
+            'perDay' => ThrottlePublicApi::PER_DAY,
+            'suspendAfterDays' => ApiViolations::SUSPEND_AFTER_DAYS,
+            'withinDays' => ApiViolations::WITHIN_DAYS,
         ]);
     }
 

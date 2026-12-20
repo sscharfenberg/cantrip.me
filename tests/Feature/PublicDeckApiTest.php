@@ -17,20 +17,24 @@ use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\Set;
 use App\Models\User;
-use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Feature\PublicApi\MakesApiTokens;
 use Tests\TestCase;
 
 /**
  * The public deck API (`GET /api/v1/decks/{id}`, docs/api.md): a public
- * deck as JSON for other sites, the same for every caller, and nothing about
- * its owner or their collection.
+ * deck as JSON for other sites' servers, the same for every token, and
+ * nothing about its owner or their collection. Every request sends a token
+ * of an account that is not the deck's owner (MakesApiTokens) unless a test
+ * says otherwise; the token itself is ApiTokenAuthenticationTest's business,
+ * the limits ApiLimitsTest's.
  */
 class PublicDeckApiTest extends TestCase
 {
+    use MakesApiTokens;
     use RefreshDatabase;
 
     private User $owner;
@@ -65,10 +69,12 @@ class PublicDeckApiTest extends TestCase
         $this->row('Forest', 'one', '276', quantity: 30);
         $this->row('Pyroblast', 'ice', '213', zone: DeckZone::Side, proxy: true);
         $this->row('Doubling Season', 'rav', '155', zone: DeckZone::Maybe);
+
+        $this->withToken($this->apiToken());
     }
 
     #[Test]
-    public function a_guest_reads_a_public_deck(): void
+    public function a_token_reads_a_public_deck(): void
     {
         $this->getJson('/api/v1/decks/'.$this->deck->id)
             ->assertOk()
@@ -132,15 +138,17 @@ class PublicDeckApiTest extends TestCase
         foreach ([$private->id, (string) Str::uuid(), 'not-a-uuid', '1 OR 1=1'] as $id) {
             $this->getJson('/api/v1/decks/'.rawurlencode($id))->assertNotFound()->assertJsonStructure(['message']);
         }
-        // A malformed id never reaches the database, where Postgres would
+        // A malformed id never reaches the decks table, where Postgres would
         // refuse it as a uuid and answer 500.
-        $queries = 0;
-        DB::listen(function () use (&$queries): void {
-            $queries++;
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
         });
         $this->getJson('/api/v1/decks/not-a-uuid')->assertNotFound();
-        $this->assertSame(0, $queries);
-        // The owner too: the API knows no session, so no private deck.
+        $this->assertSame([], array_values(array_filter($queries, fn (string $sql): bool => str_contains($sql, '"decks"'))));
+        // The owner's token too: the API reads public decks only, and a
+        // session counts for nothing.
+        $this->withToken($this->apiToken($this->owner))->getJson('/api/v1/decks/'.$private->id)->assertNotFound();
         $this->actingAs($this->owner)->getJson('/api/v1/decks/'.$private->id)->assertNotFound();
         // A deck made private answers 404 from that moment.
         $this->deck->update(['visibility' => ContainerVisibility::Private->value]);
@@ -150,7 +158,7 @@ class PublicDeckApiTest extends TestCase
     /**
      * Claims, a deckbox, a stack of another finish: the owner's collection
      * is all around this deck, and none of it reaches the answer — nor the
-     * owner, whoever asks, the owner signed in included.
+     * owner, whoever asks, the owner's own token included.
      */
     #[Test]
     public function nothing_about_the_owner_or_their_collection_is_sent(): void
@@ -160,9 +168,8 @@ class PublicDeckApiTest extends TestCase
         $stack = CardStack::create(['user_id' => $this->owner->id, 'default_card_id' => $this->solRing->default_card_id, 'container_id' => $deckbox->id, 'amount' => 1, 'finish' => Finish::Nonfoil->value, 'language' => 'de', 'proxy' => true]);
         DB::table('deck_card_card_stack')->insert(['deck_card_id' => $this->solRing->id, 'card_stack_id' => $stack->id]);
 
-        foreach ([null, $this->owner] as $caller) {
-            $request = $caller === null ? $this : $this->actingAs($caller);
-            $response = $request->getJson('/api/v1/decks/'.$this->deck->id)->assertOk();
+        foreach ([$this->apiToken(), $this->apiToken($this->owner)] as $token) {
+            $response = $this->withToken($token)->getJson('/api/v1/decks/'.$this->deck->id)->assertOk();
             $body = (string) $response->getContent();
 
             foreach ([$this->owner->id, 'deckowner', 'owner@example.com', $deckbox->id, 'Atraxa box', $stack->id, '"de"', 'collection', 'claim', 'worth', 'price', 'user', 'owner', 'container', 'state'] as $secret) {
@@ -177,28 +184,33 @@ class PublicDeckApiTest extends TestCase
         }
     }
 
+    /**
+     * The API is for servers: a token in a page's script would be every
+     * visitor's, so no answer lets a page on another site read it — not a
+     * preflight either.
+     */
     #[Test]
-    public function a_page_on_another_site_may_read_it(): void
+    public function no_page_on_another_site_may_read_it(): void
     {
-        $response = $this->getJson('/api/v1/decks/'.$this->deck->id, ['Origin' => 'https://example.org'])
+        $this->getJson('/api/v1/decks/'.$this->deck->id, ['Origin' => 'https://example.org'])
             ->assertOk()
-            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeaderMissing('Access-Control-Allow-Origin')
+            ->assertHeaderMissing('Access-Control-Expose-Headers')
             ->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertHeaderMissing('Access-Control-Allow-Credentials')
             ->assertHeaderMissing('Set-Cookie');
-        // Whether or not the request names an origin: a cache shared by
-        // several sites must not keep an answer without the header.
-        $this->getJson('/api/v1/decks/'.$this->deck->id)->assertHeader('Access-Control-Allow-Origin', '*');
+        $this->call('OPTIONS', '/api/v1/decks/'.$this->deck->id, server: [
+            'HTTP_ORIGIN' => 'https://example.org',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization',
+        ])->assertHeaderMissing('Access-Control-Allow-Origin')->assertHeaderMissing('Access-Control-Allow-Headers');
         // The global dev-server switch sets a cookie wherever it is asked to;
         // not here.
         config(['cantrip.dev_server.url' => 'https://workstation.example:5173']);
         $this->getJson('/api/v1/decks/'.$this->deck->id.'?dev-server=on')->assertOk()->assertHeaderMissing('Set-Cookie');
-        $this->assertStringContainsString('ETag', (string) $response->headers->get('Access-Control-Expose-Headers'));
 
-        // A refusal too, so the page learns why.
         $this->getJson('/api/v1/decks/'.Str::uuid(), ['Origin' => 'https://example.org'])
             ->assertNotFound()
-            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeaderMissing('Access-Control-Allow-Origin')
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 
@@ -208,7 +220,9 @@ class PublicDeckApiTest extends TestCase
         $first = $this->getJson('/api/v1/decks/'.$this->deck->id)->assertOk();
         $etag = (string) $first->headers->get('ETag');
         $this->assertMatchesRegularExpression('/^"[0-9a-f]{64}"$/', $etag);
-        $this->assertStringContainsString('no-cache', (string) $first->headers->get('Cache-Control'));
+        // Only the caller may keep it: an answer depends on the token.
+        $this->assertSame('no-cache, private', $first->headers->get('Cache-Control'));
+        $this->assertSame('Authorization', $first->headers->get('Vary'));
 
         $this->getJson('/api/v1/decks/'.$this->deck->id, ['If-None-Match' => $etag])->assertStatus(304)->assertContent('');
         // As nginx hands it back once it has compressed the answer.
@@ -228,7 +242,7 @@ class PublicDeckApiTest extends TestCase
         $this->get('/api/v1/nothing-here', ['Accept' => 'text/html'])->assertNotFound()->assertJsonStructure(['message']);
         $this->post('/api/v1/decks/'.$this->deck->id, [], ['Accept' => 'text/html'])->assertStatus(405)->assertJsonStructure(['message']);
         $this->delete('/api/v1/decks/'.$this->deck->id)->assertStatus(405);
-        $this->call('HEAD', '/api/v1/decks/'.$this->deck->id)->assertOk();
+        $this->call('HEAD', '/api/v1/decks/'.$this->deck->id, server: $this->transformHeadersToServerVars([]))->assertOk();
     }
 
     /**
@@ -254,26 +268,6 @@ class PublicDeckApiTest extends TestCase
         $this->assertStringContainsString('route api/v1/decks/', (string) $refused->getContent());
         // Outside the public API, a debugging server still traces.
         $this->getJson('/api/decks/'.$this->deck->id.'/nothing-here')->assertNotFound()->assertJsonStructure(['message', 'exception', 'trace']);
-    }
-
-    #[Test]
-    public function the_rate_limit_answers_429_past_the_limit(): void
-    {
-        for ($i = 0; $i < AppServiceProvider::PUBLIC_API_PER_MINUTE; $i++) {
-            $this->getJson('/api/v1/decks/'.$this->deck->id)->assertOk();
-        }
-
-        $refused = $this->getJson('/api/v1/decks/'.$this->deck->id)
-            ->assertStatus(429)
-            ->assertJsonStructure(['message'])
-            ->assertHeader('Retry-After')
-            ->assertHeader('Access-Control-Allow-Origin', '*')
-            ->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertHeader('Cache-Control', 'no-store, private');
-        // A page on another site may read when to ask again.
-        $this->assertStringContainsString('Retry-After', (string) $refused->headers->get('Access-Control-Expose-Headers'));
-        // Per address: another one is not held up.
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/api/v1/decks/'.$this->deck->id)->assertOk();
     }
 
     /**

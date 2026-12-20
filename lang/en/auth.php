@@ -31,6 +31,12 @@ return [
     'passkey_renamed' => 'The passkey has been renamed.',
     'passkey_name_required' => 'Please enter a name for the passkey.',
     'passkey_name_max' => 'The name may not be longer than :max characters.',
+    // The dashboard's API tokens (StoreApiTokenRequest).
+    'api_token_name_required' => 'Please enter a name for the token.',
+    'api_token_name_max' => 'The name may not be longer than :max characters.',
+    'api_token_name_invisible' => 'The name may not contain invisible or control characters.',
+    'api_token_limit' => 'An account may hold :max API tokens. Delete one to make another.',
+    'api_token_suspended' => 'Your account’s API access is suspended, so no new token can be made.',
     // After a password sign-in by an account with no passkey (OffersPasskey).
     'passkey_offer' => 'Welcome back, :name! If you like, you can also sign in with a passkey — your fingerprint, face or device PIN. Your password keeps working either way.',
     'passkey_offer_action' => 'Set up a passkey',

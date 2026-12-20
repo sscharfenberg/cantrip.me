@@ -66,6 +66,8 @@ $components: (
     "passkeys": co.$passkeys,
     // the dashboard's device rows (pages/Dashboard/Sessions) look like the passkey rows
     "devices": co.$passkeys,
+    // and so do its API token rows (pages/Dashboard/ApiTokens)
+    "api-tokens": co.$passkeys,
     "password-strength": co.$password-strength,
     "popover": co.$popover,
     "progress": co.$progress,

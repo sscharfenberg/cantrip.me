@@ -536,6 +536,44 @@
                 "toggle_label": "Mir zusätzlich eine Mail schicken",
                 "help": "Höchstens eine Mail pro Nacht, mit allen geänderten Decks.",
                 "submit": "Speichern"
+            },
+            "api_tokens": {
+                "link": "API",
+                "headline": "API-Tokens",
+                "intro": "Mit einem API-Token liest ein Server von dir die öffentliche API von cantrip.me als JSON. Bewahre ihn auf diesem Server auf, in seiner Konfiguration – nie im Skript einer Seite, wo jeder Besucher ihn lesen könnte. Ein Token wird nur einmal angezeigt: wenn du ihn erstellst.",
+                "limits": "Alle deine Tokens zusammen dürfen {perMinute} Anfragen pro Minute und {perDay} pro Tag (UTC) senden. Ein Konto, das diese Grenzen an {days} Tagen innerhalb von {within} Tagen überschreitet, verliert seinen API-Zugang.",
+                "help": "So funktioniert die API",
+                "suspended": "Der API-Zugang deines Kontos ist seit {date} gesperrt: Es hat die Grenzen zu oft überschritten. Jede Anfrage wird abgelehnt, und du kannst kein neues Token erstellen. In der Mail, die wir dir geschickt haben, steht, wie die Sperre aufgehoben wird.",
+                "full": "Dein Konto hat {max} Tokens, mehr sind nicht möglich. Lösche einen, um einen neuen zu erstellen.",
+                "list_label": "Deine API-Tokens",
+                "hint": "cantrip_…{hint}",
+                "added_on": "Erstellt am {date}",
+                "last_used": "Zuletzt benutzt: {date}",
+                "never_used": "noch nie",
+                "name_label": "Name des neuen Tokens",
+                "name_placeholder": "Welcher Server ihn benutzt, z. B. „meine Deck-Seite“",
+                "create": "Token erstellen",
+                "remove": "Löschen",
+                "remove_label": "API-Token „{name}“ löschen",
+                "removed": "API-Token „{name}“ gelöscht. Ein Server, der ihn noch benutzt, wird ab jetzt abgewiesen.",
+                "created_modal": {
+                    "header": "Dein neuer API-Token",
+                    "intro": "Kopiere den Token „{name}“ jetzt: Er wird nur dieses eine Mal angezeigt. Geht er verloren, lösche ihn und erstelle einen neuen.",
+                    "label": "Token",
+                    "server": "Sende ihn bei jeder Anfrage im Authorization-Header, als „Bearer“ und dahinter der Token. Bewahre ihn auf deinem Server auf – nie im Skript einer Seite.",
+                    "copy": "Kopieren",
+                    "copied": "Kopiert",
+                    "done": "Fertig"
+                },
+                "delete_modal": {
+                    "header": "API-Token löschen",
+                    "intro": "Möchtest du den API-Token „{name}“ löschen? Ein Server, der ihn noch benutzt, wird dann abgewiesen.",
+                    "confirm": "Löschen"
+                },
+                "errors": {
+                    "request": "Die Anfrage konnte nicht ausgeführt werden. Bitte versuche es noch einmal.",
+                    "throttled": "Zu viele Versuche. Bitte warte eine Minute und versuche es dann noch einmal."
+                }
             }
         },
         "about": {
@@ -1945,11 +1983,13 @@
             "api": {
                 "link": "API",
                 "title": "Öffentliche Deck-API",
-                "intro": "Jedes öffentliche Deck auf cantrip.me lässt sich als JSON lesen: Eine andere Seite kann es zeigen, testen oder importieren. Ein Konto oder Schlüssel ist dafür nicht nötig.",
+                "intro": "Jedes öffentliche Deck auf cantrip.me lässt sich vom Server einer anderen Seite als JSON lesen: Sie kann es zeigen, testen oder importieren. Jede Anfrage sendet einen API-Token, den du in deinem Dashboard erstellst.",
                 "intro_scope": "Die API liest nur öffentliche Decks, eines nach dem anderen, über die ID in der Adresse des Decks. Sie listet keine Decks auf und schreibt nichts. Ein Deck, das privat wird, antwortet ab diesem Moment mit 404.",
                 "request": {
                     "title": "Anfrage",
                     "id": "Die ID ist der letzte Teil der Adresse des Decks: Die Seite https://cantrip.me/decks/{id} liest man unter /api/v1/decks/{id}.",
+                    "token": "Sende deinen API-Token bei jeder Anfrage im Authorization-Header: „Authorization: Bearer“ und dahinter der Token. Du erstellst ihn in deinem Dashboard, wo er nur einmal angezeigt wird; bewahre ihn auf deinem Server auf, nie im Skript einer Seite.",
+                    "dashboard": "Deine API-Tokens",
                     "example": "Beispielanfrage",
                     "made_up": "Die Deck-ID in den Beispielen ist erfunden, diese Anfrage antwortet also mit 404: Setz die ID eines öffentlichen Decks ein. Die Karten-IDs in der Beispielantwort sind echte Scryfall-IDs."
                 },
@@ -2000,16 +2040,19 @@
                     "title": "Statuscodes",
                     "code": "Status",
                     "not_modified": "Das Deck hat sich seit dem gesendeten ETag nicht geändert.",
+                    "unauthorized": "Kein gültiger API-Token: Die Anfrage sendet keinen, einen fehlerhaften oder einen gelöschten.",
+                    "forbidden": "Der API-Zugang deines Kontos ist gesperrt: Seine Anfragen haben die Grenzen an zu vielen Tagen überschritten.",
                     "not_found": "Kein öffentliches Deck hat diese ID: Es ist privat, gelöscht oder hat nie existiert.",
                     "not_allowed": "Die API liest nur: nur GET (und HEAD).",
-                    "too_many": "Zu viele Anfragen von deiner Adresse. Retry-After sagt, wann du wieder fragen kannst.",
+                    "too_many": "Zu viele Anfragen: über den Grenzen unten, oder zu viele ohne gültigen Token von deiner Adresse. Retry-After sagt, wann du wieder fragen kannst.",
                     "errors": "Jede Antwort ist JSON; ein Fehler nennt seinen Grund unter \"message\" und sonst nichts, etwa \"No public deck with this id.\" Ein privates Deck, ein gelöschtes und eine ID, die es nie gab, nennen denselben Grund."
                 },
                 "limits": {
                     "title": "Grenzen und Caching",
-                    "rate": "{count} Anfragen pro Minute und Adresse. Antworten tragen X-RateLimit-Limit und X-RateLimit-Remaining.",
+                    "rate": "{perMinute} Anfragen pro Minute und {perDay} pro Tag (UTC) je Konto, für alle seine Tokens zusammen; auch ein 304 und ein 404 zählen. Antworten tragen X-RateLimit-Limit, X-RateLimit-Remaining und X-RateLimit-Reset für den Tag.",
+                    "suspension": "Ein Konto, das diese Grenzen an {days} Tagen innerhalb von {within} Tagen überschreitet, verliert seinen API-Zugang, bis wir ihn wieder freigeben.",
                     "etag": "Jede Antwort trägt ein ETag. Schick es in If-None-Match zurück, und ein unverändertes Deck antwortet mit 304 ohne Inhalt – häufiges Nachsehen kostet so wenig.",
-                    "cors": "Seiten auf jeder Website dürfen die API aus dem Browser lesen (Access-Control-Allow-Origin: *). Cookies werden weder gesendet noch gelesen.",
+                    "cors": "Die API ist für Server: Sie sendet keine CORS-Header, das Skript einer Seite kann sie also nicht lesen – ein Token in einer Seite gehörte jedem Besucher. Cookies werden weder gesendet noch gelesen.",
                     "json": "Die Antwort ist JSON, gleich was der Accept-Header der Anfrage sagt.",
                     "etag_example": "Beispiel einer bedingten Anfrage"
                 },

@@ -7,32 +7,27 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What every answer of the public API (`/api/v1/…`) carries, whatever its
- * status: readable from a page on any site, never indexed, and revalidated
- * by its ETag.
+ * What every answer of the public API (`/api/v1/…`) carries, whatever its status: never indexed,
+ * never stored by a shared cache, and revalidated by its ETag.
  *
- * - **CORS:** `Access-Control-Allow-Origin: *` and no credentials, so a page
- *   elsewhere can read a public deck with `fetch()`; the headers a caller
- *   needs to poll politely (ETag, the rate limit's) are exposed.
- * - **ETag:** a hash of the body. A request naming it in `If-None-Match`
- *   gets a 304 without a body. A hash of what is sent, not a timestamp,
- *   catches every change, a removed card included. Weak comparison, since
- *   nginx weakens the tag when it compresses the body.
- * - **Cache-Control:** `no-cache` — a cache may keep the answer but must ask
- *   again before using it, so a deck made private answers 404 at once.
+ * - **No CORS:** the API is for servers. A token in a page's script would be every visitor's, so
+ *   no `Access-Control-Allow-Origin` is sent and a browser on another site cannot read an answer
+ *   (`config/cors.php` covers no path).
+ * - **ETag:** a hash of the body. A request naming it in `If-None-Match` gets a 304 without a
+ *   body. A hash of what is sent, not a timestamp, catches every change, a removed card included.
+ *   Weak comparison, since nginx weakens the tag when it compresses the body.
+ * - **Cache-Control:** `private, no-cache` and `Vary: Authorization` — an answer depends on the
+ *   token (the account's statistics), so only the caller may keep it, and must ask again before
+ *   using it, so a deck made private answers 404 at once. Errors are `no-store`.
  */
 class PublicApiResponse
 {
-    /** Response headers a script on another site may read. */
-    private const EXPOSED_HEADERS = 'ETag, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining';
-
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        $response->headers->set('Access-Control-Allow-Origin', '*');
-        $response->headers->set('Access-Control-Expose-Headers', self::EXPOSED_HEADERS);
         $response->headers->set('X-Robots-Tag', 'noindex');
+        $response->setVary('Authorization', false);
 
         if ($response->getStatusCode() !== Response::HTTP_OK) {
             $response->headers->set('Cache-Control', 'no-store');
@@ -40,7 +35,7 @@ class PublicApiResponse
             return $response;
         }
 
-        $response->headers->set('Cache-Control', 'public, no-cache');
+        $response->headers->set('Cache-Control', 'private, no-cache');
         $response->setEtag(hash('sha256', (string) $response->getContent()));
         $response->isNotModified($request);
 

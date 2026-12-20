@@ -1,20 +1,63 @@
-# Public deck API
+# Public API
 
-Another site reads a public deck as JSON: to show it, playtest it or import it. No account and no key. The same
-documentation, for visitors, is the public page `/help/api` (`resources/app/pages/Guest/Help/ApiHelp.vue`). Change
-it, this file and the code together:
+Another site's server reads cantrip.me as JSON: public decks, to show, playtest or import them. Every request sends an
+API token, which a cantrip.me account makes on its dashboard; the API is for servers, not for scripts in a page. The
+same documentation, for visitors, is the public page `/help/api` (`resources/app/pages/Guest/Help/ApiHelp.vue`).
+Change it, this file and the code together:
 
 | Part | File |
 |------|------|
-| Route | `routes/api.php`, `prefix('v1')` |
-| Lookup | `app/Http/Controllers/Api/PublicDeckController.php` |
-| Shape | `app/Http/Resources/PublicApi/PublicDeckResource.php` |
+| Routes | `routes/api.php`, `prefix('v1')` |
+| Tokens | `app/Services/PublicApi/ApiTokens.php`, `app/Http/Middleware/AuthenticateApiToken.php` |
+| Limits, suspension | `app/Http/Middleware/ThrottlePublicApi.php`, `app/Services/PublicApi/ApiViolations.php`, `php artisan api:unsuspend` |
+| Dashboard | `app/Http/Controllers/User/ApiTokenController.php` |
 | Headers, ETag | `app/Http/Middleware/PublicApiResponse.php` |
-| Rate limit | `AppServiceProvider::PUBLIC_API_PER_MINUTE`, limiter `public-api` |
 | JSON errors | `bootstrap/app.php`, `shouldRenderJsonWhen` |
-| Tests | `tests/Feature/PublicDeckApiTest.php` |
+| Decks | `app/Http/Controllers/Api/PublicDeckController.php`, `app/Http/Resources/PublicApi/PublicDeckResource.php` |
+| Tests | `tests/Feature/PublicApi/`, `tests/Feature/PublicDeckApiTest.php` |
 
-## Request
+## Tokens
+
+A signed-in user makes a token in the dashboard's "API tokens" section: a name to tell it apart (which server holds
+it), then the password, unless confirmed in the last hours. The token is shown once, in full; the dashboard lists it
+afterwards by name, its last four characters, when it was made and when it was last used, and deletes it. An account
+holds at most 5 tokens, and its address gets a mail for every new one.
+
+A token reads what anyone may see — public decks — and nothing private, its own account's included.
+
+```bash
+curl -H "Authorization: Bearer cantrip_…" https://cantrip.me/api/v1/decks/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f
+```
+
+- **Format:** `cantrip_` and 40 letters and digits. Only its SHA-256 is stored (`api_tokens.token_hash`), with its
+  last four characters (`hint`) to tell it apart; a lost token is deleted and replaced, never shown again.
+- **Header only:** `Authorization: Bearer <token>`. A token anywhere else (a query string) is not read.
+- **Server to server:** no CORS header is sent (`config/cors.php` covers no path), so a page on another site cannot
+  read an answer. A token in a page's script would be every visitor's.
+- Without a valid token a request answers **401** with `WWW-Authenticate: Bearer realm="cantrip.me"`. An address
+  sending more than 10 refused requests a minute — without a valid token, or with a suspended account's — answers
+  **429** to them for the rest of the minute; a working token from the same address is never held up, since the
+  address may be shared.
+
+## Limits
+
+Per account, all of its tokens together — a second token buys no more:
+
+- **60 requests a minute** and **120 a day**, the day a calendar day in UTC.
+- Every request a valid token makes counts, whatever it answers: a 304 and a 404 too.
+- Every answer carries `X-RateLimit-Limit` (the day's limit), `X-RateLimit-Remaining` (what is left of it) and
+  `X-RateLimit-Reset` (the Unix time of the next UTC midnight). A request past either limit answers **429** with
+  `Retry-After` in seconds.
+- **Suspension:** refused requests are recorded per account and day (`api_violations`: the day and in how many minutes
+  requests were refused — at most one write a minute, so a client that keeps sending costs no writes — no address,
+  deleted after 90 days). An account refused on 3 different days within 7 has its API access
+  suspended: every request answers **403**, its address gets a mail, and the dashboard says so. Only
+  `php artisan api:unsuspend <email>` lifts it (without an address it lists the suspended accounts), and forgets the
+  days that led to it. The account is suspended, not the token, so a new token is no way around it.
+
+## Decks
+
+### Request
 
 ```
 GET /api/v1/decks/{id}
@@ -25,14 +68,14 @@ deck id in the examples is made up, so the request below answers 404; the card i
 Scryfall ids.
 
 ```bash
-curl -H "Accept: application/json" https://cantrip.me/api/v1/decks/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f
+curl -H "Authorization: Bearer cantrip_…" https://cantrip.me/api/v1/decks/0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f
 ```
 
-## Who sees what
+### Who sees what
 
-- **Public decks only, the same for every caller.** The routes in `routes/api.php` see no session, and the controller
+- **Public decks only, the same for every token.** The routes in `routes/api.php` see no session, and the controller
   looks the deck up itself rather than through the `{deck}` route binding, which lets an owner see their private
-  decks. A private deck, a deleted one, an unknown id and a malformed one all answer 404 — the owner signed in
+  decks. A private deck, a deleted one, an unknown id and a malformed one all answer 404 — the owner's own token
   included. A deck made private answers 404 from that moment.
 - **By id only.** No endpoint lists or searches public decks: a deck is shared by handing out its address, as on the
   site.
@@ -46,7 +89,7 @@ curl -H "Accept: application/json" https://cantrip.me/api/v1/decks/0193a5c4-7e2b
 - **No legality.** The deck page's rule check is not part of the answer.
 - **No owner switch.** Public means readable by anyone, on the page, as CSV or through the API.
 
-## Answer
+### Answer
 
 One object under `data`. Cards in each list are sorted by name, then by `scryfall_card_id`, so the same deck always gives
 the same bytes (and the same ETag).
@@ -135,15 +178,17 @@ Every card, in the command zone as in the lists, has the same fields.
 
 | Status | Meaning |
 |--------|---------|
-| 200 | The deck. |
+| 200 | The answer. |
 | 304 | Unchanged since the ETag sent in `If-None-Match`; no body. |
-| 404 | No public deck with this id, or an unknown path under `/api/v1`. |
+| 401 | No token, or one that is malformed, unknown or deleted. |
+| 403 | The account's API access is suspended. |
+| 404 | Nothing public with this id, or an unknown path under `/api/v1`. |
 | 405 | A method other than `GET` or `HEAD`. |
-| 429 | Past the rate limit; `Retry-After` says when to ask again. |
+| 429 | Past a limit; `Retry-After` says when to ask again. |
 
 Every answer is JSON, whatever the request's `Accept` header (`shouldRenderJsonWhen` in `bootstrap/app.php` for the
 errors no route's middleware sees). An error carries its reason under `message` and nothing else, the same on every
-server — a server running with `APP_DEBUG` (staging) adds no trace to a 404, 405 or 429:
+server — a server running with `APP_DEBUG` (staging) adds no trace:
 
 ```json
 {
@@ -153,23 +198,20 @@ server — a server running with `APP_DEBUG` (staging) adds no trace to a 404, 4
 
 A private deck, a deleted one and an id that never existed give the same reason.
 
-## Headers, limits and caching
+## Headers and caching
 
-- **Rate limit:** 60 requests a minute per client address (`public-api`), on top of nginx's own per-address limit.
-  Answers carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a 429 carries `Retry-After`.
 - **ETag:** a SHA-256 of the body, so it changes with every change of the answer, a removed card included. Sent back
-  in `If-None-Match`, an unchanged deck answers 304 without a body. Compared weakly: nginx turns the tag into
-  `W/"…"` when it compresses the answer.
-- **`Cache-Control: public, no-cache`** on a 200: a cache may keep the answer but must revalidate it before use, so a
-  deck made private is never served from a cache. Errors are `no-store`.
-- **CORS:** `Access-Control-Allow-Origin: *` without credentials, so a page on another site can `fetch()` a deck. The
-  ETag and rate-limit headers are exposed to scripts (`Access-Control-Expose-Headers`). Preflight requests (a script
-  sending `If-None-Match`) are answered by Laravel's `HandleCors` (`api/*`).
+  in `If-None-Match`, an unchanged answer is a 304 without a body — it still counts against the limits. Compared
+  weakly: nginx turns the tag into `W/"…"` when it compresses the answer.
+- **`Cache-Control: private, no-cache`** and **`Vary: Authorization`** on a 200: only the caller may keep an answer,
+  and must revalidate it before use, so a deck made private is never served from a cache. Errors are `no-store`.
+- **No CORS:** no `Access-Control-Allow-Origin`, not on a preflight either.
 - **No cookies:** the API's routes have no session, and the staging dev-server switch (`UseLocalDevServer`) leaves
   them alone.
-- **`X-Robots-Tag: noindex`:** search engines keep to the deck pages.
+- **`X-Robots-Tag: noindex`:** search engines keep to the pages.
 - **CSP:** the global policy is sent as on every response; a JSON answer is not affected by it.
-- **WAF:** a `GET` without a body carries no free text and needs no exclusion.
+- **WAF:** a `GET` without a body carries no free text and needs no exclusion; the `Authorization` header is no
+  request field.
 
 ## Stability
 

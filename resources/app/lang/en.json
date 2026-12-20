@@ -536,6 +536,44 @@
                 "toggle_label": "Also send me a mail",
                 "help": "At most one mail a night, listing every deck that changed.",
                 "submit": "Save"
+            },
+            "api_tokens": {
+                "link": "API",
+                "headline": "API tokens",
+                "intro": "With an API token, a server of yours reads the public API of cantrip.me as JSON. Keep it on that server, in its configuration – never in a page's script, where every visitor could read it. A token is shown only once, when you make it.",
+                "limits": "All of your tokens together may send {perMinute} requests a minute and {perDay} a day (UTC). An account that goes over these limits on {days} days within {within} days loses its API access.",
+                "help": "How the API works",
+                "suspended": "Your account's API access has been suspended since {date}: it went over the limits too often. Every request is refused, and no new token can be made. The mail we sent you says how to have it lifted.",
+                "full": "Your account holds {max} tokens, the most it may. Delete one to make another.",
+                "list_label": "Your API tokens",
+                "hint": "cantrip_…{hint}",
+                "added_on": "Made {date}",
+                "last_used": "Last used: {date}",
+                "never_used": "never",
+                "name_label": "Name of the new token",
+                "name_placeholder": "Which server holds it, e.g. “my deck site”",
+                "create": "Make a token",
+                "remove": "Delete",
+                "remove_label": "Delete API token “{name}”",
+                "removed": "API token “{name}” deleted. A server still using it is refused from now on.",
+                "created_modal": {
+                    "header": "Your new API token",
+                    "intro": "Copy the token “{name}” now: it is shown only this once. If it gets lost, delete it and make a new one.",
+                    "label": "Token",
+                    "server": "Send it in every request's Authorization header, as “Bearer” followed by the token. Keep it on your server – never in a page's script.",
+                    "copy": "Copy",
+                    "copied": "Copied",
+                    "done": "Done"
+                },
+                "delete_modal": {
+                    "header": "Delete API token",
+                    "intro": "Delete the API token “{name}”? A server still using it is refused from then on.",
+                    "confirm": "Delete"
+                },
+                "errors": {
+                    "request": "The request could not be completed. Please try again.",
+                    "throttled": "Too many attempts. Please wait a minute and try again."
+                }
             }
         },
         "about": {
@@ -1945,11 +1983,13 @@
             "api": {
                 "link": "API",
                 "title": "Public deck API",
-                "intro": "Every public deck on cantrip.me can be read as JSON: another site can show it, playtest it or import it. No account and no key are needed.",
+                "intro": "Every public deck on cantrip.me can be read as JSON by another site's server: to show it, playtest it or import it. Each request sends an API token, made on your dashboard.",
                 "intro_scope": "The API reads public decks only, one at a time, by the id in the deck's address. It lists no decks and writes nothing. A deck made private answers 404 from that moment.",
                 "request": {
                     "title": "Request",
                     "id": "The id is the last part of the deck's address: the page https://cantrip.me/decks/{id} is read at /api/v1/decks/{id}.",
+                    "token": "Send your API token with every request, in the Authorization header: \"Authorization: Bearer\" and the token. A token is made on your dashboard and shown there only once; keep it on your server, never in a page's script.",
+                    "dashboard": "Your API tokens",
                     "example": "Example request",
                     "made_up": "The deck id in the examples is made up, so this request answers 404: put in the id of a public deck. The card ids in the example answer are real Scryfall ids."
                 },
@@ -2000,16 +2040,19 @@
                     "title": "Status codes",
                     "code": "Status",
                     "not_modified": "The deck has not changed since the ETag you sent.",
+                    "unauthorized": "No valid API token: the request sends none, a malformed one, or one that was deleted.",
+                    "forbidden": "Your account's API access is suspended: its requests went over the limits on too many days.",
                     "not_found": "No public deck has this id: it is private, deleted or never existed.",
                     "not_allowed": "The API only reads: GET (and HEAD) only.",
-                    "too_many": "Too many requests from your address. Retry-After says when to ask again.",
+                    "too_many": "Too many requests: past the limits below, or too many without a valid token from your address. Retry-After says when to ask again.",
                     "errors": "Every answer is JSON; an error carries its reason under \"message\" and nothing else, for instance \"No public deck with this id.\" A private deck, a deleted one and an id that never existed give the same reason."
                 },
                 "limits": {
                     "title": "Limits and caching",
-                    "rate": "{count} requests a minute per address. Answers carry X-RateLimit-Limit and X-RateLimit-Remaining.",
+                    "rate": "{perMinute} requests a minute and {perDay} a day (UTC) per account, all of its tokens together; a 304 and a 404 count too. Answers carry X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset for the day.",
+                    "suspension": "An account that goes over these limits on {days} days within {within} days loses its API access until we lift it.",
                     "etag": "Every answer carries an ETag. Send it back in If-None-Match and an unchanged deck answers 304 without a body, so checking a deck often costs little.",
-                    "cors": "Pages on any site may read the API from the browser (Access-Control-Allow-Origin: *). No cookies are sent or read.",
+                    "cors": "The API is for servers: it sends no CORS headers, so a page's script cannot read it – a token in a page would be every visitor's. No cookies are sent or read.",
                     "json": "The answer is JSON whatever the request's Accept header says.",
                     "etag_example": "Example of a conditional request"
                 },

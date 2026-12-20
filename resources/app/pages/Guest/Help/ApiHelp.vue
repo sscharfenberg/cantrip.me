@@ -15,8 +15,14 @@ import { useBreadcrumbs } from "Composables/useBreadcrumbs.ts";
 const props = defineProps<{
     /** The API's base address on this server, e.g. https://cantrip.me/api/v1. */
     baseUrl: string;
-    /** Requests a minute one address may make. */
+    /** Requests a minute one account may make, all of its tokens together. */
     perMinute: number;
+    /** Requests a UTC day one account may make. */
+    perDay: number;
+    /** On how many days over the limits suspend an account … */
+    suspendAfterDays: number;
+    /** … within how many days. */
+    withinDays: number;
 }>();
 const { setBreadcrumbs } = useBreadcrumbs();
 setBreadcrumbs([{ labelKey: "pages.help.api.link" }]);
@@ -25,9 +31,10 @@ setBreadcrumbs([{ labelKey: "pages.help.api.link" }]);
 const EXAMPLE_ID = "0193a5c4-7e2b-7d41-9f0a-3c5e8b2d1a6f";
 /** The site's own address, for the deck page in the example answer. */
 const siteUrl = computed(() => props.baseUrl.replace(/\/api\/v1$/, ""));
-const request = computed(() => `curl -H "Accept: application/json" ${props.baseUrl}/decks/${EXAMPLE_ID}`);
+const request = computed(() => `curl -H "Authorization: Bearer cantrip_…" ${props.baseUrl}/decks/${EXAMPLE_ID}`);
 const conditional = computed(
-    () => `curl -H 'If-None-Match: "<ETag>"' -i ${props.baseUrl}/decks/${EXAMPLE_ID}\n\nHTTP/1.1 304 Not Modified`
+    () =>
+        `curl -H "Authorization: Bearer cantrip_…" -H 'If-None-Match: "<ETag>"' -i ${props.baseUrl}/decks/${EXAMPLE_ID}\n\nHTTP/1.1 304 Not Modified`
 );
 const answer = computed(() =>
     JSON.stringify(
@@ -110,6 +117,8 @@ const CARD_FIELDS = [
 /** The answers other than 200, and the key of what each means. */
 const STATUSES = [
     ["304", "not_modified"],
+    ["401", "unauthorized"],
+    ["403", "forbidden"],
     ["404", "not_found"],
     ["405", "not_allowed"],
     ["429", "too_many"]
@@ -130,6 +139,10 @@ const STATUSES = [
     <headline :size="3">{{ $t("pages.help.api.request.title") }}</headline>
     <code-block :label="$t('pages.help.api.request.title')">GET {{ baseUrl }}/decks/{id}</code-block>
     <paragraph>{{ $t("pages.help.api.request.id", { id: "{id}" }) }}</paragraph>
+    <paragraph>
+        {{ $t("pages.help.api.request.token") }}
+        <labelled-link href="/dashboard#apiTokensSection">{{ $t("pages.help.api.request.dashboard") }}</labelled-link>
+    </paragraph>
     <code-block :label="$t('pages.help.api.request.example')">{{ request }}</code-block>
     <paragraph>{{ $t("pages.help.api.request.made_up") }}</paragraph>
 
@@ -203,7 +216,8 @@ const STATUSES = [
 
     <headline :size="3">{{ $t("pages.help.api.limits.title") }}</headline>
     <ul class="list">
-        <li>{{ $t("pages.help.api.limits.rate", { count: perMinute }) }}</li>
+        <li>{{ $t("pages.help.api.limits.rate", { perMinute, perDay }) }}</li>
+        <li>{{ $t("pages.help.api.limits.suspension", { days: suspendAfterDays, within: withinDays }) }}</li>
         <li>{{ $t("pages.help.api.limits.etag") }}</li>
         <li>{{ $t("pages.help.api.limits.cors") }}</li>
         <li>{{ $t("pages.help.api.limits.json") }}</li>

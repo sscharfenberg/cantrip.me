@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Enums\DeckImportSource;
 use App\Enums\DeckSite;
 use App\Enums\ImportSource;
+use App\Http\Middleware\ThrottlePublicApi;
 use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Models\DefaultCard;
 use App\Models\OracleCard;
 use App\Models\Set;
 use App\Models\User;
-use App\Providers\AppServiceProvider;
 use App\Services\BracketSuggestionService;
+use App\Services\PublicApi\ApiViolations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -33,7 +34,10 @@ class HelpPageTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Guest/Help/ApiHelp')
                 ->where('baseUrl', url('/api/v1'))
-                ->where('perMinute', AppServiceProvider::PUBLIC_API_PER_MINUTE)
+                ->where('perMinute', ThrottlePublicApi::PER_MINUTE)
+                ->where('perDay', ThrottlePublicApi::PER_DAY)
+                ->where('suspendAfterDays', ApiViolations::SUSPEND_AFTER_DAYS)
+                ->where('withinDays', ApiViolations::WITHIN_DAYS)
             );
     }
 

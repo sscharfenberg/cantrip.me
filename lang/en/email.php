@@ -45,6 +45,22 @@ return [
         'action' => 'Show my passkeys',
     ],
 
+    'api_token_created' => [
+        'subject' => 'An API token was made for your account',
+        'line1' => 'An API token called “:name” was just made for your cantrip.me account. A server holding it can read public decks and containers and your account’s statistics.',
+        'line2' => 'If you made it, there is nothing more to do.',
+        'line3' => 'If you did not, somebody knows your password: delete the token on your dashboard and change your password there.',
+        'action' => 'Show my API tokens',
+    ],
+
+    'api_suspended' => [
+        'subject' => 'Your account’s API access is suspended',
+        'line1' => 'Requests made with your account’s API tokens went over the API’s limits on :days days within a week, so your account’s API access is suspended: every request answers 403 from now on.',
+        'line2' => 'The limits are :per_minute requests a minute and :per_day a day, for all of an account’s tokens together.',
+        'line3' => 'To have the suspension lifted, write to :contact and say what the requests were for.',
+        'action' => 'Read about the limits',
+    ],
+
     'password_changed' => [
         'subject' => 'Your password was changed',
         'line1' => 'The password of your cantrip.me account was just changed, and every other device signed in to your account was signed out.',

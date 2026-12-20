@@ -96,6 +96,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'deck_sort_default' => DeckSort::class,
             'collection_integration_enabled' => 'boolean',
             'deck_alert_mails' => 'boolean',
+            'api_suspended_at' => 'datetime',
         ];
     }
 
@@ -215,5 +216,15 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function decks(): HasMany
     {
         return $this->hasMany(Deck::class);
+    }
+
+    /**
+     * The tokens this user's servers read the public API with (ApiTokens).
+     *
+     * @return HasMany<ApiToken, User>
+     */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class);
     }
 }

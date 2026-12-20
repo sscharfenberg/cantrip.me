@@ -19,9 +19,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /** Requests a minute one address may make to the public API (`/api/v1/…`). */
-    public const PUBLIC_API_PER_MINUTE = 60;
-
     /** Combo lookups a minute one user — a guest by address — may make (`/api/decks/{deck}/combos`). */
     public const DECK_COMBOS_PER_MINUTE = 10;
 
@@ -61,10 +58,6 @@ class AppServiceProvider extends ServiceProvider
             || $container->visibility === ContainerVisibility::Public);
         self::bindVisible('cardStack', CardStack::class, fn (CardStack $stack, ?string $userId): bool => $stack->user_id === $userId
             || $stack->container?->visibility === ContainerVisibility::Public);
-
-        // The public API (`/api/v1/…`): per client address, on top of nginx's
-        // own limit. docs/api.md names the number — change both together.
-        RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(self::PUBLIC_API_PER_MINUTE)->by((string) $request->ip()));
 
         // The combo lookup reaches Commander Spellbook. A limiter of its own,
         // because an unnamed `throttle:n,m` counts every unnamed route's hits

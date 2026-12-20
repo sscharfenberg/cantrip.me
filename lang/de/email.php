@@ -45,6 +45,22 @@ return [
         'action' => 'Meine Passkeys anzeigen',
     ],
 
+    'api_token_created' => [
+        'subject' => 'Für dein Konto wurde ein API-Token erstellt',
+        'line1' => 'Für dein Konto bei cantrip.me wurde gerade ein API-Token mit dem Namen „:name“ erstellt. Ein Server, der ihn hat, kann öffentliche Decks und Container sowie die Statistiken deines Kontos lesen.',
+        'line2' => 'Wenn du ihn erstellt hast, ist nichts weiter zu tun.',
+        'line3' => 'Wenn nicht, kennt jemand dein Passwort: Lösche den Token in deinem Dashboard und ändere dort dein Passwort.',
+        'action' => 'Meine API-Tokens anzeigen',
+    ],
+
+    'api_suspended' => [
+        'subject' => 'Der API-Zugang deines Kontos ist gesperrt',
+        'line1' => 'Anfragen mit den API-Tokens deines Kontos haben die Grenzen der API an :days Tagen innerhalb einer Woche überschritten. Darum ist der API-Zugang deines Kontos gesperrt: Jede Anfrage wird ab jetzt mit 403 beantwortet.',
+        'line2' => 'Die Grenzen sind :per_minute Anfragen pro Minute und :per_day pro Tag, für alle Tokens eines Kontos zusammen.',
+        'line3' => 'Damit die Sperre aufgehoben wird, schreib an :contact und erkläre, wofür die Anfragen waren.',
+        'action' => 'Mehr über die Grenzen',
+    ],
+
     'password_changed' => [
         'subject' => 'Dein Passwort wurde geändert',
         'line1' => 'Das Passwort deines Kontos bei cantrip.me wurde gerade geändert, und alle anderen Geräte, auf denen du angemeldet warst, wurden abgemeldet.',
