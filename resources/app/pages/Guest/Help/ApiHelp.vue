@@ -160,7 +160,9 @@ const limited = computed(() =>
     <headline :size="3">{{ $t("pages.help.api.terms.title") }}</headline>
     <paragraph>{{ $t("pages.help.api.terms.intro") }}</paragraph>
     <ul class="list">
-        <li>{{ $t("pages.help.api.terms.non_commercial") }}</li>
+        <li>{{ $t("pages.help.api.terms.imports") }}</li>
+        <li>{{ $t("pages.help.api.terms.no_selling") }}</li>
+        <li>{{ $t("pages.help.api.terms.bulk") }}</li>
         <li>{{ $t("pages.help.api.terms.credit") }}</li>
         <li>{{ $t("pages.help.api.terms.private") }}</li>
         <li>{{ $t("pages.help.api.terms.account") }}</li>

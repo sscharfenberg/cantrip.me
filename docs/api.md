@@ -386,9 +386,14 @@ A private deck, a deleted one and an id that never existed give the same reason.
 
 The overview page states them; whoever makes a token agrees to them for every server that holds it:
 
-- Non-commercial use only: no selling access to the API or to what it answers, no paid service built on it.
-- cantrip.me named as the source wherever an answer is shown, with a link to the deck's or container's page (`url`).
-- A deck or container that answers 404 was made private or deleted: what was kept of it is removed.
+- Any site, commercial or not, may import a deck or container when one of its users asks for it — what the API is for.
+  The imported copy belongs to that user; the credit and 404 rules below do not apply to it.
+- No selling access to the API or to what it answers, no paid feature built on it: an import costs the site's users
+  nothing.
+- A deck or container is fetched because someone asked for it, never harvested in bulk (no crawling public decks into
+  a database of one's own).
+- Where a deck or container is shown as cantrip.me's, not as an imported copy: cantrip.me named as the source, with a
+  link to its page (`url`); when it answers 404 it was made private or deleted, and what was kept of it is removed.
 - An account's statistics are shown only as its owner wants.
 - Cards come as Scryfall ids; images and other card data come from Scryfall under its guidelines. The API passes on
   no data from other sites — no EDHREC rank, whose terms allow personal use only.

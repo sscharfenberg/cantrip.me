@@ -74,6 +74,24 @@ describe("ApiHelp", () => {
         expect(render().text()).toContain("pages.help.api.mission.text");
     });
 
+    it("lets any site import first in its terms, then names what stays forbidden, before the rules for showing decks as cantrip.me's", () => {
+        const terms = render()
+            .findAll("li")
+            .map(item => item.text())
+            .filter(text => text.startsWith("pages.help.api.terms."));
+
+        expect(terms).toEqual([
+            "pages.help.api.terms.imports",
+            "pages.help.api.terms.no_selling",
+            "pages.help.api.terms.bulk",
+            "pages.help.api.terms.credit",
+            "pages.help.api.terms.private",
+            "pages.help.api.terms.account",
+            "pages.help.api.terms.cards",
+            "pages.help.api.terms.limits"
+        ]);
+    });
+
     it("links each endpoint's page by a button below the introduction, and in the table with its icon", () => {
         const wrapper = render();
 
