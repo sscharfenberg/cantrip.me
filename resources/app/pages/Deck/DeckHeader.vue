@@ -238,9 +238,12 @@ const { formatPrice } = useFormatting();
 @use "Abstracts/colors" as c;
 @use "Abstracts/sizes" as s;
 
-:deep(.badge):not(.warning) {
+:deep(.badge):not(.warning),
+:deep(.visibility-badge) {
     padding: 0.2rem 0.5rem;
+}
 
+:deep(.badge):not(.warning) {
     background-color: map.get(c.$pages, "deck", "meta", "badge-background");
     color: map.get(c.$pages, "deck", "meta", "badge-surface");
 }
@@ -251,7 +254,15 @@ const { formatPrice } = useFormatting();
     white-space: pre-wrap;
 }
 
+/*
+ * Shaped like the other badges — their size, border and radius — since its colour sets it apart
+ * enough. Its own size is fixed, which the badge row could not stretch.
+ */
 :deep(.visibility-badge) {
+    width: auto;
+    height: auto;
+    border-width: map.get(s.$components, "badge", "border");
+
     border-radius: map.get(s.$components, "badge", "radius");
 }
 

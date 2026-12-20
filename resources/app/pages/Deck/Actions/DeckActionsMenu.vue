@@ -391,6 +391,7 @@ function onDeleteClick(): void {
                     {{ $t("pages.deck_print.link") }}
                 </button>
             </li>
+            <li v-if="edhrecUrl" class="popover-list__divider" aria-hidden="true" />
             <li v-if="edhrecUrl">
                 <a :href="edhrecUrl" target="_blank" rel="noopener" class="popover-list-item" @click="closePopover">
                     <icon name="edhrec" :size="1" />

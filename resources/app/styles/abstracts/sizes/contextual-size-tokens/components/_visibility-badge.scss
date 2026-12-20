@@ -4,6 +4,7 @@
 
 $visibility-badge: (
     "padding": 0.5rem,
+    "border": map.get(s.$border, "base"),
     "radius": 90dvw,
     "size": calc(map.get(s.$icons, "medium") + 0.5rem)
 );

@@ -51,12 +51,16 @@
         background-color: map.get(c.$components, "popover", "item-background");
         color: map.get(c.$components, "popover", "item-surface");
 
+        // Set, not inherited: a link would take its surroundings' italics and spacing (the deck title's
+        // around the deck menu), which a button does not.
         font-size: 1rem;
+        font-style: normal;
         font-weight: normal;
         line-height: 1;
         text-align: left;
         text-decoration: none;
         text-shadow: none;
+        letter-spacing: normal;
 
         cursor: pointer;
 
