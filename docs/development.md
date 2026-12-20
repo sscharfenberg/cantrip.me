@@ -12,10 +12,10 @@ Development runs against staging (`https://cantrip.local`, LAN only): its PHP is
 Staging is always used this way. It works only while staging's `.env` keeps `DEV_SERVER_URL=http://localhost:5173` active: with the line missing or commented out, `?dev-server=on` changes nothing, no error shows, and every page keeps loading the uploaded `public/build` — a change made on the workstation then seems not to work. Check it before a review:
 
 ```bash
-curl -sk "https://cantrip.local/?dev-server=on" | grep -c localhost:5173   # 2: the page loads from the dev server
+curl -sk "https://cantrip.local/?dev-server=on" | grep -o localhost:5173 | wc -l   # 2: the page loads from the dev server
 ```
 
-`0` means the line is gone from staging's `.env`; put it back (staging caches no configuration, so the next request reads it).
+The two are the Vite client and `main.ts`, written on one line, so count matches, not lines (`grep -c` answers 1). `0` means the line is gone from staging's `.env`; put it back (staging caches no configuration, so the next request reads it).
 
 ### `composer dev`
 
