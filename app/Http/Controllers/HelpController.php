@@ -11,12 +11,16 @@ use App\Enums\DeckImportSource;
 use App\Enums\DeckSite;
 use App\Enums\Finish;
 use App\Enums\ImportSource;
+use App\Http\Controllers\Api\PublicContainerController;
+use App\Http\Controllers\Api\PublicStatsController;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ThrottlePublicApi;
 use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Models\OracleCard;
 use App\Services\BracketSuggestionService;
 use App\Services\DeckCsvMappers\CantripDeckMapper;
 use App\Services\FirstPrintingService;
+use App\Services\PublicApi\ApiTokens;
 use App\Services\PublicApi\ApiViolations;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,8 +31,10 @@ use Inertia\Response;
 class HelpController extends Controller
 {
     /**
-     * The public deck API: how to read a public deck as JSON (docs/api.md
-     * holds the same for the repository — change both together).
+     * The public API's overview: its endpoints, tokens, limits, suspension,
+     * status codes, caching and terms of use, the numbers from the code
+     * that enforces them (docs/api.md holds the same for the repository —
+     * change both together).
      */
     public function api(): Response
     {
@@ -38,6 +44,43 @@ class HelpController extends Controller
             'perDay' => ThrottlePublicApi::PER_DAY,
             'suspendAfterDays' => ApiViolations::SUSPEND_AFTER_DAYS,
             'withinDays' => ApiViolations::WITHIN_DAYS,
+            'failuresPerMinute' => AuthenticateApiToken::FAILURES_PER_MINUTE,
+            'maxTokens' => ApiTokens::MAX_PER_USER,
+        ]);
+    }
+
+    /**
+     * The public API's deck endpoint: a public deck as JSON.
+     */
+    public function apiDecks(): Response
+    {
+        return Inertia::render('Guest/Help/ApiDecksHelp', [
+            'baseUrl' => url('/api/v1'),
+        ]);
+    }
+
+    /**
+     * The public API's container endpoint: a public container's cards, a
+     * page at a time.
+     */
+    public function apiContainers(): Response
+    {
+        return Inertia::render('Guest/Help/ApiContainersHelp', [
+            'baseUrl' => url('/api/v1'),
+            'perPage' => PublicContainerController::PER_PAGE,
+            'maxPerPage' => PublicContainerController::MAX_PER_PAGE,
+        ]);
+    }
+
+    /**
+     * The public API's statistics endpoints: the token's own account's and
+     * the whole site's.
+     */
+    public function apiStats(): Response
+    {
+        return Inertia::render('Guest/Help/ApiStatsHelp', [
+            'baseUrl' => url('/api/v1'),
+            'siteCacheMinutes' => intdiv(PublicStatsController::SITE_CACHE_SECONDS, 60),
         ]);
     }
 

@@ -600,7 +600,7 @@
             "preamble": "Preamble",
             "preamble_text": "With the following privacy policy, we would like to inform you about the types of your personal data (hereinafter also referred to as \"data\") that we process, for what purposes, and to what extent. This privacy policy applies to all processing of personal data carried out by us.",
             "gender_note": "The terms used are not gender-specific.",
-            "last_updated": "Last updated: November 23, 2026",
+            "last_updated": "Last updated: December 20, 2026",
             "controller": "Controller",
             "email_label": "Email address:",
             "processing_overview": "Overview of Processing",
@@ -683,6 +683,9 @@
             "registration_sessions_title": "Signed-in devices:",
             "registration_sessions_text": "While you are signed in, we keep a session for each device: the IP address and browser identification (user agent) of its last request and when that was. We show them only to you, on your dashboard, so you can recognise your devices and sign out one you do not know. A session is deleted when you sign out, when you sign it out from the dashboard, and otherwise expires two hours after its last request and is deleted the following night at the latest;",
             "registration_sessions_legal": "Contract performance and pre-contractual inquiries (Art. 6(1)(b) GDPR). Legitimate interests (Art. 6(1)(f) GDPR).",
+            "registration_api_title": "API tokens:",
+            "registration_api_text": "If you make API tokens on your dashboard, we store each token's name, a hash of the token – never the token itself –, its last four characters, when it was made and when it was last used. A server holding one of your tokens can read your account's statistics; you decide who gets a token. To enforce the API's limits, we count your account's requests per minute and per day, and record the days on which requests were refused, with the minutes in which that happened – without an address, for 90 days; if your account's API access is suspended, we store since when. Requests without a valid token are counted by IP address, for one minute only. Your tokens and these records are deleted when you delete them or your account; every new token is announced to you by mail;",
+            "registration_api_legal": "Contract performance and pre-contractual inquiries (Art. 6(1)(b) GDPR). Legitimate interests (Art. 6(1)(f) GDPR).",
             "mailtrap_title": "Mailtrap:",
             "mailtrap_text": "Sending the emails that belong to the user account: confirming the email address, the link for resetting the password, the reminder of the username. In doing so, Mailtrap processes the email address and the content of the email, which may contain the username. Railsware Products Studio LLC, the operator of Mailtrap, is based in the USA; the transfer to the USA is based on the EU-U.S. Data Privacy Framework and the standard contractual clauses in the data processing agreement;",
             "registration_noretention_title": "No data retention obligation:",
@@ -1982,83 +1985,208 @@
         "help": {
             "api": {
                 "link": "API",
-                "title": "Public deck API",
-                "intro": "Every public deck on cantrip.me can be read as JSON by another site's server: to show it, playtest it or import it. Each request sends an API token, made on your dashboard.",
-                "intro_scope": "The API reads public decks only, one at a time, by the id in the deck's address. It lists no decks and writes nothing. A deck made private answers 404 from that moment.",
-                "request": {
-                    "title": "Request",
-                    "id": "The id is the last part of the deck's address: the page https://cantrip.me/decks/{id} is read at /api/v1/decks/{id}.",
-                    "token": "Send your API token with every request, in the Authorization header: \"Authorization: Bearer\" and the token. A token is made on your dashboard and shown there only once; keep it on your server, never in a page's script.",
-                    "dashboard": "Your API tokens",
-                    "example": "Example request",
-                    "made_up": "The deck id in the examples is made up, so this request answers 404: put in the id of a public deck. The card ids in the example answer are real Scryfall ids."
+                "title": "Public API",
+                "intro": "Another site's server can read cantrip.me as JSON: public decks and containers, to show, playtest or import them, and statistics – an account's own and the whole site's. Every request sends an API token, which you make on your dashboard.",
+                "intro_scope": "The API only reads, one deck or container at a time by the id in its address; it lists nothing and writes nothing. A deck or container made private answers 404 from that moment.",
+                "overview_hint": "Tokens, limits, status codes and the terms of use are the same for every endpoint: the API overview explains them.",
+                "request": "Request",
+                "answer": "Answer",
+                "example_request": "Example request",
+                "example_answer": "Example answer",
+                "nav": {
+                    "label": "API help pages",
+                    "overview": "API overview",
+                    "decks": "Decks",
+                    "containers": "Containers",
+                    "stats": "Statistics"
                 },
-                "answer": {
-                    "title": "Answer",
-                    "intro": "A deck as one JSON object under \"data\". Cards in each list are sorted by name.",
-                    "example": "Example answer",
-                    "deck_fields": "Deck fields",
-                    "card_fields": "Card fields",
-                    "card_intro": "Every card, in the command zone as in the lists, has the same fields.",
-                    "not_sent": "The answer says nothing about the deck's owner or their collection: no user name, no copies they own, no prices. A card's finish is the one planned for the deck."
+                "endpoints": {
+                    "title": "Endpoints",
+                    "request": "Request",
+                    "reads": "Reads",
+                    "decks": "A public deck with its cards.",
+                    "containers": "A public container's cards, a page at a time.",
+                    "stats": "Your account's statistics, and the whole site's."
+                },
+                "tokens": {
+                    "title": "API tokens",
+                    "make": "Make a token on your dashboard: name it after the server that will hold it, and confirm your password. The token is shown once, in full; after that, the dashboard lists it by its name, its last four characters and when it was last used, and you can delete it there. An account holds at most {max} tokens, and its email address gets a mail for every new one.",
+                    "dashboard": "Your API tokens",
+                    "send": "Send the token with every request, in the Authorization header: \"Authorization: Bearer\" followed by the token.",
+                    "example": "Example request",
+                    "keep": "Keep a token on your server, in its configuration – never in a page's script or a public repository, where anyone could read it. Delete a token you no longer trust and make a new one.",
+                    "reads": "A token reads what anyone may see – public decks and containers, the site's statistics – and its own account's statistics. It reads nothing else private, not even its own account's private decks or containers."
+                },
+                "limits": {
+                    "title": "Limits",
+                    "rate": "{perMinute} requests a minute and {perDay} a day (UTC) per account, all of its tokens together. Every request counts, a 304 and a 404 too.",
+                    "headers": "Every answer names the day's limit: X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset, the Unix time of the next midnight UTC.",
+                    "too_many": "A request past either limit answers 429; Retry-After says how many seconds to wait before asking again.",
+                    "failures": "Refused requests from one address – without a valid token, or with a suspended account's – answer 429 past {failures} a minute, for the rest of that minute. A working token from the same address is never held up.",
+                    "headers_example": "The limit headers of an answer"
+                },
+                "suspension": {
+                    "title": "Suspension",
+                    "text": "Refused requests are recorded per account and day, without an address, and kept 90 days. An account refused on {days} days within {within} days loses its API access: every request with any of its tokens answers 403, and no new token can be made. Its owner gets a mail, and the dashboard shows the suspension.",
+                    "lift": "A suspension lasts until we lift it. To have it lifted, write to us and say what the requests were for:"
+                },
+                "status": {
+                    "title": "Status codes",
+                    "code": "Status",
+                    "not_modified": "Nothing has changed since the ETag you sent.",
+                    "unauthorized": "No valid API token: the request sends none, a malformed one, or one that was deleted.",
+                    "forbidden": "Your account's API access is suspended: its requests went over the limits on too many days.",
+                    "not_found": "Nothing public has this id – the deck or container is private, deleted or never existed – or the address is no endpoint.",
+                    "not_allowed": "The API only reads: GET (and HEAD) only.",
+                    "unprocessable": "A query value is out of range, such as a container's page or per_page; \"message\" names it.",
+                    "too_many": "Too many requests: past the limits, or too many refused requests from your address. Retry-After says when to ask again.",
+                    "errors": "Every answer is JSON; an error carries its reason under \"message\" and nothing else, for instance \"No public deck with this id.\" A private deck, a deleted one and an id that never existed give the same reason."
+                },
+                "caching": {
+                    "title": "Caching",
+                    "etag": "Every answer carries an ETag. Send it back in If-None-Match and an unchanged answer is 304, without a body: checking often costs little, though a 304 counts toward the limits too.",
+                    "json": "The answer is JSON whatever the request's Accept header says.",
+                    "cors": "The API is for servers: it sends no CORS headers, so a page's script cannot read it – a token in a page would be every visitor's. No cookies are sent or read.",
+                    "etag_example": "Example of a conditional request"
+                },
+                "terms": {
+                    "title": "Terms of use",
+                    "intro": "Whoever makes a token agrees to these terms for every server that holds it:",
+                    "non_commercial": "Non-commercial use only. cantrip.me is a non-commercial site: do not sell access to the API or to what it answers, and build no paid service on it.",
+                    "credit": "Name cantrip.me as the source wherever you show what the API answers, and link to the deck's or container's page (its url).",
+                    "private": "A deck or container that answers 404 was made private or deleted: remove what you kept of it, and stop showing it.",
+                    "account": "Account statistics belong to the token's account: show them only as its owner wants.",
+                    "cards": "The API names cards by Scryfall's ids. Images and other card data come from Scryfall, under its own guidelines. The API passes on no data from other sites, such as EDHREC's.",
+                    "limits": "Stay within the limits: keep answers a while and check them with their ETag rather than fetching them again and again. Never spread requests over several accounts to get around the limits.",
+                    "breach": "We may suspend the API access of an account that breaks these terms, and change the limits when the site needs it."
+                },
+                "stability": {
+                    "title": "Stability",
+                    "text": "Version 1 keeps its fields: new fields may be added, none is renamed or removed. A change that would break callers comes as /api/v2, beside v1."
                 },
                 "table": {
                     "field": "Field",
                     "type": "Type",
                     "meaning": "Meaning"
                 },
-                "deck": {
-                    "id": "The deck's id.",
-                    "name": "The deck's name.",
-                    "format": "The format, as Scryfall names it in its legalities: commander, oathbreaker, paupercommander, modern, …",
-                    "description": "The deck's description, or null.",
-                    "colors": "The deck's colours from its command zone, in WUBRG order; empty outside the commander formats.",
-                    "bracket": "The Commander bracket from 1 to 5, or null.",
-                    "url": "The deck's page on cantrip.me.",
-                    "updated_at": "When the deck or one of its cards last changed, in UTC.",
-                    "command_zone": "The command zone by role: commander, partner, signature_spell, partner_signature_spell and companion, each a card or null.",
-                    "main": "The main deck, without the command zone.",
-                    "sideboard": "The sideboard.",
-                    "maybeboard": "The maybeboard: cards considered, not part of the deck."
-                },
-                "card": {
-                    "name": "The card's name; a double-faced card's faces are joined with \" // \".",
-                    "quantity": "How many copies.",
-                    "scryfall_oracle_id": "Scryfall's oracle_id: the card, whatever its printing.",
-                    "scryfall_card_id": "Scryfall's id of the printing chosen for the deck.",
-                    "set": "The printing's set code, lower case.",
-                    "collector_number": "The printing's collector number.",
-                    "finish": "nonfoil, foil or etched.",
-                    "proxy": "true when the deck plans the card as a proxy.",
-                    "category": "The deck's own group the card is in, or null."
-                },
                 "images": {
                     "title": "Card images",
                     "text": "The answer holds no image addresses. Each card's scryfall_card_id gets its images from the {scryfall}, as Scryfall's guidelines describe."
                 },
-                "status": {
-                    "title": "Status codes",
-                    "code": "Status",
-                    "not_modified": "The deck has not changed since the ETag you sent.",
-                    "unauthorized": "No valid API token: the request sends none, a malformed one, or one that was deleted.",
-                    "forbidden": "Your account's API access is suspended: its requests went over the limits on too many days.",
-                    "not_found": "No public deck has this id: it is private, deleted or never existed.",
-                    "not_allowed": "The API only reads: GET (and HEAD) only.",
-                    "too_many": "Too many requests: past the limits below, or too many without a valid token from your address. Retry-After says when to ask again.",
-                    "errors": "Every answer is JSON; an error carries its reason under \"message\" and nothing else, for instance \"No public deck with this id.\" A private deck, a deleted one and an id that never existed give the same reason."
+                "decks": {
+                    "title": "Decks API",
+                    "intro": "Any public deck on cantrip.me as JSON: to show it, playtest it or import it.",
+                    "id": "The id is the last part of the deck's address: the page https://cantrip.me/decks/{id} is read at /api/v1/decks/{id}.",
+                    "made_up": "The deck id in the examples is made up, so this request answers 404: put in the id of a public deck. The card ids in the example answer are real Scryfall ids.",
+                    "scope": "Public decks only, the same for every token: a private deck answers 404, to its owner's token too.",
+                    "answer": "A deck as one JSON object under \"data\". Cards in each list are sorted by name.",
+                    "deck_fields": "Deck fields",
+                    "card_fields": "Card fields",
+                    "card_intro": "Every card, in the command zone as in the lists, has the same fields.",
+                    "not_sent": "The answer says nothing about the deck's owner or their collection: no user name, no copies they own, no prices. A card's finish is the one planned for the deck.",
+                    "deck": {
+                        "id": "The deck's id.",
+                        "name": "The deck's name.",
+                        "format": "The format, as Scryfall names it in its legalities: commander, oathbreaker, paupercommander, modern, …",
+                        "description": "The deck's description, or null.",
+                        "colors": "The deck's colours from its command zone, in WUBRG order; empty outside the commander formats.",
+                        "bracket": "The Commander bracket from 1 to 5, or null.",
+                        "url": "The deck's page on cantrip.me.",
+                        "updated_at": "When the deck or one of its cards last changed, in UTC. A card taken out moves no timestamp: compare ETags to notice every change.",
+                        "command_zone": "The command zone by role: commander, partner, signature_spell, partner_signature_spell and companion, each a card or null.",
+                        "main": "The main deck, without the command zone.",
+                        "sideboard": "The sideboard.",
+                        "maybeboard": "The maybeboard: cards considered, not part of the deck."
+                    },
+                    "card": {
+                        "name": "The card's name; a double-faced card's faces are joined with \" // \".",
+                        "quantity": "How many copies.",
+                        "scryfall_oracle_id": "Scryfall's oracle_id: the card, whatever its printing.",
+                        "scryfall_card_id": "Scryfall's id of the printing chosen for the deck.",
+                        "set": "The printing's set code, lower case.",
+                        "collector_number": "The printing's collector number.",
+                        "finish": "nonfoil, foil or etched.",
+                        "proxy": "true when the deck plans the card as a proxy.",
+                        "category": "The deck's own group the card is in, or null."
+                    }
                 },
-                "limits": {
-                    "title": "Limits and caching",
-                    "rate": "{perMinute} requests a minute and {perDay} a day (UTC) per account, all of its tokens together; a 304 and a 404 count too. Answers carry X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset for the day.",
-                    "suspension": "An account that goes over these limits on {days} days within {within} days loses its API access until we lift it.",
-                    "etag": "Every answer carries an ETag. Send it back in If-None-Match and an unchanged deck answers 304 without a body, so checking a deck often costs little.",
-                    "cors": "The API is for servers: it sends no CORS headers, so a page's script cannot read it – a token in a page would be every visitor's. No cookies are sent or read.",
-                    "json": "The answer is JSON whatever the request's Accept header says.",
-                    "etag_example": "Example of a conditional request"
+                "containers": {
+                    "title": "Containers API",
+                    "intro": "Any public container on cantrip.me – a binder, a deck box, a box – with its cards as JSON: to show a trade binder on your site, for instance.",
+                    "id": "The id is the last part of the container's address: the page https://cantrip.me/containers/{id} is read at /api/v1/containers/{id}.",
+                    "pages": "The cards come a page at a time: page from 1 (the first by default) and per_page from 1 to {maxPerPage} card stacks ({perPage} by default). Any other value answers 422; a page past the last answers with no cards.",
+                    "made_up": "The container id in the examples is made up, so this request answers 404: put in the id of a public container. The card ids in the example answer are real Scryfall ids.",
+                    "scope": "Public containers only, the same for every token: a private container answers 404, to its owner's token too.",
+                    "answer": "The container as one JSON object under \"data\", the page under \"meta\". Its cards are card stacks – copies of one printing with the same finish, language, condition and proxy flag – sorted by name, set and collector number, so a page holds the same cards as long as the container does.",
+                    "container_fields": "Container fields",
+                    "card_fields": "Card fields",
+                    "card_intro": "Every card stack has the same fields.",
+                    "page_fields": "Page fields",
+                    "not_sent": "The answer says nothing about the container's owner or their decks: no user name, no deck a card is reserved for, no prices.",
+                    "container": {
+                        "id": "The container's id.",
+                        "name": "The container's name.",
+                        "type": "binder, deckbox, display, box, cube, tin, Toploader or other.",
+                        "custom_type": "The owner's own word for an \"other\" container, or null.",
+                        "description": "The container's description, or null.",
+                        "url": "The container's page on cantrip.me.",
+                        "updated_at": "When the container or one of the cards in it last changed, in UTC. A card taken out moves no timestamp: compare ETags to notice every change.",
+                        "card_count": "Copies in the container, on all pages together.",
+                        "cards": "This page's card stacks."
+                    },
+                    "card": {
+                        "name": "The printing's name; a double-faced card's faces are joined with \" // \".",
+                        "quantity": "How many copies.",
+                        "scryfall_oracle_id": "Scryfall's oracle_id: the card, whatever its printing.",
+                        "scryfall_card_id": "Scryfall's id of the printing.",
+                        "set": "The printing's set code, lower case.",
+                        "collector_number": "The printing's collector number.",
+                        "finish": "nonfoil, foil or etched.",
+                        "language": "The copies' language: en, de, fr, it, es, pt, ja, ko, zhs, zht, ru or ph.",
+                        "condition": "mint, near_mint, excellent, good, light_played, played or poor; null where the owner named none.",
+                        "proxy": "true when the copies are proxies."
+                    },
+                    "page": {
+                        "page": "This page.",
+                        "per_page": "Card stacks a page holds.",
+                        "total": "Card stacks in the container.",
+                        "last_page": "The last page that holds cards; 1 for an empty container."
+                    }
                 },
-                "stability": {
-                    "title": "Stability",
-                    "text": "Version 1 keeps its fields: new fields may be added, none is renamed or removed. A change that would break callers comes as /api/v2, beside v1."
+                "stats": {
+                    "title": "Statistics API",
+                    "intro": "The statistics the decks and collection pages show, as JSON: your own account's, and the whole site's as the welcome page counts them.",
+                    "account": "/stats/account: the token's own account – its decks, private ones included, and its collection. The only answer about a single account, and only ever the token's own.",
+                    "site": "/stats/site: every deck and collection on cantrip.me together. Kept {minutes} minutes, so it changes at most that often.",
+                    "answer": "Both answer the same fields, card_types only for the account. Worth is in the currency the token's account uses (currency): a proxy is worth nothing, and neither is a card without a price. The account's figures price its decks' claimed copies by the cards in its collection, as its decks page does; the site's price every deck by its plan. Unlike the pages' charts, no count is folded into an \"other\" slice.",
+                    "stats_fields": "Answer fields",
+                    "deck_fields": "Deck statistics",
+                    "collection_fields": "Collection statistics",
+                    "not_sent": "The statistics name no deck, private or public, and the account's answer holds nothing of other accounts.",
+                    "fields": {
+                        "currency": "eur or usd: the currency of every worth and price.",
+                        "decks": "The deck statistics, below.",
+                        "collection": "The collection statistics, below."
+                    },
+                    "deck": {
+                        "total": "Decks, archived ones included.",
+                        "worth": "total, average and median of the decks' worth.",
+                        "formats": "Decks per format, most first.",
+                        "states": "Decks per state: planned, built, archived.",
+                        "colors": "Decks with each colour (W, U, B, R, G) in their colour identity.",
+                        "card_types": "/stats/account only: copies of each card type in the main decks, command zones and companions, most first; a card of two types counts in both."
+                    },
+                    "collection": {
+                        "cards": "Copies.",
+                        "unique_cards": "Printings.",
+                        "containers": "Containers.",
+                        "worth": "What the copies are worth.",
+                        "container_types": "Containers per type, most first.",
+                        "rarities": "Copies per rarity: common, uncommon, rare, mythic.",
+                        "top_sets": "The five sets with the most copies: code, name and cards.",
+                        "most_valuable_card": "The card with the highest price for one copy: name, price and printings_owned; null without cards.",
+                        "most_owned_card": "The card with the most copies, basic lands left out: name, copies and printings_owned; null without cards."
+                    }
                 }
             },
             "import": {

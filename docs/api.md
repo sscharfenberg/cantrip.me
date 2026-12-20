@@ -1,9 +1,12 @@
 # Public API
 
 Another site's server reads cantrip.me as JSON: public decks and containers, to show, playtest or import them, and
-statistics — its own account's and the whole site's. Every request sends an API token, which a cantrip.me account makes on its dashboard; the API is for servers, not for scripts in a page. The
-same documentation, for visitors, is the public page `/help/api` (`resources/app/pages/Guest/Help/ApiHelp.vue`).
-Change it, this file and the code together:
+statistics — its own account's and the whole site's. Every request sends an API token, which a cantrip.me account
+makes on its dashboard; the API is for servers, not for scripts in a page. The same documentation, for visitors, is on
+public pages: `/help/api`, the overview (tokens, limits, suspension, status codes, caching, terms of use), and a page
+for each endpoint, `/help/api/decks`, `/help/api/containers` and `/help/api/stats`
+(`resources/app/pages/Guest/Help/Api*Help.vue`, their numbers from the code through `HelpController`). Change them,
+this file and the code together:
 
 | Part | File |
 |------|------|
@@ -16,7 +19,8 @@ Change it, this file and the code together:
 | Decks | `app/Http/Controllers/Api/PublicDeckController.php`, `app/Http/Resources/PublicApi/PublicDeckResource.php` |
 | Containers | `app/Http/Controllers/Api/PublicContainerController.php`, `app/Http/Resources/PublicApi/PublicContainerResource.php` |
 | Statistics | `app/Http/Controllers/Api/PublicStatsController.php`, `app/Services/PublicApi/PublicStats.php`, `app/Services/StatsService.php` |
-| Tests | `tests/Feature/PublicApi/`, `tests/Feature/PublicDeckApiTest.php` |
+| Help pages | `resources/app/pages/Guest/Help/Api*Help.vue`, `ApiFieldTable.vue`, `ApiHelpNav.vue`, `app/Http/Controllers/HelpController.php` |
+| Tests | `tests/Feature/PublicApi/`, `tests/Feature/PublicDeckApiTest.php`, `resources/app/pages/Guest/Help/__tests__/` |
 
 ## Tokens
 
@@ -372,6 +376,21 @@ A private deck, a deleted one and an id that never existed give the same reason.
 - **CSP:** the global policy is sent as on every response; a JSON answer is not affected by it.
 - **WAF:** a `GET` without a body carries no free text and needs no exclusion; the `Authorization` header is no
   request field.
+
+## Terms of use
+
+The overview page states them; whoever makes a token agrees to them for every server that holds it:
+
+- Non-commercial use only: no selling access to the API or to what it answers, no paid service built on it.
+- cantrip.me named as the source wherever an answer is shown, with a link to the deck's or container's page (`url`).
+- A deck or container that answers 404 was made private or deleted: what was kept of it is removed.
+- An account's statistics are shown only as its owner wants.
+- Cards come as Scryfall ids; images and other card data come from Scryfall under its guidelines. The API passes on
+  no data from other sites — no EDHREC rank, whose terms allow personal use only.
+- Within the limits: answers kept a while and checked by ETag, never spread over several accounts.
+
+An account that breaks them may have its API access suspended (`users.api_suspended_at`, set by hand), lifted like any
+other suspension by `php artisan api:unsuspend`.
 
 ## Stability
 

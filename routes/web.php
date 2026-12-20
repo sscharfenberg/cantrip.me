@@ -56,6 +56,12 @@ Route::get('/b+r', [BannedRestrictedController::class, 'show'])
     ->name('banned_restricted');
 Route::get('/help/api', [HelpController::class, 'api'])
     ->name('help.api');
+Route::get('/help/api/decks', [HelpController::class, 'apiDecks'])
+    ->name('help.api.decks');
+Route::get('/help/api/containers', [HelpController::class, 'apiContainers'])
+    ->name('help.api.containers');
+Route::get('/help/api/stats', [HelpController::class, 'apiStats'])
+    ->name('help.api.stats');
 Route::get('/help/import', [HelpController::class, 'import'])
     ->name('help.import');
 Route::get('/help/brackets', [HelpController::class, 'brackets'])

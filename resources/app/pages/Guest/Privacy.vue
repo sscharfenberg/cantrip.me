@@ -224,6 +224,13 @@ setBreadcrumbs([{ labelKey: "pages.privacy.link" }]);
             {{ $t("pages.privacy.registration_sessions_legal") }}
         </li>
         <li>
+            <strong>{{ $t("pages.privacy.registration_api_title") }} </strong>{{
+                $t("pages.privacy.registration_api_text")
+            }}
+            <strong>{{ $t("pages.privacy.legal_basis_label") }}</strong>
+            {{ $t("pages.privacy.registration_api_legal") }}
+        </li>
+        <li>
             <strong>{{ $t("pages.privacy.mailtrap_title") }} </strong>{{ $t("pages.privacy.mailtrap_text") }}
             <strong>{{ $t("pages.privacy.service_provider") }}</strong> Railsware Products Studio LLC, 117 E Colorado
             Blvd, Suite 600, Office 650, Pasadena, CA 91105, USA;<br />

@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Enums\DeckImportSource;
 use App\Enums\DeckSite;
 use App\Enums\ImportSource;
+use App\Http\Controllers\Api\PublicContainerController;
+use App\Http\Controllers\Api\PublicStatsController;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ThrottlePublicApi;
 use App\Http\Requests\Decks\ParseDeckListRequest;
 use App\Models\DefaultCard;
@@ -12,6 +15,7 @@ use App\Models\OracleCard;
 use App\Models\Set;
 use App\Models\User;
 use App\Services\BracketSuggestionService;
+use App\Services\PublicApi\ApiTokens;
 use App\Services\PublicApi\ApiViolations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -38,6 +42,35 @@ class HelpPageTest extends TestCase
                 ->where('perDay', ThrottlePublicApi::PER_DAY)
                 ->where('suspendAfterDays', ApiViolations::SUSPEND_AFTER_DAYS)
                 ->where('withinDays', ApiViolations::WITHIN_DAYS)
+                ->where('failuresPerMinute', AuthenticateApiToken::FAILURES_PER_MINUTE)
+                ->where('maxTokens', ApiTokens::MAX_PER_USER)
+            );
+    }
+
+    /** Each endpoint has a page of its own, with the numbers the API enforces. */
+    #[Test]
+    public function a_guest_reads_each_api_endpoints_help(): void
+    {
+        $this->get('/help/api/decks')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Guest/Help/ApiDecksHelp')
+                ->where('baseUrl', url('/api/v1'))
+            );
+        $this->get('/help/api/containers')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Guest/Help/ApiContainersHelp')
+                ->where('baseUrl', url('/api/v1'))
+                ->where('perPage', PublicContainerController::PER_PAGE)
+                ->where('maxPerPage', PublicContainerController::MAX_PER_PAGE)
+            );
+        $this->get('/help/api/stats')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Guest/Help/ApiStatsHelp')
+                ->where('baseUrl', url('/api/v1'))
+                ->where('siteCacheMinutes', intdiv(PublicStatsController::SITE_CACHE_SECONDS, 60))
             );
     }
 

@@ -12,64 +12,89 @@ const render = () =>
             perMinute: 61,
             perDay: 121,
             suspendAfterDays: 4,
-            withinDays: 8
+            withinDays: 8,
+            failuresPerMinute: 11,
+            maxTokens: 6
         }
     });
 
-/** The first column of each table, which names the fields. */
-const tableFields = (wrapper: ReturnType<typeof render>, index: number): string[] =>
-    wrapper
-        .findAll("table")
-        [index].findAll("tbody tr td:first-child")
-        .map(cell => cell.text());
-
 describe("ApiHelp", () => {
-    it("names this server's address in the request examples", () => {
-        const blocks = render().findAll(".code-block").map(block => block.text());
+    it("names this server's address in its example requests, each sending the token", () => {
+        const requests = render()
+            .findAll(".code-block")
+            .map(block => block.text())
+            .filter(block => block.startsWith("curl"));
 
-        expect(blocks[0]).toBe("GET https://cantrip.example/api/v1/decks/{id}");
-        expect(blocks[1]).toContain("https://cantrip.example/api/v1/decks/");
+        expect(requests).toHaveLength(2);
+        requests.forEach(block => {
+            expect(block).toContain('-H "Authorization: Bearer cantrip_…"');
+            expect(block).toContain("https://cantrip.example/api/v1/stats/account");
+        });
     });
 
-    it("documents exactly the fields its example answer has, for the deck and for a card", () => {
-        const wrapper = render();
-        const example = JSON.parse(wrapper.findAll(".code-block")[2].text()) as {
-            data: Record<string, unknown> & { main: Record<string, unknown>[] };
-        };
-
-        expect(tableFields(wrapper, 0)).toEqual(Object.keys(example.data));
-        expect(tableFields(wrapper, 1)).toEqual(Object.keys(example.data.main[0]));
-        expect(example.data.url).toBe(`https://cantrip.example/decks/${example.data.id}`);
-    });
-
-    it("states the limits it was given", () => {
+    it("states the numbers it was given", () => {
         setTestMessages({
             de: {
                 pages: {
                     help: {
                         api: {
+                            tokens: { make: "höchstens {max}" },
                             limits: {
                                 rate: "{perMinute} pro Minute, {perDay} pro Tag",
-                                suspension: "{days} Tage in {within}"
-                            }
+                                failures: "{failures} abgewiesene"
+                            },
+                            suspension: { text: "{days} Tage in {within}" }
                         }
                     }
                 }
             }
         });
 
-        const text = render().text();
+        const wrapper = render();
+        const text = wrapper.text();
+        expect(text).toContain("höchstens 6");
         expect(text).toContain("61 pro Minute, 121 pro Tag");
+        expect(text).toContain("11 abgewiesene");
         expect(text).toContain("4 Tage in 8");
+        expect(wrapper.findAll(".code-block").some(block => block.text().includes("X-RateLimit-Limit: 121"))).toBe(
+            true
+        );
     });
 
-    it("sends the token in every example request", () => {
-        const blocks = render()
-            .findAll("pre")
-            .map(block => block.text());
+    it("links every endpoint's page, the dashboard's tokens and the address that lifts a suspension", () => {
+        const hrefs = render()
+            .findAll("a")
+            .map(link => link.attributes("href"));
 
-        const requests = blocks.filter(block => block.startsWith("curl"));
-        expect(requests.length).toBeGreaterThan(1);
-        requests.forEach(block => expect(block).toContain('-H "Authorization: Bearer cantrip_…"'));
+        expect(hrefs).toEqual(
+            expect.arrayContaining([
+                "/help/api/decks",
+                "/help/api/containers",
+                "/help/api/stats",
+                "/dashboard#apiTokensSection",
+                "mailto:admin@cantrip.me"
+            ])
+        );
+    });
+
+    it("lists each endpoint's requests, and every status code the API answers with", () => {
+        const wrapper = render();
+        const [endpoints, statuses] = wrapper.findAll("table");
+
+        expect(endpoints.findAll("code").map(code => code.text())).toEqual([
+            "GET /api/v1/decks/{id}",
+            "GET /api/v1/containers/{id}",
+            "GET /api/v1/stats/account",
+            "GET /api/v1/stats/site"
+        ]);
+        expect(statuses.findAll("tbody tr td:first-child").map(cell => cell.text())).toEqual([
+            "304",
+            "401",
+            "403",
+            "404",
+            "405",
+            "422",
+            "429"
+        ]);
     });
 });
