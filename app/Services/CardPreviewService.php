@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Collection;
  * {@see CardStackPreviewController} response:
  * name, the printing's flavor name, images, set, artist, collector_number, single-card price for
  * the requested currency (nonfoil), the market prices of each finish in
- * both currencies, scryfall_uri and the full legalities matrix. Stack-specific extras (`amount`, `condition`,
+ * both currencies, scryfall_uri, the EDHREC link and rank and the full legalities matrix. Stack-specific extras (`amount`, `condition`,
  * `finish`, `language`, `created_at`, `updated_at`, `total_price`,
  * `claims`) live in the stack controller and are merged on top.
  */
@@ -67,6 +67,10 @@ class CardPreviewService
                 Currency::Usd->value => $pricesIn(Currency::Usd),
             ],
             'scryfall_uri' => $card->oracle?->scryfall_uri,
+            // The card on EDHREC, as Scryfall links it, and its popularity
+            // there (1 is the most played); null where Scryfall has none.
+            'edhrec_uri' => $card->oracle?->edhrec_uri,
+            'edhrec_rank' => $card->oracle?->edhrec_rank,
             'produced_mana' => $card->oracle?->produced_mana
                 ? str_split($card->oracle->produced_mana)
                 : null,

@@ -1,0 +1,28 @@
+@use "sass:map"; // https://sass-lang.com/documentation/modules/map
+@use "sass:color"; // https://sass-lang.com/documentation/modules/color
+@use "../../global-color-tokens" as c;
+
+// a deck's combos (components/Deck/Combos): framed like the history's changes, the card a combo
+// misses marked in the warning colour, its results and requirements as chips
+$deck-combos: (
+    "combo": (
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.5),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.4)
+            ),
+        "background": light-dark(map.get(c.$grey, "astral"), color.adjust(map.get(c.$grey, "ebony"), $alpha: -0.25))
+    ),
+    "missing": light-dark(map.get(c.$state, "light", "warning", "color"), map.get(c.$state, "dark", "warning", "color")),
+    "chip": (
+        "background": light-dark(
+                color.adjust(map.get(c.$grey, "iron"), $alpha: -0.65),
+                color.adjust(map.get(c.$grey, "asher"), $alpha: -0.35)
+            ),
+        "border": light-dark(
+                color.adjust(map.get(c.$grey, "slate"), $alpha: -0.6),
+                color.adjust(map.get(c.$grey, "charcoal"), $alpha: -0.5)
+            ),
+        "surface": light-dark(map.get(c.$grey, "black"), map.get(c.$grey, "white"))
+    ),
+    "hint": light-dark(map.get(c.$grey, "asher"), map.get(c.$grey, "iron"))
+);

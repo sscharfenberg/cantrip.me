@@ -159,6 +159,15 @@
         margin: 1rem 0 0;
         gap: 1rem;
     }
+
+    // The links to the card on other sites (Scryfall, EDHREC).
+    &__links {
+        display: flex;
+        flex-wrap: wrap;
+
+        margin: 1lh 0 0;
+        gap: 0.5rem;
+    }
 }
 
 @include m.theme-dark(".preview__set img") {

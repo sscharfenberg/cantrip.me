@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { edhrecDeckUrl } from "@/utils/edhrec.ts";
 import type { UnavailableCard } from "@/utils/unavailableCards.ts";
 import ColorIdentity from "Components/Card/ColorIdentity.vue";
 import DeckAlertsBox from "Components/Deck/Alerts/DeckAlertsBox.vue";
@@ -149,6 +150,13 @@ const deckActionsTarget = computed<DeckActionsTarget>(() => ({
     has_description: props.deck.description !== null && props.deck.description !== "",
     has_image: props.deck.hero_card !== null
 }));
+/** The command zone's page on EDHREC — the commander's, or the pair's; null for a deck EDHREC does not describe. */
+const edhrecUrl = computed(() =>
+    edhrecDeckUrl(
+        props.deck.format,
+        (props.commanders ?? []).map(commander => commander.name)
+    )
+);
 const { t } = useI18n();
 const { formatPrice } = useFormatting();
 </script>
@@ -169,6 +177,7 @@ const { formatPrice } = useFormatting();
                 :has-unclaimed-cards="hasUnclaimedCards"
                 :unavailable-cards="unavailableCards"
                 :containers="isOwner ? containers : undefined"
+                :edhrec-url="edhrecUrl"
                 status-in-badges
             />
         </header>

@@ -35,6 +35,12 @@ class OracleCardsService extends ScryfallService
     /** Width of `oracle_cards.type_line`; see {@see combinedTypeLine()}. */
     private const TYPE_LINE_MAX = 160;
 
+    /** Width of `oracle_cards.edhrec_uri`. */
+    private const EDHREC_URI_MAX = 512;
+
+    /** Where every EDHREC link Scryfall hands over must point. */
+    private const EDHREC_URI_PREFIX = 'https://edhrec.com/';
+
     /**
      * Columns this importer writes that arrived after the table's original
      * migration, and so can be absent on a host that has not migrated yet.
@@ -108,6 +114,8 @@ class OracleCardsService extends ScryfallService
         if (array_key_exists('produced_mana', $card) && is_array($card['produced_mana']) && count($card['produced_mana']) > 0) {
             $arr['produced_mana'] = implode('', $card['produced_mana']);
         }
+        $arr['edhrec_rank'] = self::edhrecRank($card);
+        $arr['edhrec_uri'] = self::edhrecUri($card);
         // insert into db
         try {
             DB::table($this->oracleCardsTable)->insert($arr);
@@ -170,6 +178,41 @@ class OracleCardsService extends ScryfallService
         }
 
         return $line;
+    }
+
+    /**
+     * The card's popularity on EDHREC — 1 is the card most Commander decks
+     * play — or null where EDHREC ranks it not (Scryfall leaves the field out)
+     * or Scryfall sends something that is no positive whole number.
+     *
+     * @param  array  $card  A single card object from the oracle_cards bulk JSON.
+     */
+    public static function edhrecRank(array $card): ?int
+    {
+        $rank = $card['edhrec_rank'] ?? null;
+
+        return is_int($rank) && $rank > 0 ? $rank : null;
+    }
+
+    /**
+     * Scryfall's link to the card on EDHREC (`related_uris.edhrec`), or null.
+     *
+     * The page renders it as a link, so anything but an https address on
+     * edhrec.com — or one wider than the column — is dropped rather than
+     * stored: the bulk file is trusted to describe cards, not to choose where
+     * the app sends its users.
+     *
+     * @param  array  $card  A single card object from the oracle_cards bulk JSON.
+     */
+    public static function edhrecUri(array $card): ?string
+    {
+        $uri = $card['related_uris']['edhrec'] ?? null;
+
+        if (! is_string($uri) || strlen($uri) > self::EDHREC_URI_MAX || ! str_starts_with($uri, self::EDHREC_URI_PREFIX)) {
+            return null;
+        }
+
+        return $uri;
     }
 
     /**

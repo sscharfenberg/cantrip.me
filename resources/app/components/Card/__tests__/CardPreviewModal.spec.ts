@@ -316,3 +316,59 @@ describe("CardPreviewModal — what your copies are", () => {
         expect(row.querySelector(".deck-copies__marker--lang-ja")).not.toBeNull();
     });
 });
+
+describe("CardPreviewModal — EDHREC", () => {
+    /** The details list as label → value pairs. */
+    const details = (): Record<string, string> =>
+        Object.fromEntries(
+            [...document.querySelectorAll(".cardstack-preview__details dt")].map(dt => [
+                dt.textContent?.trim() ?? "",
+                dt.nextElementSibling?.textContent?.trim() ?? ""
+            ])
+        );
+    const links = (): { href: string | null; text: string; icon: string | null }[] =>
+        [...document.querySelectorAll<HTMLAnchorElement>(".cardstack-preview__links a")].map(a => ({
+            href: a.getAttribute("href"),
+            text: a.textContent?.trim() ?? "",
+            icon: a.querySelector("use")?.getAttribute("xlink:href") ?? null
+        }));
+
+    it("lists the card's EDHREC rank, grouped in the reader's language", async () => {
+        await open({ ...payload(), edhrec_rank: 12345 });
+
+        expect(details()["components.card_preview.edhrec_rank"]).toBe("#12.345");
+    });
+
+    it("lists no rank for a card EDHREC does not rank", async () => {
+        await open({ ...payload(), edhrec_rank: null });
+
+        expect(Object.keys(details())).not.toContain("components.card_preview.edhrec_rank");
+    });
+
+    it("links the card on Scryfall and on EDHREC, the EDHREC link with EDHREC's logo", async () => {
+        await open({
+            ...payload(),
+            scryfall_uri: "https://scryfall.com/card/ecl/145",
+            edhrec_uri: "https://edhrec.com/route/?cc=Hexing+Squelcher"
+        });
+
+        expect(links()).toEqual([
+            {
+                href: "https://scryfall.com/card/ecl/145",
+                text: "components.card_preview.scryfall",
+                icon: expect.stringContaining("external-link")
+            },
+            {
+                href: "https://edhrec.com/route/?cc=Hexing+Squelcher",
+                text: "components.card_preview.edhrec",
+                icon: expect.stringContaining("edhrec")
+            }
+        ]);
+    });
+
+    it("offers no link where Scryfall names none", async () => {
+        await open({ ...payload(), scryfall_uri: null, edhrec_uri: null });
+
+        expect(document.querySelector(".cardstack-preview__links")).toBeNull();
+    });
+});

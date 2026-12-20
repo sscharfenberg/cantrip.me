@@ -162,3 +162,34 @@ describe("DeckCommanderActionsMenu — assign physical copy", () => {
         expect(routerMock.reload).toHaveBeenCalledWith({ only: ["commanders", "deck", "hasUnclaimedCards"] });
     });
 });
+
+describe("DeckCommanderActionsMenu — on EDHREC", () => {
+    const renderWith = (edhrecUrl: string | null | undefined) =>
+        mount(DeckCommanderActionsMenu, {
+            props: {
+                deckId: DECK_ID,
+                deckCardId: "deck-card-1",
+                oracleCardId: ORACLE_ID,
+                commanderName: "Atraxa, Praetors' Voice",
+                format: "commander",
+                defaultCardId: "p-current",
+                heroCardId: null,
+                collectionMode: "B",
+                edhrecUrl
+            },
+            attachTo: document.body
+        });
+
+    it("links this commander's page in a new tab", () => {
+        const link = renderWith("https://edhrec.com/commanders/atraxa-praetors-voice").find("a.popover-list-item");
+
+        expect(link.attributes("href")).toBe("https://edhrec.com/commanders/atraxa-praetors-voice");
+        expect(link.attributes("target")).toBe("_blank");
+        expect(link.text()).toBe("pages.deck.edhrec.commander_link");
+    });
+
+    it("offers no link in a format EDHREC does not describe", () => {
+        expect(renderWith(null).find("a.popover-list-item").exists()).toBe(false);
+        expect(renderWith(undefined).find("a.popover-list-item").exists()).toBe(false);
+    });
+});

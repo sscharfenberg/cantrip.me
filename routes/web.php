@@ -17,6 +17,7 @@ use App\Http\Controllers\Decks\DeckAlertController;
 use App\Http\Controllers\Decks\DeckCardController;
 use App\Http\Controllers\Decks\DeckCardSearchController;
 use App\Http\Controllers\Decks\DeckCategoryController;
+use App\Http\Controllers\Decks\DeckCombosController;
 use App\Http\Controllers\Decks\DeckCommanderController;
 use App\Http\Controllers\Decks\DeckCompanionController;
 use App\Http\Controllers\Decks\DeckHistoryController;
@@ -310,6 +311,11 @@ Route::get('/decks/{deck}/export', [DeckExportController::class, 'deck'])
     ->name('deck.export');
 Route::get('/decks/{deck}/print', [DecksController::class, 'print'])
     ->name('deck.print');
+// The combo section asks Commander Spellbook, so it is throttled by a limiter
+// of its own (AppServiceProvider); answers are cached per deck list.
+Route::get('/api/decks/{deck}/combos', [DeckCombosController::class, 'index'])
+    ->middleware('throttle:deck-combos')
+    ->name('api.decks.combos');
 Route::get('containers/{container}', [ContainerController::class, 'show'])
     ->name('container.show');
 Route::get('collection/cardstack/{cardStack}/preview', [CardStackPreviewController::class, 'show'])

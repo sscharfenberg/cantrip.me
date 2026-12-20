@@ -524,3 +524,32 @@ describe("DeckActionsMenu — the unavailable-cards entry", () => {
         expect(document.querySelector(".unavailable-cards")).not.toBeNull();
     });
 });
+
+describe("DeckActionsMenu — the commander on EDHREC", () => {
+    const URL = "https://edhrec.com/commanders/tymna-the-weaver-kraum-ludevics-opus";
+
+    it("links every viewer to the commander's page in a new tab, by EDHREC's logo", () => {
+        for (const props of [fullyEquipped, { ...fullyEquipped, isOwner: false }]) {
+            const wrapper = render({ ...props, edhrecUrl: URL });
+            const link = wrapper.find(`a.popover-list-item[href="${URL}"]`);
+
+            expect(link.exists()).toBe(true);
+            expect(link.text()).toBe("pages.deck.edhrec.link");
+            expect(link.attributes("target")).toBe("_blank");
+            expect(link.attributes("rel")).toBe("noopener");
+            expect(link.find("use").attributes("xlink:href")).toBe("#edhrec");
+        }
+    });
+
+    it("offers no link for a deck EDHREC does not describe, nor on the deck list", () => {
+        expect(entries(render({ ...fullyEquipped, edhrecUrl: null }))).not.toContain("pages.deck.edhrec.link");
+        expect(entries(render(fullyEquipped))).not.toContain("pages.deck.edhrec.link");
+    });
+
+    it("closes the menu as the link opens", async () => {
+        const wrapper = render({ ...fullyEquipped, edhrecUrl: URL });
+        await wrapper.find(`a[href="${URL}"]`).trigger("click");
+
+        expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled();
+    });
+});

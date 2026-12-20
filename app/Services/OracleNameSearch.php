@@ -104,6 +104,16 @@ final class OracleNameSearch
      */
     public const SEARCHABLE_LANGS = ['de', 'fr', 'ja', 'it', 'es', 'pt', 'zhs', 'ru', 'zht', 'ko'];
 
+    /** A card's EDHREC rank, for a query rooted at `oracle_cards`. */
+    public const ORACLE_RANK = 'oracle_cards.edhrec_rank';
+
+    /**
+     * A printing's card's EDHREC rank, for a query rooted at `default_cards`
+     * — a subquery rather than a join, so no caller's select list can collide
+     * with the card's columns.
+     */
+    public const PRINTING_RANK = '(SELECT oracle_cards.edhrec_rank FROM oracle_cards WHERE oracle_cards.id = default_cards.oracle_id)';
+
     /**
      * For a set of oracle IDs the caller already pre-filtered via
      * {@see applyMultiTableNameSegments}, find a translation row (per
@@ -318,8 +328,8 @@ final class OracleNameSearch
     }
 
     /**
-     * Order a name search: exact, then prefix, then everything else, with a
-     * shortest-name tiebreaker.
+     * Order a name search: exact, then prefix, then everything else, the most
+     * played cards first within each, then shorter names.
      *
      * ONE IMPLEMENTATION, THREE CALLERS, deliberately. This logic lived as a
      * private copy in each of DeckCardSearchService, CommandZoneService and
@@ -339,8 +349,11 @@ final class OracleNameSearch
      *   2  prefix match on the first segment alone
      *   3  everything else — matched by the WHERE, unranked
      *
-     * then shorter names first. A search without a name segment is ordered
-     * by name alone.
+     * then by popularity — the card's EDHREC rank (`$rankColumn`, 1 the most
+     * played; cards without one after all ranked ones), so "sol" lists Sol
+     * Ring before Solemnity — then shorter names first, which is all that
+     * tells unranked cards apart. A search without a name segment is ordered
+     * by popularity, then name.
      *
      * A query rooted at printings (`default_cards`) ranks each printing by
      * its own flavor name (`$flavorColumn`) beside the card's, and within a
@@ -364,6 +377,7 @@ final class OracleNameSearch
      * @param  string|null  $nameColumn  Display-name column for the tiebreaker; null to skip it (prefilter slices that never select a name).
      * @param  bool  $withTranslations  False for queries not rooted at `oracle_cards` — the EXISTS correlates on `oracle_cards.id`.
      * @param  string|null  $flavorColumn  The printing's normalized flavor-name column, for queries rooted at `default_cards`.
+     * @param  string  $rankColumn  The card's EDHREC rank: {@see ORACLE_RANK}, or {@see PRINTING_RANK} for a query rooted at `default_cards`.
      */
     public static function applyNameRanking(
         Builder|QueryBuilder $query,
@@ -372,12 +386,14 @@ final class OracleNameSearch
         ?string $nameColumn = 'oracle_cards.name',
         bool $withTranslations = true,
         ?string $flavorColumn = null,
+        string $rankColumn = self::ORACLE_RANK,
     ): void {
-        // Without a name — a search by tokens alone — nothing ranks: the
-        // cards come alphabetically, a prefilter slice included, so that it
-        // holds the first cards of the order its second phase sorts by.
+        // Without a name — a search by tokens alone — no tier ranks: the most
+        // played cards come first, then alphabetically, a prefilter slice
+        // included, so that it holds the first cards of the order its second
+        // phase sorts by.
         if ($segments === []) {
-            $query->orderBy($nameColumn ?? $searchableColumn);
+            $query->orderByRaw("{$rankColumn} ASC NULLS LAST")->orderBy($nameColumn ?? $searchableColumn);
 
             return;
         }
@@ -443,6 +459,8 @@ final class OracleNameSearch
                 array_map(fn (string $segment): string => "%$segment%", $segments),
             );
         }
+
+        $query->orderByRaw("{$rankColumn} ASC NULLS LAST");
 
         if ($nameColumn !== null) {
             $query->orderByRaw("CHAR_LENGTH({$nameColumn})")->orderBy($nameColumn);

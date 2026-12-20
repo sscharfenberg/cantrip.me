@@ -12,6 +12,7 @@ import FaceImageLazy from "@/pages/Deck/Cards/FaceImageLazy.vue";
 import DeckCompanionSection from "@/pages/Deck/Sections/DeckCompanionSection.vue";
 import DeckGroupHeadline from "@/pages/Deck/Sections/DeckGroupHeadline.vue";
 import type { DeckCardGroup } from "@/utils/deckGrouping.ts";
+import { edhrecDeckUrl } from "@/utils/edhrec.ts";
 import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
 import Icon from "Components/UI/Icon.vue";
 import InfoBox from "Components/UI/InfoBox.vue";
@@ -129,6 +130,7 @@ const { allGroups } = useDeckSections(
                         :default-card-id="commander.default_card.id"
                         :hero-card-id="deck.hero_card?.id ?? null"
                         :collection-mode="collectionMode"
+                        :edhrec-url="edhrecDeckUrl(deck.format, [commander.name])"
                         :is-medium-button="true"
                     />
                 </face-image-lazy>

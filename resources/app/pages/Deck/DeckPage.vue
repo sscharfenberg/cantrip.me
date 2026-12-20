@@ -3,6 +3,7 @@ import { Head } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { combineCI } from "@/utils/colorIdentity.ts";
 import { collectUnavailableCards } from "@/utils/unavailableCards.ts";
+import DeckCombosSection from "Components/Deck/Combos/DeckCombosSection.vue";
 import DeckStatsSection from "Components/Deck/DeckStats/DeckStatsSection.vue";
 import DeckHistorySection from "Components/Deck/History/DeckHistorySection.vue";
 import Icon from "Components/UI/Icon.vue";
@@ -123,6 +124,16 @@ const unavailableCards = computed(() => collectUnavailableCards(props.cards, pro
  * archive-specific entries.
  */
 const canEdit = computed(() => props.isOwner && !isArchived.value);
+/** The cards that play — command zone, main deck, companion — as the combo section's reload key. */
+const comboListKey = computed(() =>
+    [
+        ...props.commanders.map(card => `c:${card.oracle_card_id}`),
+        ...props.cards.filter(card => card.zone === "main").map(card => card.oracle_card_id),
+        ...(props.companion ? [props.companion.oracle_card_id] : [])
+    ]
+        .sort()
+        .join(",")
+);
 /**
  * Provide the deck highlight api once at the page root. Stats panels
  * (manacurve, categories, colored pips, mana sources) and card views
@@ -240,6 +251,13 @@ const cardNameByDefaultCardId = computed<Record<string, string>>(() => {
             :companion="companion"
             :categories="categories"
             :deck="deck"
+        />
+        <!-- Combos are anyone's who sees the deck; asked of Commander Spellbook when the section opens. -->
+        <deck-combos-section
+            v-if="cards.length || commanders.length || companion"
+            :deck="deck"
+            :can-add="canEdit"
+            :list-key="comboListKey"
         />
         <!-- The history is the owner's alone, archived deck or not. -->
         <deck-history-section v-if="isOwner" :deck="deck" />

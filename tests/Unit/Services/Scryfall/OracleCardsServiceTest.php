@@ -188,4 +188,39 @@ class OracleCardsServiceTest extends TestCase
         $this->assertFalse($isInstantOrSorcery(['type_line' => 'Creature — Bear']));
         $this->assertFalse($isInstantOrSorcery(['type_line' => 'Legendary Land']));
     }
+
+    /**
+     * Scryfall leaves `edhrec_rank` out for a card EDHREC does not rank; only a
+     * positive whole number is a rank.
+     */
+    #[Test]
+    public function the_edhrec_rank_is_a_positive_whole_number_or_null(): void
+    {
+        $this->assertSame(2327, OracleCardsService::edhrecRank(['edhrec_rank' => 2327]));
+        $this->assertSame(1, OracleCardsService::edhrecRank(['edhrec_rank' => 1]));
+        $this->assertNull(OracleCardsService::edhrecRank([]));
+        $this->assertNull(OracleCardsService::edhrecRank(['edhrec_rank' => null]));
+        $this->assertNull(OracleCardsService::edhrecRank(['edhrec_rank' => 0]));
+        $this->assertNull(OracleCardsService::edhrecRank(['edhrec_rank' => '12']));
+        $this->assertNull(OracleCardsService::edhrecRank(['edhrec_rank' => 1.5]));
+    }
+
+    /**
+     * The page renders the link, so only an https address on edhrec.com itself
+     * is stored — not another host that starts like it, not another scheme.
+     */
+    #[Test]
+    public function the_edhrec_link_is_kept_only_when_it_points_at_edhrec(): void
+    {
+        $link = 'https://edhrec.com/route/?cc=Atraxa%2C+Praetors%27+Voice';
+        $this->assertSame($link, OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => $link]]));
+
+        $this->assertNull(OracleCardsService::edhrecUri([]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => []]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => null]]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => 'http://edhrec.com/route/?cc=x']]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => 'https://edhrec.com.example.org/route']]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => 'javascript:alert(1)//https://edhrec.com/']]));
+        $this->assertNull(OracleCardsService::edhrecUri(['related_uris' => ['edhrec' => 'https://edhrec.com/'.str_repeat('a', 500)]]));
+    }
 }

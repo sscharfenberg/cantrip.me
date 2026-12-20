@@ -77,6 +77,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Commander Spellbook
+    |--------------------------------------------------------------------------
+    |
+    | The deck page's combo lookup (App\Services\CommanderSpellbook):
+    | Commander Spellbook's API, asked with a User-Agent naming cantrip.me, as
+    | its documentation asks, and the site the combos link to.
+    |
+    */
+    'commander_spellbook' => [
+        'api_url' => 'https://backend.commanderspellbook.com',
+        'site_url' => 'https://commanderspellbook.com',
+        'user_agent' => 'cantrip.me/'.ltrim(config('app.version'), 'v')
+            .' combo lookup (+'.config('app.url').'; '.config('app.contact').')',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Deck alerts
     |--------------------------------------------------------------------------
     |

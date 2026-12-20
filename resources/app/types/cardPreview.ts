@@ -58,7 +58,7 @@ export interface CollectionInfo {
  * Response shape from the card preview endpoints.
  *
  * Card-level fields (name, images, set, artist, collector_number, price,
- * scryfall_uri, legalities) are returned by both the stack endpoint and
+ * scryfall_uri, EDHREC link and rank, legalities) are returned by both the stack endpoint and
  * the deck-card endpoint. Stack-only fields (`amount`, `condition`,
  * `finish`, `language`, `created_at`, `updated_at`, `total_price`,
  * `claims`) are present only on the stack endpoint and gated by `v-if`
@@ -90,6 +90,10 @@ export interface CardPreview {
      */
     prices: Record<"eur" | "usd", FinishPrices>;
     scryfall_uri: string | null;
+    /** The card on EDHREC, as Scryfall links it; null where Scryfall has no link. */
+    edhrec_uri: string | null;
+    /** The card's popularity on EDHREC — 1 is the most played; null where EDHREC ranks it not. */
+    edhrec_rank: number | null;
     /**
      * Mana this card can produce (single-letter codes: W/U/B/R/G/C),
      * aggregated across all faces by Scryfall. Null when the card

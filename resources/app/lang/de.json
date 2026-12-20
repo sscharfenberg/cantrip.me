@@ -1789,6 +1789,28 @@
                     "duplicate": "Von „{from}“ mit {count} Karte kopiert | Von „{from}“ mit {count} Karten kopiert"
                 },
                 "show_more": "{count} weitere Änderungen"
+            },
+            "combos": {
+                "title": "Combos",
+                "held": "In diesem Deck ({count})",
+                "one_away": "Eine Karte entfernt ({count})",
+                "empty": "Commander Spellbook kennt keine Combo in diesem Deck und keine, der nur eine Karte fehlt.",
+                "failed": "Commander Spellbook hat nicht geantwortet.",
+                "throttled": "Zu viele Combo-Abfragen in kurzer Zeit. Bitte versuche es in einer Minute noch einmal.",
+                "retry": "Erneut versuchen",
+                "missing": "Fehlt",
+                "add": "{name} zum Hauptdeck hinzufügen",
+                "added": "{name} wurde zum Hauptdeck hinzugefügt.",
+                "add_failed": "Die Karte konnte nicht hinzugefügt werden.",
+                "produces": "Ergebnisse",
+                "link": "Auf Commander Spellbook",
+                "show_more": "{count} weitere anzeigen",
+                "more_known": "Commander Spellbook kennt mehr Combos für dieses Deck, als hier angezeigt werden.",
+                "credit": "Combos von {site}, auf Englisch beschrieben."
+            },
+            "edhrec": {
+                "link": "Commander auf EDHREC",
+                "commander_link": "Dieser Commander auf EDHREC"
             }
         },
         "create_deck": {
@@ -2536,6 +2558,9 @@
                 "finish": "{price} {finish}"
             },
             "scryfall": "Auf Scryfall ansehen",
+            "edhrec": "Auf EDHREC ansehen",
+            "edhrec_rank": "EDHREC-Rang",
+            "edhrec_rank_hint": "Wie viele Commander-Decks auf EDHREC diese Karte spielen, als Rang: #1 ist die meistgespielte Karte.",
             "loading": "Lade Kartendetails…",
             "error": "Kartendetails konnten nicht geladen werden.",
             "game_changer": "Diese Karte steht auf der Commander Game-Changer-Liste.",

@@ -147,12 +147,15 @@ final class DeckCardSearchService
      * as a deterministic tie-breaker. Returns a map keyed by oracle_id so the
      * caller can look up each printing in O(1) when assembling results.
      *
+     * Public for the combo lookup's missing cards, which an add puts in the
+     * deck by Quick Add's rule ({@see CommanderSpellbook\DeckCombosService}).
+     *
      * @param  string[]  $oracleIds
      * @param  list<CardFilter>  $filters
      * @param  array<string, list<string>>  $flavored  Oracle id → the printings whose flavor name found it.
      * @return array<string, array{id: string, card_image_0: string|null, card_image_1: string|null, set_code: string, collector_number: string}>
      */
-    private static function fetchNewestPrintings(array $oracleIds, array $filters = [], array $flavored = []): array
+    public static function fetchNewestPrintings(array $oracleIds, array $filters = [], array $flavored = []): array
     {
         if ($oracleIds === []) {
             return [];
@@ -552,6 +555,7 @@ final class DeckCardSearchService
             'default_cards.name',
             withTranslations: false,
             flavorColumn: 'default_cards.searchable_flavor_name',
+            rankColumn: OracleNameSearch::PRINTING_RANK,
         );
 
         $rows = $query

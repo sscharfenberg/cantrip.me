@@ -174,6 +174,17 @@ onMounted(async () => {
                             <mana-cost :mana-cost="card.produced_mana.map(m => `{${m}}`).join('')" />
                         </dd>
                     </template>
+                    <template v-if="card.edhrec_rank">
+                        <dt>{{ t("components.card_preview.edhrec_rank") }}</dt>
+                        <dd
+                            v-tooltip="{
+                                content: t('components.card_preview.edhrec_rank_hint'),
+                                container: '#modal-body'
+                            }"
+                        >
+                            #{{ formatDecimals(card.edhrec_rank) }}
+                        </dd>
+                    </template>
                     <template v-if="card.is_game_changer">
                         <dt></dt>
                         <dd class="cardstack-preview__flag">
@@ -288,17 +299,28 @@ onMounted(async () => {
                     </ul>
                 </div>
 
-                <br />
-                <a
-                    v-if="card.scryfall_uri"
-                    :href="card.scryfall_uri"
-                    target="_blank"
-                    rel="noopener"
-                    class="btn-default"
-                >
-                    <icon name="external-link" :size="0" />
-                    {{ t("components.card_preview.scryfall") }}
-                </a>
+                <div v-if="card.scryfall_uri || card.edhrec_uri" class="cardstack-preview__links">
+                    <a
+                        v-if="card.scryfall_uri"
+                        :href="card.scryfall_uri"
+                        target="_blank"
+                        rel="noopener"
+                        class="btn-default"
+                    >
+                        <icon name="external-link" :size="0" />
+                        {{ t("components.card_preview.scryfall") }}
+                    </a>
+                    <a
+                        v-if="card.edhrec_uri"
+                        :href="card.edhrec_uri"
+                        target="_blank"
+                        rel="noopener"
+                        class="btn-default"
+                    >
+                        <icon name="edhrec" :size="0" />
+                        {{ t("components.card_preview.edhrec") }}
+                    </a>
+                </div>
             </div>
         </div>
         <div v-if="card && (card.legalities.length || card.rulings.length)" class="cardstack-preview__meta">

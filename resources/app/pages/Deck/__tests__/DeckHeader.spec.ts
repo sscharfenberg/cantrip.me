@@ -1,5 +1,6 @@
 import { shallowMount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { makeCommander } from "@/test/factories/deckCard.ts";
 import { setTestMessages } from "@/test/i18n.ts";
 import type { DeckAlert, DeckAlertKind } from "Types/deckAlerts.ts";
 import type { DeckMeta } from "Types/deckPage.ts";
@@ -178,7 +179,13 @@ describe("DeckHeader — the deck alerts", () => {
         card: { oracle_card_id: "oracle-1", name: "Some Card", image: null },
         created_at: null
     });
-    const suggested = (minimum: number) => ({ minimum, reason: "game_changers" as const, game_changers: 1, fast_mana: 0, mld: 0 });
+    const suggested = (minimum: number) => ({
+        minimum,
+        reason: "game_changers" as const,
+        game_changers: 1,
+        fast_mana: 0,
+        mld: 0
+    });
     /** The header with its alert box and the box's accordion rendered for real, so the `after` slot shows. */
     const withAlerts = (alerts: DeckAlert[], bracket: number | null, minimum: number | null) =>
         shallowMount(DeckHeader, {
@@ -192,16 +199,26 @@ describe("DeckHeader — the deck alerts", () => {
 
     it("shows the box only while there are alerts", () => {
         expect(withAlerts([], 3, 3).find(".deck-alerts").exists()).toBe(false);
-        expect(withAlerts([alert("banned")], 3, 3).find(".deck-alerts").exists()).toBe(true);
+        expect(
+            withAlerts([alert("banned")], 3, 3)
+                .find(".deck-alerts")
+                .exists()
+        ).toBe(true);
     });
 
     it("names the bracket the cards now suggest when a Game Changer change moved it", () => {
         setTestMessages({ de: { pages: { deck_alerts: { bracket: "Bracket {bracket}, nahegelegt {suggested}." } } } });
 
-        expect(withAlerts([alert("game_changer")], 3, 4).find(".deck-alerts-bracket").text()).toBe(
-            "Bracket 3, nahegelegt 4."
-        );
-        expect(withAlerts([alert("no_longer_game_changer")], 2, 3).find(".deck-alerts-bracket").exists()).toBe(true);
+        expect(
+            withAlerts([alert("game_changer")], 3, 4)
+                .find(".deck-alerts-bracket")
+                .text()
+        ).toBe("Bracket 3, nahegelegt 4.");
+        expect(
+            withAlerts([alert("no_longer_game_changer")], 2, 3)
+                .find(".deck-alerts-bracket")
+                .exists()
+        ).toBe(true);
     });
 
     it.each([
@@ -212,5 +229,34 @@ describe("DeckHeader — the deck alerts", () => {
         ["no suggestion", [alert("game_changer")], 3, null]
     ])("leaves the bracket out for %s", (_case, alerts, bracket, minimum) => {
         expect(withAlerts(alerts, bracket, minimum).find(".deck-alerts-bracket").exists()).toBe(false);
+    });
+});
+
+describe("DeckHeader — the commander on EDHREC", () => {
+    const edhrecUrl = (wrapper: ReturnType<typeof render>): unknown =>
+        wrapper.findComponent({ name: "DeckActionsMenu" }).props("edhrecUrl");
+
+    it("hands the menu the pair's page for a Commander deck with partners", () => {
+        const commanders = [
+            makeCommander({ name: "Tymna the Weaver" }),
+            makeCommander({ name: "Kraum, Ludevic's Opus", is_partner: true })
+        ];
+
+        expect(edhrecUrl(render("built", { commanders, hasCommanders: true }))).toBe(
+            "https://edhrec.com/commanders/tymna-the-weaver-kraum-ludevics-opus"
+        );
+    });
+
+    it("hands the menu nothing for a deck without a commander or in another format", () => {
+        expect(edhrecUrl(render("built"))).toBeNull();
+        expect(
+            edhrecUrl(
+                render("built", {
+                    deck: { ...deck("built"), format: "oathbreaker" },
+                    commanders: [makeCommander({ name: "Teferi, Hero of Dominaria" })],
+                    hasCommanders: true
+                })
+            )
+        ).toBeNull();
     });
 });

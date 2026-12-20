@@ -166,6 +166,7 @@ final class DefaultCardSearchService
             nameColumn: null,
             withTranslations: false,
             flavorColumn: 'default_cards.searchable_flavor_name',
+            rankColumn: OracleNameSearch::PRINTING_RANK,
         );
         $base->orderBy('default_cards.name');
 

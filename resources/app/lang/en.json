@@ -1789,6 +1789,28 @@
                     "duplicate": "Copied from “{from}” with {count} card | Copied from “{from}” with {count} cards"
                 },
                 "show_more": "{count} more changes"
+            },
+            "combos": {
+                "title": "Combos",
+                "held": "In this deck ({count})",
+                "one_away": "One card away ({count})",
+                "empty": "Commander Spellbook knows no combo in this deck, and none it is one card short of.",
+                "failed": "Commander Spellbook did not answer.",
+                "throttled": "Too many combo lookups in a short time. Please try again in a minute.",
+                "retry": "Try again",
+                "missing": "Missing",
+                "add": "Add {name} to the main deck",
+                "added": "{name} added to the main deck.",
+                "add_failed": "The card could not be added.",
+                "produces": "Results",
+                "link": "On Commander Spellbook",
+                "show_more": "Show {count} more",
+                "more_known": "Commander Spellbook knows more combos for this deck than are shown here.",
+                "credit": "Combos from {site}, described in English."
+            },
+            "edhrec": {
+                "link": "Commander on EDHREC",
+                "commander_link": "This commander on EDHREC"
             }
         },
         "create_deck": {
@@ -2536,6 +2558,9 @@
                 "finish": "{price} {finish}"
             },
             "scryfall": "View on Scryfall",
+            "edhrec": "View on EDHREC",
+            "edhrec_rank": "EDHREC rank",
+            "edhrec_rank_hint": "How many Commander decks on EDHREC play this card, as a rank: #1 is the most played card.",
             "loading": "Loading card details…",
             "error": "Could not load card details.",
             "game_changer": "This card is on the Commander Game Changer list.",

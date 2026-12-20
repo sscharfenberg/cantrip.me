@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
     /** Requests a minute one address may make to the public API (`/api/v1/…`). */
     public const PUBLIC_API_PER_MINUTE = 60;
 
+    /** Combo lookups a minute one user — a guest by address — may make (`/api/decks/{deck}/combos`). */
+    public const DECK_COMBOS_PER_MINUTE = 10;
+
     /**
      * Register any application services.
      */
@@ -62,6 +65,12 @@ class AppServiceProvider extends ServiceProvider
         // The public API (`/api/v1/…`): per client address, on top of nginx's
         // own limit. docs/api.md names the number — change both together.
         RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(self::PUBLIC_API_PER_MINUTE)->by((string) $request->ip()));
+
+        // The combo lookup reaches Commander Spellbook. A limiter of its own,
+        // because an unnamed `throttle:n,m` counts every unnamed route's hits
+        // against one key per user, so searching elsewhere would use it up.
+        RateLimiter::for('deck-combos', fn (Request $request): Limit => Limit::perMinute(self::DECK_COMBOS_PER_MINUTE)
+            ->by($request->user()?->getAuthIdentifier() ?? 'ip:'.$request->ip()));
     }
 
     /**

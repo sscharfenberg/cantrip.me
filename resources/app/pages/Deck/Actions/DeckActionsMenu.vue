@@ -104,8 +104,14 @@ const props = withDefaults(
          * badges and keep the entries.
          */
         statusInBadges?: boolean;
+        /**
+         * The deck's commander on EDHREC (`edhrecDeckUrl`), offered to every
+         * viewer; null or omitted — a deck EDHREC does not describe, or the
+         * deck-list rows, which do not know the commander — hides the entry.
+         */
+        edhrecUrl?: string | null;
     }>(),
-    { isOwner: true, isArchived: false, hasUnclaimedCards: false, statusInBadges: false }
+    { isOwner: true, isArchived: false, hasUnclaimedCards: false, statusInBadges: false, edhrecUrl: null }
 );
 const { t } = useI18n();
 const popoverId = useId();
@@ -136,7 +142,7 @@ const showGroupActions = computed(
 /**
  * Per-group visibility, used to decide which inter-group dividers to render.
  * Groups: 1 settings/state, 2 custom groups, 3 collection actions,
- * 4 duplicate + QR + CSV + printable deck (always visible — neither CSV nor print has an auth gate), 5 delete.
+ * 4 duplicate + QR + CSV + printable deck + EDHREC (always visible — neither CSV nor print has an auth gate), 5 delete.
  * Divider visibility = "previous group visible AND any following group visible";
  * since G4 always shows, the trailing-half always evaluates true for d1/d2/d3.
  */
@@ -384,6 +390,12 @@ function onDeleteClick(): void {
                     <icon name="print" :size="1" />
                     {{ $t("pages.deck_print.link") }}
                 </button>
+            </li>
+            <li v-if="edhrecUrl">
+                <a :href="edhrecUrl" target="_blank" rel="noopener" class="popover-list-item" @click="closePopover">
+                    <icon name="edhrec" :size="1" />
+                    {{ $t("pages.deck.edhrec.link") }}
+                </a>
             </li>
             <li v-if="showGroup5" class="popover-list__divider" aria-hidden="true" />
             <li v-if="showGroup5">

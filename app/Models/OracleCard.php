@@ -76,6 +76,8 @@ class OracleCard extends Model
         'fetch_pattern',
         'land_search_pattern',
         'scryfall_uri',
+        'edhrec_rank',
+        'edhrec_uri',
     ];
 
     /**
@@ -113,6 +115,7 @@ class OracleCard extends Model
         'layout' => ScryfallCardLayout::class,
         'lang' => ScryfallLang::class,
         'cmc' => 'float',
+        'edhrec_rank' => 'integer',
     ];
 
     /**

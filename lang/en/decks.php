@@ -143,4 +143,8 @@ return [
         'not_in_pool' => 'This card is not legal in this format.',
         'violates_color_identity' => 'This card is outside the commander\'s color identity.',
     ],
+
+    'combos' => [
+        'unavailable' => 'Commander Spellbook did not answer. Please try again later.',
+    ],
 ];

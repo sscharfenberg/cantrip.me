@@ -33,6 +33,8 @@ const props = defineProps<{
     collectionMode: "A" | "B" | "C";
     /** Whether this sits on top of a card image (tweaks PopOver trigger size). */
     isMediumButton?: boolean;
+    /** This commander's page on EDHREC — null in a format EDHREC does not describe, which hides the entry. */
+    edhrecUrl?: string | null;
 }>();
 const popoverId = useId();
 const page = usePage();
@@ -125,6 +127,18 @@ async function switchPrinting(printing: DeckPrinting): Promise<void> {
                     <icon name="storage" :size="1" />
                     {{ $t("pages.deck.assign_stack.link") }}
                 </button>
+            </li>
+            <li v-if="props.edhrecUrl">
+                <a
+                    :href="props.edhrecUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="popover-list-item"
+                    @click="closePopover"
+                >
+                    <icon name="edhrec" :size="1" />
+                    {{ $t("pages.deck.edhrec.commander_link") }}
+                </a>
             </li>
             <li v-if="props.defaultCardId !== props.heroCardId">
                 <Link

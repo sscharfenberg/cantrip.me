@@ -12,6 +12,7 @@ import DeckCommanderActionsMenu from "@/pages/Deck/Actions/DeckCommanderActionsM
 import DeckAddGroupModal from "@/pages/Deck/Modals/DeckAddGroupModal.vue";
 import DeckCompanionSection from "@/pages/Deck/Sections/DeckCompanionSection.vue";
 import DeckGroupHeadline from "@/pages/Deck/Sections/DeckGroupHeadline.vue";
+import { edhrecDeckUrl } from "@/utils/edhrec.ts";
 import CardImagePreview from "Components/Card/CardImagePreview.vue";
 import CardPreviewModal from "Components/Card/CardPreviewModal.vue";
 import ManaCost from "Components/Card/ManaCost.vue";
@@ -177,6 +178,7 @@ const openPreview = (id: string | null, quantity?: number): void => {
                                 :default-card-id="commander.default_card.id"
                                 :hero-card-id="deck.hero_card?.id ?? null"
                                 :collection-mode="collectionMode"
+                                :edhrec-url="edhrecDeckUrl(deck.format, [commander.name])"
                             />
                         </li>
                     </ul>

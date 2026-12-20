@@ -143,4 +143,8 @@ return [
         'not_in_pool' => 'Diese Karte ist in diesem Format nicht legal.',
         'violates_color_identity' => 'Diese Karte liegt außerhalb der Farbidentität des Commanders.',
     ],
+
+    'combos' => [
+        'unavailable' => 'Commander Spellbook hat nicht geantwortet. Bitte versuche es später noch einmal.',
+    ],
 ];

@@ -32,7 +32,7 @@ final class OracleCardLookupService
      * legality filter drops them; the lookup has no such filter. Planes,
      * schemes and Vanguards stay — they are oversized, but real cards.
      */
-    private const NON_CARD_LAYOUTS = ['token', 'double_faced_token', 'emblem', 'art_series', 'front_card'];
+    public const NON_CARD_LAYOUTS = ['token', 'double_faced_token', 'emblem', 'art_series', 'front_card'];
 
     /**
      * Look up oracle cards for a search string.
