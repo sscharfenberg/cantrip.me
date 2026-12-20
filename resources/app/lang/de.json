@@ -1808,7 +1808,8 @@
                 "link": "Auf Commander Spellbook",
                 "more_known": "Commander Spellbook kennt mehr Combos für dieses Deck, als hier angezeigt werden.",
                 "credit": "Combos von {site}, auf Englisch beschrieben.",
-                "tabs": "Combo-Listen"
+                "tabs": "Combo-Listen",
+                "load_more": "{count} weitere laden"
             },
             "edhrec": {
                 "link": "Commander auf EDHREC",

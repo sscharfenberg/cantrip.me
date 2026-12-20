@@ -5,8 +5,9 @@
  * The deck's combos as a collapsible below the deck statistics and tokens, its head naming Commander Spellbook
  * as their source, and the credit and link back Commander Spellbook asks for heading its body. Two
  * tabs, each only while it has combos: those Commander Spellbook finds in the deck, and those it is
- * one card short of, each most popular first — ten of the latter at first, twenty more each time
- * their end scrolls into view. They are asked for the first time the section opens, so a deck list
+ * one card short of, each most popular first — ten of the latter at first, twenty more per click
+ * on the button below them. Every combo arrives with the first answer, so showing more asks
+ * nothing of Commander Spellbook. They are asked for the first time the section opens, so a deck list
  * goes to Commander Spellbook only when someone wants its combos, and again when the cards that
  * play change (`listKey`): a moment after the last change while the section is open, else the next
  * time it opens. The owner adds a missing card to the main deck from here, under the format's
@@ -35,7 +36,7 @@ const props = defineProps<{
     listKey: string;
 }>();
 
-/** Combos one card short shown at first, and how many more join each time the list's end comes into view. */
+/** Combos one card short shown at first, and how many more each click on "Load more" shows. */
 const FIRST_SHOWN = 10;
 const PAGE_SIZE = 20;
 
@@ -118,21 +119,11 @@ async function onTabKeydown(event: KeyboardEvent): Promise<void> {
 
 const shownCount = ref(FIRST_SHOWN);
 const shownMissing = computed(() => missing.value.slice(0, shownCount.value));
-
-/** Below the shown combos while more wait: reaching it shows the next page. */
-const sentinel = ref<HTMLElement | null>(null);
-let observer: IntersectionObserver | null = null;
-watch(sentinel, element => {
-    observer?.disconnect();
-    if (!element) return;
-    observer = new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
-            shownCount.value = Math.min(shownCount.value + PAGE_SIZE, missing.value.length);
-        }
-    });
-    observer.observe(element);
-});
-onBeforeUnmount(() => observer?.disconnect());
+/** How many the next click shows: a page, or what is left. */
+const nextCount = computed(() => Math.min(PAGE_SIZE, missing.value.length - shownCount.value));
+const showMore = (): void => {
+    shownCount.value += nextCount.value;
+};
 
 /** Oracle ids of the cards being added right now. */
 const adding = reactive(new Set<string>());
@@ -255,7 +246,15 @@ async function add(card: DeckComboCard): Promise<void> {
                             :adding="adding"
                             @add="add"
                         />
-                        <div v-if="shownCount < missing.length" ref="sentinel" class="deck-combos__sentinel" />
+                        <button
+                            v-if="nextCount > 0"
+                            type="button"
+                            class="btn-default deck-combos__more"
+                            @click="showMore"
+                        >
+                            <icon name="add" :size="1" />
+                            {{ $t("pages.deck.combos.load_more", { count: nextCount }) }}
+                        </button>
                     </template>
                 </div>
             </div>
@@ -354,8 +353,8 @@ async function add(card: DeckComboCard): Promise<void> {
         font-weight: normal;
     }
 
-    &__sentinel {
-        height: 1px;
+    &__more {
+        align-self: flex-start;
     }
 
     &__hint {

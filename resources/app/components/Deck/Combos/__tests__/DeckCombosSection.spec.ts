@@ -1,10 +1,8 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
 import { installFetchMock, type FetchMock } from "@/test/http.ts";
 import { setTestMessages } from "@/test/i18n.ts";
 import { routerMock, setPageProps } from "@/test/inertia.ts";
-import { intersectionObservers } from "@/test/observers.ts";
 import { useToast } from "Composables/useToast.ts";
 import type { DeckCombo, DeckComboCard } from "Types/deckCombos.ts";
 import type { DeckMeta } from "Types/deckPage.ts";
@@ -218,30 +216,33 @@ describe("DeckCombosSection — the lists", () => {
         expect(link.find("use").attributes("xlink:href")).toBe("#commander-spellbook");
     });
 
-    it("shows ten combos one card short, and twenty more each time their end scrolls into view", async () => {
+    it("shows ten combos one card short, and twenty more per click while more are left", async () => {
+        setTestMessages({ de: { pages: { deck: { combos: { load_more: "{count} weitere laden" } } } } });
         const many = Array.from({ length: 45 }, (_, i) =>
             combo(`short-${i}`, [card("Thassa's Oracle", true), card(`Card ${i}`, false)])
         );
         http.json(URL, { combos: many, more: false });
         const wrapper = await render();
-        const reachEnd = async (isIntersecting = true): Promise<void> => {
-            const sentinel = wrapper.find(".deck-combos__sentinel").element;
-            const observer = intersectionObservers.find(o => !o.disconnected && o.targets.includes(sentinel));
-            if (!observer) throw new Error("nothing observes the end of the list");
-            observer.trigger([{ target: sentinel, isIntersecting }]);
-            await nextTick();
-        };
+        const more = () => wrapper.find(".deck-combos__more");
         expect(wrapper.findAll(".deck-combo")).toHaveLength(10);
+        expect(more().text()).toBe("20 weitere laden");
 
-        await reachEnd(false);
-        expect(wrapper.findAll(".deck-combo")).toHaveLength(10);
-
-        await reachEnd();
+        await more().trigger("click");
         expect(wrapper.findAll(".deck-combo")).toHaveLength(30);
+        expect(more().text()).toBe("15 weitere laden");
 
-        await reachEnd();
+        await more().trigger("click");
         expect(wrapper.findAll(".deck-combo")).toHaveLength(45);
-        expect(wrapper.find(".deck-combos__sentinel").exists()).toBe(false);
+        expect(more().exists()).toBe(false);
+        expect(http.callsTo(URL)).toHaveLength(1);
+    });
+
+    it("offers no button when every combo one card short is shown", async () => {
+        http.json(URL, answer);
+        const wrapper = await renderOneAway();
+
+        expect(shown(wrapper)).toHaveLength(2);
+        expect(wrapper.find(".deck-combos__more").exists()).toBe(false);
     });
 
     it("names Commander Spellbook, with its logo, as the combos' source in the section's head", async () => {
