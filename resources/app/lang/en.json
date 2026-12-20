@@ -2737,7 +2737,7 @@
             },
             "scryfall": "View on Scryfall",
             "edhrec": "View on EDHREC",
-            "edhrec_rank": "EDHREC rank among all cards",
+            "edhrec_rank": "EDHREC",
             "edhrec_rank_hint": "How many Commander decks on EDHREC play this card, in any role, as a rank among all cards: #1 is the card most decks play. This is not EDHREC's ranking of commanders: a commander plays only in its own decks, so even popular commanders rank low here.",
             "loading": "Loading card details…",
             "error": "Could not load card details.",

@@ -2737,7 +2737,7 @@
             },
             "scryfall": "Auf Scryfall ansehen",
             "edhrec": "Auf EDHREC ansehen",
-            "edhrec_rank": "EDHREC-Rang unter allen Karten",
+            "edhrec_rank": "EDHREC",
             "edhrec_rank_hint": "Wie viele Commander-Decks auf EDHREC diese Karte spielen, in jeder Rolle, als Rang unter allen Karten: #1 ist die Karte, die die meisten Decks spielen. Das ist nicht die Commander-Rangliste von EDHREC: Ein Commander spielt nur in seinen eigenen Decks, darum stehen hier auch beliebte Commander weit hinten.",
             "loading": "Lade Kartendetails…",
             "error": "Kartendetails konnten nicht geladen werden.",
