@@ -234,9 +234,9 @@ function onSearch(query: string) {
 function onNavigate(page: number) {
     router.get(buildUrl({ page }), {}, { preserveState: true, preserveScroll: true });
 }
-/** Change page size and reset to page 1. */
-function onPageSizeChange(size: number) {
-    router.get(buildUrl({ pageSize: size, page: 1 }), {}, { preserveState: true, preserveScroll: true });
+/** Change page size, staying on the rows on screen: the pager hands over the page that keeps them. */
+function onPageSizeChange(size: number, page: number) {
+    router.get(buildUrl({ pageSize: size, page }), {}, { preserveState: true, preserveScroll: true });
 }
 /**
  * Apply a filter change from the `#filters` slot and reset to page 1. The

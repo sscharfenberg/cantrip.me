@@ -37,8 +37,11 @@ export type UseDeckFolderPagingReturn<T> = {
     /** Whether the folder holds more decks than the smallest page: only then is it paged. */
     paginated: ComputedRef<boolean>;
     setPage: (page: number) => void;
-    /** Pick a size of {@link DECKS_PER_PAGE_OPTIONS}, remember it for the format and start over at page 1. */
-    setPageSize: (size: number) => void;
+    /**
+     * Pick a size of {@link DECKS_PER_PAGE_OPTIONS}, remember it for the format and go to `page`:
+     * the page DataTablePagination names as holding the first deck on screen, so the user keeps their place.
+     */
+    setPageSize: (size: number, page: number) => void;
 };
 
 /**
@@ -65,10 +68,10 @@ export function useDeckFolderPaging<T>(
         requestedPage.value = Math.max(1, Math.min(pageCount.value, Math.trunc(target) || 1));
     }
 
-    function setPageSize(newSize: number): void {
+    function setPageSize(newSize: number, target: number): void {
         if (!DECKS_PER_PAGE_OPTIONS.includes(newSize)) return;
         size.value = newSize;
-        requestedPage.value = 1;
+        setPage(target);
         writePageSize(toValue(format), newSize);
     }
 

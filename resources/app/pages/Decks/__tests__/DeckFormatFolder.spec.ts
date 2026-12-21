@@ -145,17 +145,19 @@ describe("DeckFormatFolder — pages", () => {
         expect(pagination(wrapper).props()).toMatchObject({ page: 1, pageSize: 10, total: 25, pageSizes: [5, 10, 20] });
     });
 
-    it("turns the page and changes the size", async () => {
+    it("turns the page and changes the size, keeping the decks on screen", async () => {
         const wrapper = render({ decks: many(25), initialOpen: true });
 
         pagination(wrapper).vm.$emit("navigate", 3);
         await wrapper.vm.$nextTick();
         expect(listed(wrapper)).toEqual(["21", "22", "23", "24", "25"]);
 
-        pagination(wrapper).vm.$emit("pageSizeChange", 20);
+        // Through the pager's own select, which is where the page for the new size comes from.
+        pagination(wrapper).findComponent({ name: "MonoSelect" }).vm.$emit("change", "5");
         await wrapper.vm.$nextTick();
-        expect(listed(wrapper)).toHaveLength(20);
-        expect(localStorage.getItem("cantrip:decks:page-size:commander")).toBe("20");
+        expect(listed(wrapper)).toEqual(["21", "22", "23", "24", "25"]);
+        expect(pagination(wrapper).props()).toMatchObject({ page: 5, pageSize: 5 });
+        expect(localStorage.getItem("cantrip:decks:page-size:commander")).toBe("5");
     });
 
     it("needs no pages for five decks or fewer", () => {

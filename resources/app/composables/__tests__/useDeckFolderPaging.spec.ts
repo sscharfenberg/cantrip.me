@@ -44,13 +44,30 @@ describe("useDeckFolderPaging", () => {
         expect(paging.pagedDecks.value).toEqual([11, 12]);
     });
 
-    it("remembers a picked size for its format only, starting over at page 1", () => {
+    it("goes to the page it is given with a new size, which keeps the user's place", () => {
+        const paging = useDeckFolderPaging("commander", decks(30));
+        paging.setPage(3);
+
+        // Decks 21–30 at 10; the pager names page 5 at 5, which starts with deck 21.
+        paging.setPageSize(5, 5);
+
+        expect(paging.page.value).toBe(5);
+        expect(paging.pagedDecks.value).toEqual([21, 22, 23, 24, 25]);
+    });
+
+    it("keeps that page inside the pages there are at the new size", () => {
+        const paging = useDeckFolderPaging("commander", decks(30));
+
+        paging.setPageSize(20, 9);
+
+        expect(paging.page.value).toBe(2);
+    });
+
+    it("remembers a picked size for its format only", () => {
         const commander = useDeckFolderPaging("commander", decks(30));
-        commander.setPage(2);
 
-        commander.setPageSize(20);
+        commander.setPageSize(20, 1);
 
-        expect(commander.page.value).toBe(1);
         expect(commander.pagedDecks.value).toHaveLength(20);
         expect(localStorage.getItem(pageSizeKey("commander"))).toBe("20");
         expect(useDeckFolderPaging("commander", decks(30)).pageSize.value).toBe(20);
@@ -61,7 +78,7 @@ describe("useDeckFolderPaging", () => {
         localStorage.setItem(pageSizeKey("commander"), "7");
         const paging = useDeckFolderPaging("commander", decks(30));
 
-        paging.setPageSize(15);
+        paging.setPageSize(15, 1);
 
         expect(paging.pageSize.value).toBe(10);
         expect(localStorage.getItem(pageSizeKey("commander"))).toBe("7");

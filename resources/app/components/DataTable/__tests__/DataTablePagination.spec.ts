@@ -229,6 +229,29 @@ describe("DataTablePagination — page size", () => {
         wrapper.findComponent({ name: "MonoSelect" }).vm.$emit("change", "100");
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.emitted("pageSizeChange")).toEqual([[100]]);
+        expect(wrapper.emitted("pageSizeChange")).toEqual([[100, 1]]);
+    });
+
+    describe("keeps the first row on screen", () => {
+        const pick = async (wrapper: ReturnType<typeof render>, size: number) => {
+            wrapper.findComponent({ name: "MonoSelect" }).vm.$emit("change", String(size));
+            await wrapper.vm.$nextTick();
+            return wrapper.emitted("pageSizeChange");
+        };
+
+        it("narrowing onto the page that starts with it", async () => {
+            // Rows 101–150 at 50; at 25, row 101 opens page 5.
+            expect(await pick(render(3, 50, 1255), 25)).toEqual([[25, 5]]);
+        });
+
+        it("widening onto the page that still holds it", async () => {
+            // Rows 101–150 at 50; at 100, row 101 is on page 2 (101–200).
+            expect(await pick(render(3, 50, 1255), 100)).toEqual([[100, 2]]);
+        });
+
+        it("even when it falls mid-page at the wider size", async () => {
+            // Rows 76–100 at 25; at 50, row 76 sits on page 2 (51–100), not page 1.
+            expect(await pick(render(4, 25, 1255), 50)).toEqual([[50, 2]]);
+        });
     });
 });

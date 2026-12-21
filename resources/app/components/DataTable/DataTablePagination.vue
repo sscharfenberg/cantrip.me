@@ -18,8 +18,8 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** Emitted when the user navigates to a different page. */
     navigate: [page: number];
-    /** Emitted when the user changes the page size. */
-    pageSizeChange: [size: number];
+    /** Emitted when the user changes the page size, with the page that keeps the first row shown on screen. */
+    pageSizeChange: [size: number, page: number];
 }>();
 const totalPages = computed(() => Math.ceil(props.total / props.pageSize));
 /** First row number displayed on the current page (1-based). */
@@ -69,6 +69,16 @@ function onJumpToPage() {
     emit("navigate", clamped);
 }
 const pageSizeOptions = computed(() => props.pageSizes.map(s => ({ value: String(s), label: String(s) })));
+/**
+ * Emit the new page size with the page holding the first row now on screen, so a
+ * new size keeps the user's place instead of starting over: rows 101–150 at 50
+ * become page 5 at 25, or page 2 at 100.
+ */
+function onPageSizeChange(value: string) {
+    const size = Number(value);
+    const firstVisible = (props.page - 1) * props.pageSize;
+    emit("pageSizeChange", size, Math.max(1, Math.floor(firstVisible / size) + 1));
+}
 </script>
 
 <template>
@@ -140,7 +150,7 @@ const pageSizeOptions = computed(() => props.pageSizes.map(s => ({ value: String
                 :selected="String(pageSize)"
                 :sort="false"
                 :aria-label="$t('components.datatable.page_size')"
-                @change="emit('pageSizeChange', Number($event))"
+                @change="onPageSizeChange"
                 :clearable="false"
             />
         </div>

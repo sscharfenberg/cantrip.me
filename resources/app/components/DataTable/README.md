@@ -166,6 +166,11 @@ Sort, pagination, search and filter state live in URL query parameters for bookm
 The component reads initial state from the `response` prop (server is the source of truth)
 and emits changes via `router.get()` with `preserveState` and `preserveScroll`.
 Existing query params are preserved when navigating (e.g. changing page keeps the current sort and pageSize).
+A new page size keeps the user's place as well: the pager emits the size with the page holding
+the first row on screen (`pageSizeChange: [size, page]` — rows 101–150 at 50 become page 5 at 25,
+or page 2 at 100), so the table does not start over at page 1. Sort, search and filter changes
+still do, because they change which rows exist. The decks page's format folders take the same
+page from the same emit (`useDeckFolderPaging#setPageSize`).
 
 ## Server Implementation (Laravel)
 
