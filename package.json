@@ -62,7 +62,7 @@
         "eslint-plugin-vue": "^10.11.1",
         "jiti": "^2.7.0",
         "jsdom": "^31.0.0",
-        "laravel-vite-plugin": "^3.2.0",
+        "laravel-vite-plugin": "^3.2.2",
         "lightningcss": "^1.33.0",
         "minimist": "^1.2.8",
         "npm-run-all2": "^9.0.4",
