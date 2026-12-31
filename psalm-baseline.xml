@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.45.0@b63f2845d858360385d2289b00fdbc45b6f7ceb1">
+<files psalm-version="7.61.0@99b081e8972a899b2a51a6399148818d2dc3d70f">
   <file src="app/Actions/Fortify/CreateNewUser.php">
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$input]]></code>
@@ -17,13 +17,6 @@
     </TypeDoesNotContainNull>
   </file>
   <file src="app/Console/Commands/DbRestore.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[select(
-            label: 'Which backup do you want to restore?',
-            options: $options,
-            scroll: 10,
-        )]]></code>
-    </InvalidReturnStatement>
     <TypeDoesNotContainNull>
       <code><![CDATA[storage_path('app/db-backups')]]></code>
     </TypeDoesNotContainNull>
@@ -91,26 +84,11 @@
       <code><![CDATA[$newQuantity]]></code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Http/Controllers/Decks/DeckCommanderController.php">
-    <InvalidArrayOffset>
-      <code><![CDATA[$validated['partner_signature_spell_id']]]></code>
-    </InvalidArrayOffset>
-  </file>
   <file src="app/Http/Controllers/Decks/DecksController.php">
     <InvalidArgument>
       <code><![CDATA[fn (CardStack $s) => $s->defaultCard->oracle_id]]></code>
       <code><![CDATA[fn (DefaultCardRelation $rel) => $rel->relatedCard->id]]></code>
     </InvalidArgument>
-    <InvalidTemplateParam>
-      <code><![CDATA[$decks
-            ->groupBy(fn (Deck $deck) => $deck->format->value)
-            ->sortKeys()]]></code>
-      <code><![CDATA[$decks
-            ->groupBy(fn (Deck $deck) => $deck->format->value)
-            ->sortKeys()]]></code>
-      <code><![CDATA[$matching
-                ->reject(fn (CardStack $s) => $s->default_card_id === $dc->default_card_id)]]></code>
-    </InvalidTemplateParam>
     <UndefinedMagicPropertyAssignment>
       <code><![CDATA[$deck->card_count]]></code>
       <code><![CDATA[$deck->last_activity]]></code>
@@ -135,14 +113,6 @@
       <code><![CDATA[shell_exec("find -L $path -type f | wc -l")]]></code>
     </ForbiddenCode>
   </file>
-  <file src="app/Http/Middleware/UseLocalDevServer.php">
-    <NoValue>
-      <code><![CDATA[$url]]></code>
-    </NoValue>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$url === '']]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="app/Http/Requests/Collection/AddCardStackRequest.php">
     <TypeDoesNotContainType>
       <code><![CDATA[! is_string($cardId)]]></code>
@@ -152,12 +122,6 @@
     <TypeDoesNotContainType>
       <code><![CDATA[! $deck instanceof Deck || ! is_string($defaultCardId)]]></code>
       <code><![CDATA[! is_string($defaultCardId)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Http/Requests/Decks/SetDeckCompanionRequest.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! $deck instanceof Deck || ! is_string($oracleCardId)]]></code>
-      <code><![CDATA[! is_string($oracleCardId)]]></code>
     </TypeDoesNotContainType>
   </file>
   <file src="app/Http/Requests/Decks/UpdateDeckCardPrintingRequest.php">
@@ -211,11 +175,6 @@
       <code><![CDATA[$filter['field']]]></code>
       <code><![CDATA[$filter['field']]]></code>
     </UnhandledMatchCondition>
-  </file>
-  <file src="app/Services/CardStackClaimService.php">
-    <UndefinedMagicPropertyFetch>
-      <code><![CDATA[$stack->pivot]]></code>
-    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Services/CommandZoneService.php">
     <InvalidArgument>
@@ -276,9 +235,6 @@
                     }
                 }]]></code>
     </InvalidArgument>
-    <InvalidArrayOffset>
-      <code><![CDATA[$cards[$key]]]></code>
-    </InvalidArrayOffset>
   </file>
   <file src="app/Services/DeckPrintingsService.php">
     <InvalidTemplateParam>
@@ -343,22 +299,6 @@
       <code><![CDATA[2 * $padding]]></code>
       <code><![CDATA[2 * $padding]]></code>
     </InvalidOperand>
-  </file>
-  <file src="app/Services/Scryfall/DefaultCardsService.php">
-    <InvalidCast>
-      <code><![CDATA[$this->insertFailures]]></code>
-    </InvalidCast>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$this->insertFailures > 0]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Services/Scryfall/OracleCardsService.php">
-    <InvalidCast>
-      <code><![CDATA[$this->insertFailures]]></code>
-    </InvalidCast>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$this->insertFailures > 0]]></code>
-    </TypeDoesNotContainType>
   </file>
   <file src="app/Services/Scryfall/RelationRetargeter.php">
     <InvalidPropertyAssignmentValue>

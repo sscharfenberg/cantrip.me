@@ -84,11 +84,9 @@
         "vue-tsc": "^3.3.13"
     },
     "overrides": {
+        "css-select": "^7.0.0",
         "css-what": "^8.1.0",
-        "js-beautify": {
-            "editorconfig": "^4.0.1",
-            "glob": "^14.0.6"
-        },
+        "htmlparser2": "^11.0.0",
         "vite": {
             "sass-embedded": "$sass-embedded"
         }

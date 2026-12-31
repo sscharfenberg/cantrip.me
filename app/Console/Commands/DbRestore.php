@@ -128,7 +128,7 @@ class DbRestore extends Command
             $options[$candidate['path']] = $candidate['label'];
         }
 
-        return select(
+        return (string) select(
             label: 'Which backup do you want to restore?',
             options: $options,
             scroll: 10,
